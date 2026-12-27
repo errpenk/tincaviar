@@ -2,6 +2,8 @@
   const dialog = document.getElementById('tq-dialog')
   if (!dialog) return
   fitFormViewport(dialog)
+  const email = window.tcCatalog?.email||'info@tincaviar.com'
+  const phrase = value => window.tcCatalog?.text(value) ?? value
   const home = document.querySelector('link[rel=home]').href
   const endpoint = new URL('api/quote', home)
 
@@ -9,6 +11,7 @@
   const heading = dialog.querySelector('#tq-title')
   const form = find('form')
   const { product, size, preferred, cartons, quantity, notes } = form.elements
+  const notesHint = notes.placeholder
   const amount = new Intl.NumberFormat('it-IT')
   const colors = {Gold:'oro', Silver:'argento', Black:'nero', Original:'colori originali', 'Gold foil':'effetto oro', White:'bianco'}
   const lines = find('lines')
@@ -69,7 +72,7 @@
     if(design)designer.dispatchEvent(new Event('preview'))
     find('design').hidden = !design
     customize.hidden = category() !== 'custom' || !!design?.logo
-    customize.textContent = design ? 'Scegli il logo' : 'Personalizza la lattina con il tuo logo'
+    customize.textContent = design ? 'Scegli il logo' : phrase('Personalizza la lattina con il tuo logo')
     save.hidden = typeof design?.preview !== 'function'
     find('error').textContent = ''
     if (!design) return
@@ -120,7 +123,7 @@
     find('stock').hidden = !stock
     const [message, hintNotes] = guidance[product.value] || []
     find('note').hidden = stock
-    notes.placeholder = hintNotes || (category() === 'accessory' ? 'Utilizzo, specifiche o data di consegna desiderata' : 'Data di consegna desiderata o altre esigenze')
+    notes.placeholder = notesHint && notesHint !== 'Logo, data di consegna desiderata o altre esigenze' ? notesHint : hintNotes || (category() === 'accessory' ? 'Utilizzo, specifiche o data di consegna desiderata' : 'Data di consegna desiderata o altre esigenze')
     find('note').textContent = message || (service() ? 'Raccontaci il tuo progetto. Ti confermeremo servizi disponibili e tempistiche.' : 'Descrivici le tue esigenze. Verifichiamo con te specifiche, disponibilità e tempi di consegna.')
     find('presets').hidden = product.value !== 'special-caviar-tins'
     for (const field of [quantity, preferred]) {
@@ -180,7 +183,7 @@
     else find('selection').after(save)
     find('design').hidden = complete || isReview || !design
     status.textContent = ''
-    heading.textContent = isReview ? 'Riepilogo della richiesta' : 'Richiedi un preventivo'
+    heading.textContent = isReview ? 'Riepilogo della richiesta' : phrase('Richiedi un preventivo')
     dialog.scrollTop = 0
     heading.focus({ preventScroll: true })
   }
@@ -383,8 +386,8 @@
     // The preview offers a local draft. Only the visitor's email app can send it.
     if (!send) {
       const body=find('message').textContent
-      find('compose').href='mailto:info@tincaviar.com?subject='+encodeURIComponent('Richiesta di preventivo TinCaviar · '+product.selectedOptions[0].textContent)+'&body='+encodeURIComponent(body)
-      find('delivery').textContent='Si aprirà una bozza nel tuo programma di posta. Controllala prima di inviarla a info@tincaviar.com.'+(current.urls.length?' Ricorda di allegare i file scaricati.':'')
+      find('compose').href='mailto:'+email+'?subject='+encodeURIComponent('Richiesta di preventivo TinCaviar · '+product.selectedOptions[0].textContent)+'&body='+encodeURIComponent(body)
+      find('delivery').textContent='Si aprirà una bozza nel tuo programma di posta. Controllala prima di inviarla a '+email+'.'+(current.urls.length?' Ricorda di allegare i file scaricati.':'')
       return
     }
     current.mode = await mode

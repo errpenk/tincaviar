@@ -24,7 +24,7 @@
     if(!menu.open||!feature.offsetWidth||(!opening&&current===link))return
     current=link
     const src=link?link.dataset.preview:feature.dataset.defaultPreview
-    const url=src&&new URL(src.slice(1),base).href
+    const url=src&&new URL(src.replace(/^\//,''),base).href
     let photo=frame.firstElementChild
     if(opening&&photo?.src!==url)frame.replaceChildren()
     if(url&&photo?.src!==url){

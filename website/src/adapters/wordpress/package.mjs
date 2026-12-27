@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
+import {editorData} from './content.mjs'
 import {siteURL} from '../../config.mjs'
 
 // Only the head contains absolute *site* URLs. A shop link in the body can
@@ -23,7 +24,10 @@ export function wordpressFiles(files,{routes,redirects}){
   for(const name of [...assets.keys()].sort())hash.update(name).update(assets.get(name))
   const folder='assets-'+hash.digest('hex').slice(0,12)+'/'
   const pages={}
-  const plugin={'tincaviar.php':readFileSync(new URL('tincaviar.php',import.meta.url))}
+  const plugin={},views={},bindings={}
+  for(const name of ['tincaviar.php','records.php','catalog.php','render.php','variants.php','metadata.php','admin.php','admin.js','admin.css','front.js']){
+    plugin[name]=readFileSync(new URL(name,import.meta.url))
+  }
   for(const [name,data] of assets)plugin[folder+name]=data
   function add(path,document){
     const file='views/'+Object.keys(pages).length+'.json'
@@ -32,9 +36,18 @@ export function wordpressFiles(files,{routes,redirects}){
   }
   for(const {path} of routes){
     const html=files[path.slice(1)+'index.html'].toString()
-    add(path,template(html,assets))
+    const key=path.slice(1,-1)||'@home'
+    views[key]=template(html,assets)
+    add(path,views[key])
   }
   add('/sitemap.xml',files['sitemap.xml'].toString().replaceAll(siteURL,'@@HOME@@/'))
-  plugin['routes.json']=Buffer.from(JSON.stringify({assets:folder,pages,redirects}))
+  const {data,bindingsBySlug}=editorData(views)
+  plugin['records.json']=Buffer.from(JSON.stringify(data))
+  for(const [key,ranges] of Object.entries(bindingsBySlug)){
+    const name='bindings/'+Object.keys(bindings).length+'.json'
+    bindings[key]=name
+    plugin[name]=Buffer.from(JSON.stringify(ranges))
+  }
+  plugin['routes.json']=Buffer.from(JSON.stringify({assets:folder,pages,redirects,bindings}))
   return Object.fromEntries(Object.entries(plugin).map(([name,data])=>['tincaviar/'+name,data]))
 }

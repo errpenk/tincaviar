@@ -163,7 +163,7 @@ export async function pdf({buyer,contacts,items,total}){
   for(const [i,current] of pages.entries()){
     page=current
     rule(48)
-    text('TinCaviar     /     info@tincaviar.com',edge,30,9,normal,.36)
+    text('TinCaviar     /     '+(window.tcCatalog?.email||'info@tincaviar.com'),edge,30,9,normal,.36)
     const pagination=(i+1)+' / '+pages.length
     text(pagination,right-normal.widthOfTextAtSize(pagination,9),30,9,normal,.36)
   }

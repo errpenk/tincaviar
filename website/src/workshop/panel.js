@@ -14,6 +14,7 @@ const file=(blob,name)=>{
   setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
 export function init(base,catalog,fit){
+  window.tcCatalog?.quote(document.getElementById('tq-dialog'),catalog,formats)
   const panel=document.querySelector('#designer')
   const counter=document.querySelector('#bag-count')
   const url=path=>new URL(path,base)
@@ -106,7 +107,7 @@ export function init(base,catalog,fit){
   function rowImage(item){
     const preview=item.preview instanceof Blob && item.preview.size
     const src=preview?imageURL(item.preview):!item.design&&catalog[item.slug]?.image
-    return src?`<img alt="" loading="lazy" src="${preview?src:url(src.slice(1))}">`:'<div class="tc-none">Immagine non disponibile</div>'
+    return src?`<img alt="" loading="lazy" src="${preview?src:escape(url(src.replace(/^\//,'')).href)}">`:'<div class="tc-none">Immagine non disponibile</div>'
   }
   function editorURL(key,value){
     const target=page(custom)
@@ -302,7 +303,7 @@ export function init(base,catalog,fit){
     const lines=['Buongiorno,','vorrei un preventivo per i seguenti prodotti.',...info.items.flatMap((item,i)=>['',(i+1)+'. '+item.name,...item.lines]),'',info.total]
     for(const [key,title] of Object.entries(contacts))if(info.buyer[key])lines.push(title+' · '+info.buyer[key])
     status.textContent='Allega il PDF alla bozza prima di inviarla.'
-    location.href='mailto:info@tincaviar.com?subject=Richiesta%20di%20preventivo&body='+encodeURIComponent(lines.join('\n'))
+    location.href='mailto:'+(window.tcCatalog?.email||'info@tincaviar.com')+'?subject=Richiesta%20di%20preventivo&body='+encodeURIComponent(lines.join('\n'))
   }
   async function quantity(row,value){
     const item=items[+row.dataset.index]

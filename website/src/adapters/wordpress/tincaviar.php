@@ -1,28 +1,54 @@
 <?php
 /**
  * Plugin Name: TinCaviar Storefront
- * Description: Serve the pre-rendered TinCaviar catalog at its original URLs. Leave other routes to WordPress.
- * Version: 1.0.0
+ * Description: 在 WordPress 管理 TinCaviar 产品、页面、文章与全站设置，沿用原有前端。
+ * Version: 2.0.0
  * Requires PHP: 7.4
  * Update URI: false
  */
+namespace TinCaviar;
 
 defined( 'ABSPATH' ) || exit;
+
+function routes() {
+    static $routes;
+    return $routes ?? ( $routes = json_decode( file_get_contents( __DIR__ . '/routes.json' ), true ) );
+}
+
+function seeds() {
+    static $data;
+    return $data ?? ( $data = json_decode( file_get_contents( __DIR__ . '/records.json' ), true ) );
+}
+
+function asset_root() {
+    return plugins_url( routes()['assets'], __FILE__ );
+}
+
+function route_url( $slug ) {
+    return home_url( in_array( $slug, array( '@home', '@global' ), true ) ? '/' : '/' . $slug . '/' );
+}
+
+function document( $slug ) {
+    $path = '@home' === $slug ? '/' : ( 'sitemap.xml' === $slug ? '/sitemap.xml' : '/' . $slug . '/' );
+    $file = routes()['pages'][ $path ] ?? '';
+    return $file ? json_decode( file_get_contents( __DIR__ . '/' . $file ), true ) : '';
+}
+
+require_once __DIR__ . '/records.php';
+require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/render.php';
+require_once __DIR__ . '/metadata.php';
 
 add_filter( 'robots_txt', static function ( $text, $public ) {
     return $public ? rtrim( $text ) . "\nSitemap: " . home_url( '/sitemap.xml' ) . "\n" : $text;
 }, 10, 2 );
 
-// Run after the REST API, before the theme or canonical redirects can replace the page.
+// Run after REST routing. Only storefront slugs can select a document.
 add_action( 'parse_request', static function ( $wp ) {
-    if ( ! in_array( $_SERVER['REQUEST_METHOD'] ?? '', array( 'GET', 'HEAD' ), true ) || is_admin() ) {
+    if ( ! in_array( $_SERVER['REQUEST_METHOD'] ?? '', array( 'GET', 'HEAD' ), true ) || is_admin() ||
+        array_intersect( array_keys( $_GET ), $wp->public_query_vars ) || is_customize_preview() ) {
         return;
     }
-    // Keep WordPress query URLs, previews and editor requests working on the front page.
-    if ( array_intersect( array_keys( $_GET ), $wp->public_query_vars ) || is_customize_preview() ) {
-        return;
-    }
-
     $home = home_url( '/' );
     $prefix = wp_parse_url( $home, PHP_URL_PATH );
     $path = explode( '?', wp_unslash( $_SERVER['REQUEST_URI'] ), 2 )[0];
@@ -30,35 +56,45 @@ add_action( 'parse_request', static function ( $wp ) {
         return;
     }
     $path = '/' . substr( $path, strlen( $prefix ) );
-    $key = preg_replace( '~/index\.html$~', '/', $path );
-    if ( '/sitemap.xml' !== $key ) {
-        $key = trailingslashit( $key );
-    }
-
-    // Only the generated manifest can select a file or a redirect destination.
-    $routes = json_decode( file_get_contents( __DIR__ . '/routes.json' ), true );
-    $key = $routes['redirects'][ $key ] ?? $key;
-    if ( ! isset( $routes['pages'][ $key ] ) ) {
+    $map = '/sitemap.xml' === $path;
+    $csv = '/downloads/tincaviar-formats.csv' === $path;
+    $key = trailingslashit( preg_replace( '~/index\.html$~', '/', $path ) );
+    $key = routes()['redirects'][ $key ] ?? $key;
+    $slug = '/' === $key ? '@home' : trim( $key, '/' );
+    if ( ! $map && ! $csv && '@home' !== $slug && ! preg_match( '~^(?:blog/)?[a-z0-9-]+$~D', $slug ) ) {
         return;
     }
-    if ( $path !== $key ) {
-        $query = wp_unslash( $_SERVER['QUERY_STRING'] ?? '' );
-        wp_safe_redirect( home_url( $key ) . ( '' === $query ? '' : '?' . $query ), 308 );
-        exit;
+    $records = published_records();
+    if ( ! $map && ! $csv ) {
+        if ( ! isset( $records[ $slug ] ) ) {
+            if ( ! isset( routes()['pages'][ $key ] ) ) {
+                return;
+            }
+            // A retired page, including the homepage, must not reveal a theme fallback.
+            status_header( 404 );
+            nocache_headers();
+            exit;
+        }
+        if ( $path !== $key ) {
+            $query = wp_unslash( $_SERVER['QUERY_STRING'] ?? '' );
+            wp_safe_redirect( home_url( $key ) . ( '' === $query ? '' : '?' . $query ), 308 );
+            exit;
+        }
     }
 
-    $type = '/sitemap.xml' === $key ? 'application/xml' : 'text/html';
+    $type = $map ? 'application/xml' : ( $csv ? 'text/csv' : 'text/html' );
     status_header( 200 );
     header( 'Content-Type: ' . $type . '; charset=UTF-8' );
-    if ( ! get_option( 'blog_public' ) ) {
+    if ( $csv ) {
+        header( 'Content-Disposition: attachment; filename="tincaviar-formats.csv"' );
+    }
+    if ( preview_id() || ! get_option( 'blog_public' ) ) {
         header( 'X-Robots-Tag: noindex, nofollow' );
     }
+    nocache_headers();
     if ( 'HEAD' !== $_SERVER['REQUEST_METHOD'] ) {
-        $document = json_decode( file_get_contents( __DIR__ . '/' . $routes['pages'][ $key ] ), true );
-        echo strtr( $document, array(
-            '@@HOME@@/'   => esc_url( $home ),
-            '@@ASSETS@@/' => esc_url( plugins_url( $routes['assets'], __FILE__ ) ),
-        ) );
+        $output = $csv ? format_csv( $records ) : ( $map ? sitemap( $records ) : render_page( $records[ $slug ], $records ) );
+        echo strtr( $output, array( '@@HOME@@/' => esc_url( $home ), '@@ASSETS@@/' => esc_url( asset_root() ) ) );
     }
     exit;
 }, 20 );

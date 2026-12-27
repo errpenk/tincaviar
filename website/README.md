@@ -2,7 +2,7 @@
 
 网站采用 Vue 3 组件和 Node.js 预渲染。浏览器直接读取 HTML，无需加载 Vue 运行时。esbuild 按页面压缩样式和交互，搜索与询价在首次打开时加载。
 
-[迁移与验收说明](MIGRATION.md) 包含 WordPress 插件安装、Shopify 商城地址配置、打包和回滚步骤。
+日常内容在 **WordPress → TinCaviar** 中管理，保存后直接生效。参阅[后台编辑图解](docs/wordpress/README.md)和[插件安装与迁移](MIGRATION.md)。下文介绍源码、初始内容和独立静态前端的维护。
 
 ## 本地预览
 
@@ -16,7 +16,7 @@
 
 - `src/components/Shell.vue` 管理站点导航和页脚，`src/content/site.mjs` 汇集路由、页面标题和描述，`src/render.mjs` 生成页面。首页与基础页在 `src/home.mjs` 和 `src/pages.mjs`。
 - `src/content/formats.mjs` 定义标准规格和箱数，`src/adapters/shopify.mjs` 记录商城变体编号。规格、每箱数量、Shopify 变体须同步核对。规格表、询价、批发计算器与 CSV 共用这些数量。`estimateCents` 以欧分记录[商城](https://tincaviar.com/products/tincaviar-lattine-per-caviale)的参考箱价。空罐页与批发页根据箱价估算单罐成本与合计，结算和运费以原商城为准。
-- `src/content/collections.mjs` 和 `src/content/briefs.mjs` 管理专业罐型、设备与配件。31 个产品详情页各有独立的产品编号，礼盒同时出现在两个目录。[设备与配件](http://127.0.0.1:4177/machines-accessories/) 包含 5 组 15 项。新增询价产品时，同步核对目录、相册、询价编号、相关推荐和 `src/check.mjs` 中的产品总数。125 g 和 200 g 仅接受询价。取得供应商文件前，保留特殊型号、颜色、内涂层、尺寸、定制起订量和交期的询价状态。不要把参考图、品牌概念图或渲染图当成型号实拍。图片出处见 [ASSETS.md](ASSETS.md)。
+- `src/content/collections.mjs` 和 `src/content/briefs.mjs` 管理专业罐型、设备与配件。31 个产品详情页各有独立的产品编号，礼盒同时出现在两个目录。[设备与配件](http://127.0.0.1:4177/machines-accessories/) 包含 5 组 15 项。在源码中新增初始询价产品时，同步核对目录、相册、询价编号、相关推荐和 `src/check.mjs` 中的产品总数。125 g 和 200 g 仅接受询价。取得供应商文件前，保留特殊型号、颜色、内涂层、尺寸、定制起订量和交期的询价状态。不要把参考图、品牌概念图或渲染图当成型号实拍。图片出处见 [ASSETS.md](ASSETS.md)。
 - `src/content/trade.mjs`、`src/components/Trade.vue` 和 `src/content/guides.mjs` 管理中国服务、出口、批发和采购指南。当前整站使用意大利语，保留原路由和同一个 `dist/`。目录入口 `/caviar-tins/` 与旧链接 `/caviar-tins/#all` 均从顶部开始，默认选中 Tutti。旧入口 `/zh/` 指向首页，中国服务页为 `/caviar-tins-china/`。
 - `src/content/sections.mjs` 定义首页产品系列与批发服务的顺序、图片和文字。`Shell.vue` 与 `Series.vue` 共用相同的锚点。桌面和手机共用左侧菜单。点击“罐型与礼盒”“设备与配件”“批发服务”的标题可直达各组的“全部”，批发服务指向首页的 `#wholesale` 概览。点击右侧加号或用键盘聚焦后按空格可展开子菜单，当前分类和展开的主菜单会高亮。前两组分别读取 `src/content/collections.mjs` 的 `tinLinks` 和 `equipmentLinks`，同时生成目录页的六组罐型筛选、五个设备与配件分类页。罐型目录中的“规格表”从分类栏和抽屉打开同一弹窗，关闭时保留分类和滚动位置。空罐页的规格表与弹窗均读取 `src/pages.mjs` 的 `formatChart`。`public/menu.js` 在首次展开时加载，桌面端悬停或用键盘聚焦菜单项即可浏览配图。首页首屏由 `src/home.mjs` 与 `public/styles/home.css` 管理，按屏幕比例切换横竖构图，四张图每 4.2 秒切换一次，图片解码完成后同步切换标题与链接，支持暂停、箭头、键盘与触屏滑动。切出标签页、开启对话框或离开首屏时暂停计时。系统启用减少动态效果或浏览器开启省流量时默认暂停轮播。
 - `public/stories.js` 依据原生滚动位置同步首屏视差、系列大图、介绍和分段进度条。开启减少动态效果后，系列恢复普通图文流。
@@ -125,7 +125,7 @@ Three.js 由 esbuild 打包为独立的 `packing.js`。首页首屏使用同一 
 | /caviar-packaging-machines/、/caviar-repacking-equipment/、/caviar-tin-opener/ | Caviar tin sealing machine China · Caviar repacking equipment · Caviar tin opener |
 | /distribution/ | Caviar packaging worldwide shipping |
 
-## 上线配置
+## 独立静态前端的上线配置
 
 1. 在构建时用 `SITE_URL` 指定唯一正式地址，默认 `https://tincaviar.com/`。如选择 LuxurEat.cn 下独立栏目，可配置 `https://luxureat.cn/tincaviar/`。选择一个规范地址，核对原 Shopify 商城、政策链接和各地区网址。将 `src/serve.mjs` 中适用的别名重定向映射到正式服务器，子目录部署时保留栏目根路径。
 2. 正式环境使用 `dist/` 静态文件，并在域名根目录合并 robots.txt 的站点地图声明。预览服务仅监听本机，响应带有 noindex，不可用于正式发布。上线后核对规范网址、站点地图和海外访问。

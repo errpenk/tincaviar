@@ -3,6 +3,7 @@
   const all = (selector, root=document) => Array.from(root.querySelectorAll(selector))
 
   const search = one('.search-panel')
+  window.tcCatalog?.search(search)
   fitFormViewport(search)
   // Pages and assets can live in different directories on the same host.
   const home = one('link[rel=home]').href

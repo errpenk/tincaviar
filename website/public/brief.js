@@ -77,12 +77,18 @@
     else frames.scrollTo({left:((index()+step+shots.length)%shots.length)*frames.clientWidth})
   }
   document.querySelectorAll('[data-rotate]').forEach(button=>button.onclick=()=>rotate(Number(button.dataset.rotate)))
+  const originalShots=shots.map(img=>({src:img.src,alt:img.alt}))
+  const studioURL=new URL('images/studio/',document.currentScript.src)
   for(const button of document.querySelectorAll('[data-finish]')){
     button.addEventListener('click',()=>{
       const tone=button.dataset.finish
       const key=tone==='gold'?'vacuum':'vacuum-'+tone
       shots.forEach((img,i)=>{
-        img.src=new URL(key+(i?'-detail':'')+'.webp',img.src).href
+        if(i>1||(tone==='gold'&&!originalShots[i].src.startsWith(studioURL.href))){
+          Object.assign(img,originalShots[i])
+          return
+        }
+        img.src=new URL(key+(i?'-detail':'')+'.webp',studioURL).href
         img.alt='Lattina sottovuoto color '+button.textContent.trim().toLowerCase()+' · '+(i?'dettaglio':'vista d’insieme')
       })
     })

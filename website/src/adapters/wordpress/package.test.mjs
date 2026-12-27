@@ -39,3 +39,35 @@ test('WordPress changes asset addresses and SEO only, including nested pages',()
     assert(restored===files[path.slice(1)+'index.html'].toString(),path)
   }
 })
+
+test('all storefront records have stable, non-overlapping editable ranges',()=>{
+  const plugin=wordpressFiles(siteFiles('dist'),cmsSnapshot())
+  const read=name=>JSON.parse(plugin['tincaviar/'+name])
+  const {bindings,pages}=read('routes.json')
+  const {records,variants,models}=read('records.json')
+  const entries=Object.values(records)
+  const products=entries.filter(row=>row.type==='product')
+  assert.equal(products.length,31)
+  assert.equal(entries.filter(row=>row.type==='article'&&row.body).length,6)
+  assert.equal(entries.filter(row=>row.type==='page').length,15)
+  assert.equal(variants.length,8)
+  for(const product of products){
+    assert(models[product.model],product.slug)
+    assert(product.gallery.length>=2,product.slug)
+    assert(product.fields.card_tins||product.fields.card_equipment,product.slug)
+  }
+  for(const {slug,type} of entries){
+    if(type==='global')continue
+    const raw=Buffer.from(read(pages[slug==='@home'?'/':'/'+slug+'/']))
+    const ranges=read(bindings[slug])
+    let previous=0
+    assert(ranges.some(([, ,owner])=>owner===slug),slug)
+    for(const [offset,length,owner,key] of ranges){
+      assert(offset>=previous&&length>0&&offset+length<=raw.length,slug)
+      assert(records[owner]?.fields[key]||Object.hasOwn(records[owner],key),slug+' '+key)
+      const value=raw.subarray(offset,offset+length).toString()
+      assert(!value.includes('\uFFFD')&&!value.includes('<'),value)
+      previous=offset+length
+    }
+  }
+})
