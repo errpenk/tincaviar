@@ -1,0 +1,38 @@
+<script setup>
+import {icon} from '../icons.mjs'
+import {productPhotos} from '../selection.mjs'
+const {items,categories,equipment}=defineProps({items:Array,categories:Array,equipment:Boolean})
+const cards=items.map(p=>({p,photo:p.product?p.tile:p.image,alternate:p.tile&&productPhotos(p.slug)[1],category:categories?.find(c=>c.items.includes(p.slug))?.id}))
+</script>
+<template>
+  <div v-if="$slots.filters" class="range-bar">
+    <slot name="filters"/>
+    <span aria-live="polite">{{items.length}} {{items.length===1?'prodotto':'prodotti'}}</span>
+    <fieldset v-if="items.length>1" class="density" aria-label="Visualizzazione prodotti">
+      <label v-for="[mode,label] in [['large','Immagini grandi'],['compact','Vista compatta']]" :key="mode" :title="label">
+        <input type="radio" name="density" :aria-label="label" :value="mode" :checked="mode==='compact'">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18" fill="currentColor">
+          <path v-if="mode==='large'" d="M1 1h7v7H1zM10 1h7v7h-7zM1 10h7v7H1zM10 10h7v7h-7z"/>
+          <path v-else d="M1 1h4v4H1zM7 1h4v4H7zM13 1h4v4h-4zM1 7h4v4H1zM7 7h4v4H7zM13 7h4v4h-4zM1 13h4v4H1zM7 13h4v4H7zM13 13h4v4h-4z"/>
+        </svg>
+      </label>
+    </fieldset>
+  </div>
+  <div class="tile-grid">
+    <article v-for="({p,photo,alternate,category},i) of cards" :key="p.slug" :data-category="category">
+      <a :href="'/'+p.slug+'/'">
+        <div v-if="!photo" class="still no-photo">Immagine non disponibile</div>
+        <div v-else class="still">
+          <img :src="photo" :alt="p.product?p.name+' · Rendering 3D':p.alt||p.name" width="1000" height="1000" :loading="i<3?'eager':'lazy'" decoding="async">
+          <img v-if="alternate" class="alternate" :src="alternate" alt="" width="1000" height="1000" loading="lazy" decoding="async">
+        </div>
+        <div class="tile-name">
+          <h3>{{p.name}}</h3>
+          <p v-if="equipment">{{p.subtitle || p.product.subtitle}}</p>
+          <span v-if="p.product">{{p.slug==='empty-caviar-tins'?'8 formati standard':p.slug==='custom-caviar-tins'?'Con il tuo marchio':p.slug==='caviar-gift-boxes'?'Prezzo per cofanetto su richiesta · Disponibilità da confermare':p.byFormat?'Preventivo per formato':'Su richiesta · Disponibilità da confermare'}}</span><span v-else>Scopri di più</span>
+        </div>
+      </a>
+      <button v-if="p.inquiry && p.product" class="bare" :data-quote="p.inquiry" :data-notes="p.note" :aria-label="'Richiedi un preventivo · '+p.name" title="Richiedi un preventivo" v-html="icon('plus')"></button>
+    </article>
+  </div>
+</template>

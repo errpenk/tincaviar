@@ -1,0 +1,170 @@
+[
+  {
+    "slug": "empty-caviar-tins",
+    "name": "Lattine vuote per caviale",
+    "category": "tins",
+    "summary": "Lattine in banda stagnata o alluminio, da 10 g a 1 kg. Verifica quali materiali sono disponibili per il formato che ti interessa.",
+    "description": "Per riconfezionare il caviale delle Original Tin in porzioni destinate alla vendita al dettaglio, alla ristorazione o alla distribuzione. Puoi ordinare più formati, ciascuno in cartoni interi.",
+    "images": [
+      "/products/tc-vuota.jpg",
+      "/products/tc-formati.jpg",
+      "/images/brochure-liner.webp",
+      "/images/campaign/portion.webp",
+      "/images/brochure-hand.jpg"
+    ],
+    "shopVariants": {
+      "10 g": "57289455206732",
+      "20 g": "57636524261708",
+      "30 g": "57473741979980",
+      "50 g": "57473742012748",
+      "100 g": "57636562534732",
+      "250 g": "57636575347020",
+      "500 g": "57636584063308",
+      "1 kg": "57636592288076"
+    },
+    "cartonCents": {
+      "10 g": 38000,
+      "20 g": 39800,
+      "30 g": 40700,
+      "50 g": 49300,
+      "100 g": 60180,
+      "250 g": 36310,
+      "500 g": 38270,
+      "1 kg": 17160
+    },
+    "sizes": [
+      "10 g",
+      "20 g",
+      "30 g",
+      "50 g",
+      "100 g",
+      "250 g",
+      "500 g",
+      "1 kg"
+    ],
+    "finishes": [],
+    "specs": [
+      [
+        "Materiale",
+        "Banda stagnata o alluminio"
+      ],
+      [
+        "Chiusura",
+        "Ermetica"
+      ],
+      [
+        "Ordine minimo",
+        "1 cartone"
+      ],
+      [
+        "10 g",
+        "500 pezzi per cartone"
+      ],
+      [
+        "20 g",
+        "500 pezzi per cartone"
+      ],
+      [
+        "30 g",
+        "500 pezzi per cartone"
+      ],
+      [
+        "50 g",
+        "500 pezzi per cartone"
+      ],
+      [
+        "100 g",
+        "300 pezzi per cartone"
+      ],
+      [
+        "250 g",
+        "120 pezzi per cartone"
+      ],
+      [
+        "500 g",
+        "100 pezzi per cartone"
+      ],
+      [
+        "1 kg",
+        "36 pezzi per cartone"
+      ]
+    ],
+    "source": "https://tincaviar.com/products/tincaviar-lattine-per-caviale",
+    "alts": [
+      "Lattina dorata con il coperchio a fianco",
+      "Lattine dorate di diversi formati",
+      "Lattina aperta e guarnizione interna del coperchio",
+      "Tre lattine vuote di diametro diverso",
+      "Caviale in mano accanto a pile di lattine dorate"
+    ]
+  },
+  {
+    "slug": "custom-caviar-tins",
+    "name": "Lattine personalizzate per caviale",
+    "category": "custom",
+    "summary": "Lattine con il tuo logo e la tua etichetta, per la vendita al dettaglio e le linee a marchio privato.",
+    "description": "Nell’esempio di CaviarEat, un’etichetta scura risalta sulla lattina dorata. Indicaci formato, quantità e Paese di consegna per ricevere una proposta su misura.",
+    "images": [
+      "/products/tc-etichetta.jpg",
+      "/images/campaign/case.webp",
+      "/images/campaign/retail.webp",
+      "/images/campaign/open-brand.webp"
+    ],
+    "sizes": [],
+    "finishes": [],
+    "specs": [
+      [
+        "Personalizzazione",
+        "Logo ed etichetta"
+      ],
+      [
+        "In foto",
+        "CaviarEat Royal Oscietra"
+      ],
+      [
+        "Ordine minimo",
+        "Da confermare per ogni formato e grafica"
+      ]
+    ],
+    "source": "https://tincaviar.com/",
+    "alts": [
+      "Lattina CaviarEat con etichetta scura",
+      "Cofanetto nero aperto con lattina personalizzata",
+      "Lattina dorata, chiave di apertura e cucchiaino in madreperla",
+      "Lattina piena di caviale con il coperchio capovolto"
+    ]
+  },
+  {
+    "slug": "caviar-gift-boxes",
+    "name": "Cofanetti regalo per caviale",
+    "subtitle": "Inserto e chiave di apertura in base al formato",
+    "category": "accessories",
+    "summary": "Un cofanetto per la lattina di caviale e la sua chiave di apertura. Verifica dimensioni e quantità prima di ordinare.",
+    "description": "CaviarEat ha scelto un cofanetto nero per la sua lattina dorata e la chiave di apertura. Indicaci il formato della lattina e il numero di cofanetti per verificare le misure dell’inserto e la disponibilità.",
+    "images": [
+      "/products/tc-cofanetto.jpg",
+      "/images/campaign/label.webp"
+    ],
+    "sizes": [],
+    "finishes": [],
+    "specs": [
+      [
+        "Uso",
+        "Vendita al dettaglio e confezioni regalo"
+      ],
+      [
+        "In foto",
+        "Cofanetto, lattina e chiave di apertura"
+      ],
+      [
+        "Dimensioni",
+        "Da verificare in base al modello di lattina"
+      ]
+    ],
+    "source": "https://tincaviar.com/",
+    "alts": [
+      "Cofanetto nero con lattina dorata e chiave di apertura",
+      "Chiave di apertura dorata ed etichetta rotonda decorativa"
+    ]
+  }
+]

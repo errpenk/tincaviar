@@ -1,0 +1,17 @@
+/* The two left drawers share one transition, including native Escape and backdrop dismissal. */
+#menu,.search-panel{border:0;background:#fff;color:#111;max-width:100%;height:100dvh;max-height:none;color-scheme:light}
+:is(#menu,.search-panel)::backdrop{background:#0007}
+@media(prefers-reduced-motion:no-preference){
+  :is(#menu,.search-panel)[open]{animation:open-panel .46s var(--ease)}
+  :is(#menu,.search-panel)[open]::backdrop{animation:dim-panel .36s}
+  @keyframes open-panel{from{transform:translateX(-100%)}}
+  @keyframes dim-panel{from{opacity:0}}
+  @supports (transition-behavior:allow-discrete) and (overlay:auto){
+    :is(#menu,.search-panel):not([open]){
+      transform:translateX(-100%);pointer-events:none;
+      transition:transform .35s var(--ease),display .35s allow-discrete,overlay .35s allow-discrete
+    }
+    :is(#menu,.search-panel):not([open])::backdrop{opacity:0;pointer-events:none;transition:opacity .35s,display .35s allow-discrete,overlay .35s allow-discrete}
+  }
+}
+

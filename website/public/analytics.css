@@ -1,0 +1,24 @@
+.tc-privacy-toggle:hover {color:var(--gold)}
+#tc-privacy {
+  position:fixed;
+  z-index:50;
+  inset:auto 20px 20px;
+  max-width:860px;
+  max-height:80dvh;
+  overflow:auto;
+  margin:auto;
+  padding:22px 26px;
+  display:flex;
+  align-items:center;
+  gap:20px;
+  background:#101010;
+  color:var(--light);
+  border:1px solid #49433a;
+  box-shadow:0 10px 48px #000b;
+}
+#tc-privacy div {display:flex;gap:12px}
+#tc-privacy .btn {padding:0 18px;font-size:.875rem;letter-spacing:normal;text-transform:none;white-space:nowrap;height:44px}
+@media (max-width:760px) {
+  #tc-privacy {inset:auto 10px 10px;display:grid;padding:18px}
+  #tc-privacy .btn {flex:1;padding:0 8px;white-space:normal}
+}

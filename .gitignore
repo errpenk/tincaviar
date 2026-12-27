@@ -1,0 +1,11 @@
+.DS_Store
+.env
+.env.*
+.local-mail/
+.openai/
+*.eml
+*.blend[0-9]*
+__pycache__/
+node_modules/
+dist/
+TinCaviar-*.zip

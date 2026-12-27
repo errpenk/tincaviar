@@ -1,0 +1,104 @@
+import {cp,mkdir,readFile,writeFile,readdir,rm,unlink} from 'node:fs/promises'
+import {build,transform} from 'esbuild'
+import {requests,sizes} from './range.mjs'
+import {studioKeys,groups} from './selection.mjs'
+import {quoteDialog} from './quote.mjs'
+import {icon} from './icons.mjs'
+
+const keywords = {
+  'empty-caviar-tins':'10g 20g 30g 50g 100g 250g 500g 1kg 1000g 125g 200g Prestige diametro altezza dimensioni misure tabella formati quantità cartone confezioni scatolette latta lattina scatole barattoli acquisto prezzi tins cans',
+  'caviar-gift-boxes':'scatola scatole confezione confezioni regalo cofanetto packaging chiave apertura presentation box key',
+  'custom-caviar-tins':'logo private label personalizzazione grafica stampa etichetta design printed',
+  'aluminium-caviar-tins':'lattine alluminio metallo aluminum metal can',
+  'tinplate-caviar-tins':'lattine latta banda stagnata metallo',
+  'aluminium-sealing-lid':'coperchi alluminio chiusura ermetica',
+  'caviar-tins-china':'acquisto produttori fornitori fabbrica Cina importazione esportazione commerciare exporter manufacturer supplier china factory',
+  'original-caviar-tins':'original tin grande formato tradizionale aggraffata 1kg 1,7kg 1000g 1700g stapled traditional OT',
+  'original-tin-1000g':'OT 1000g grande formato',
+  'original-tin-1700g':'OT 1700g grande formato',
+  'vacuum-caviar-tins':'lattine oro argento nero dorate argentate nere sottovuoto vuoto coperchio gold silver black vacuum sealed lid',
+  'caviar-tin-opener':'chiave di apertura chiavetta apriscatole apri lattina aprire opener accessories opening key',
+  'ot-caviar-tin-opener':'OT chiave di apertura chiavetta apriscatole aprire lattine grandi original tin opening key',
+  'vacuum-sealer-for-caviar-tins':'macchine sigillatrice chiusura sottovuoto sigillatura vacuum machine tin sealing machine',
+  'caviar-repacking-equipment':'macchinari porzionatura porzionamento riempimento riconfezionare repacker portioning equipment',
+  'digital-scale':'bilance pesatura peso elettronica precisione weighing scale',
+  'refrigerated-workstation':'banco frigo tavolo refrigerato postazioni refrigerate cold station',
+  'tin-tool-sterilizer':'sterilizzazione lattine utensili attrezzi sterilizer',
+  'cooling-packs':'panetti ghiaccio sintetico gel refrigerante buste siberini ice packs',
+  'insulated-cooler-box':'contenitori termici refrigerati borsa frigo scatola isotermica',
+  'mother-of-pearl-spoon':'cucchiai cucchiaini degustazione madreperla',
+  'caviar-traceability-labels':'CITES etichettatura etichetta lotto codice',
+  'caviar-spatula':'spatole livellare riempire',
+  'contact':'contatti contattaci indirizzo email telefono whatsapp phone',
+  'about':'chi siamo certificazioni documenti materiali fondatore certifications material documents founder ugolini',
+  'distribution':'distributori spedizioni consegne italia magazzino disponibilità Stati Uniti Roma distributors shipping partner italy usa rome new york',
+  'blog/private-label-caviar-packaging':'cites etichette tracciabilità etichettatura marchio labels traceability'
+}
+function searchPanel(pages) {
+  const rows=pages.filter(p=>p.slug).map(p=>{
+    const group=groups.find(g=>g.items.includes(p.slug))
+    const tokens=[p.slug,p.en,group?.name,group?.en,keywords[p.slug],p.description,p.name].filter(Boolean).join(' ').replaceAll('"','&quot;')
+    const photo=p.tile||p.image
+    const preview=photo?`<img loading="lazy" alt="" data-path="${photo.slice(1)}">`:'<span class="no-photo" aria-hidden="true">Immagine non disponibile</span>'
+    return `<a data-path="${p.slug}/" data-keywords="${tokens}">${preview}<span>${p.name}</span></a>`
+  }).join('')
+  return `<dialog class="search-panel" aria-labelledby="search-title">
+  <div class="search-header"><h2 id="search-title">Cerca su TinCaviar</h2><button class="bare" aria-label="Chiudi la ricerca" data-dismiss>${icon('close')}</button></div>
+  <label class="search-box">${icon('search')}<input type="search" aria-label="Cerca" placeholder="Cerca prodotti, formati o servizi" autofocus autocomplete="off"></label>
+  <p class="micro" id="results-count" role="status"></p><div class="search-results">${rows}</div>
+  <p class="search-help" hidden>Prova con «30 g», «sottovuoto» o «spedizioni».</p></dialog>`
+}
+
+const read = file=>readFile('public/'+file,'utf8')
+async function minify(file,source) {
+  const loader=file.endsWith('.css')?'css':'js'
+  const {code}=await transform(source??await read(file),{loader,minify:true,charset:"utf8",target:'es2020',legalComments:'none',
+    define:{ENABLE_GA:String(Boolean(process.env.GA_MEASUREMENT_ID?.trim()))}})
+  await writeFile('dist/'+file,code)
+}
+export async function writeAssets(pages) {
+  for(const dir of ['fonts','products']) await cp('public/'+dir,'dist/'+dir,{recursive:true})
+  const gallery=new Set([...studioKeys,'vacuum-black','vacuum-silver'])
+  const inGallery=name=>gallery.has(name.replace(/(?:-detail|-tile)?\.webp$/,''))
+  const retiredCampaigns=['caviar-packaging-machines.webp','cold-chain-packaging.webp']
+  const external=new Set([...retiredCampaigns,'tin-in-hand.webp','open-caviar.webp','empty-lid.webp','carton-wrap.webp',
+    'filling-tins.webp','filled-rows.webp','oscietra-ice.webp',
+    'sealing-studio.webp','sealer-render.webp','opener-render.webp','presentation.webp'])
+  await cp('public/images','dist/images',{recursive:true,filter:file=>{
+    if(file.includes('/studio/'))return inGallery(file.split('/').pop())
+    return !external.has(file.split('/').pop())
+  }})
+  // Incremental builds reuse dist. Retire obsolete views without touching the source renders.
+  for(const name of retiredCampaigns)await rm('dist/images/campaign/'+name,{force:true})
+  for(const name of await readdir('dist/images/studio')){
+    if(name.endsWith('.webp') && !inGallery(name))await unlink('dist/images/studio/'+name)
+  }
+  await cp('public/favicon.svg','dist/favicon.svg')
+  await mkdir('dist/styles',{recursive:true})
+  await mkdir('dist/downloads',{recursive:true})
+  const css=(await readdir('public/styles')).filter(file=>file.endsWith('.css')&&!['menu.css','search.css'].includes(file))
+  const core=['styles.css','site.js','menu.js','dining.js','designer.js','stories.js','compare.js','network.js','brief.js','assembly.js','product.js','planner.js','collection.js','quote.css','analytics.js','analytics.css']
+  // Only the FAQ and product pages use the animated disclosure rules.
+  const details=await read('details.css')
+  await Promise.all([...core,...css.map(file=>'styles/'+file)].map(async path=>{
+    const disclosures=path==='styles/faq.css'||path==='styles/product.css'
+    await minify(path,disclosures?details+await read(path):undefined)
+  }))
+  await build({entryPoints:['src/scene/read-logo.js'],bundle:true,minify:true,format:'iife',globalName:'TinArtwork',
+    target:'es2020',outfile:'dist/artwork.js',footer:{js:"document.getElementById('designer').readLogo=TinArtwork.readLogo;"}})
+  await build({entryPoints:['src/scene/main.js'],bundle:true,minify:true,format:'iife',target:'es2020',
+    outfile:'dist/packing.js',legalComments:'none',logLevel:'warning',
+    banner:{js:'/*! '+await readFile('node_modules/three/LICENSE','utf8')+' */'}})
+  // Bundle shared panel transitions only with the two on-demand drawers.
+  const drawer=await read('drawers.css')
+  await minify('styles/menu.css',drawer+await read('styles/menu.css'))
+  await minify('search.css',drawer+await read('styles/search.css'))
+  // Local and offline previews use the same lazy dialog scripts. No framework ships to the browser.
+  const viewport=await read('form-viewport.js')
+  for(const [name,markup] of [['quote',quoteDialog(requests)],['search',searchPanel(pages)]]) {
+    const html=JSON.stringify(markup.replace(/>\s+</g,'><'))
+    await minify(name+'.js',`document.body.insertAdjacentHTML('beforeend',${html});\n(()=>{\n${viewport}\n${await read(name+'.js')}\n})()`)
+  }
+  const csv=['Formato,Lattine per cartone,Ordine minimo in cartoni',...sizes.map(([size,n])=>size+','+n+',1')]
+  await writeFile('dist/downloads/tincaviar-formats.csv','\ufeff'+csv.join('\r\n')+'\r\n')
+}

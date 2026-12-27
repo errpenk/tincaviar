@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://errpenk.github.io/tincaviar/sitemap.xml
