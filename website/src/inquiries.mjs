@@ -5,6 +5,7 @@ import path from 'node:path'
 import {baseURL} from './config.mjs'
 import {requests} from './content/requests.mjs'
 import {sizes} from './content/formats.mjs'
+import {internationalPhone} from './phone.mjs'
 import {boxLines,contacts,isPair,isSpecial,optionLines,quantityLimits,quoteEntry,quoteParts,quoteText,quoteUnit,totals} from './workshop/order.js'
 import {validOption} from './workshop/options.js'
 import {quotePdf} from './quote-pdf.mjs'
@@ -306,7 +307,9 @@ async function singleMessage(entry,reference,buyer,attachments,{catalog,packs}){
     if(!files.preview)lines.push('3D preview unavailable. Customer elected to send without it.')
     lines.push('Visual reference only. Confirm final specifications and artwork with the customer.')
   }
-  lines.push('','Delivery country: '+buyer.destination,'Name: '+buyer.fullName,'Email: '+buyer.email)
+  lines.push('','Delivery country: '+buyer.destination,'Name: '+buyer.fullName)
+  if(buyer.email)lines.push('Email: '+buyer.email)
+  if(buyer.phone)lines.push('Phone: '+buyer.phone)
   if(buyer.company)lines.push('Company: '+buyer.company)
   if(buyer.notes)lines.push('','Project details:',buyer.notes)
   return {title:pair?'Lista preventivo (2)':product.name,text:lines.join('\n')}
@@ -358,15 +361,19 @@ async function prepare({details:d,entries,list},snapshot){
     entry.product=snapshot.catalog[entry.row.product]
   }
   const name=field(d.fullName,90,true)
-  const reply=field(d.email,150,true)
-  check(email.test(reply),'Please enter your business email address.')
-  const buyer={fullName:name,email:reply,company:field(d.company,100),
+  const reply=field(d.email,150)
+  const number=field(d.phone,40)
+  check(reply || number,'Please enter an email address or a phone number.')
+  check(!reply || email.test(reply),'Please enter your business email address.')
+  const phone=number && internationalPhone(number)
+  check(!number || phone,'Please enter a valid phone number including the country calling code.')
+  const buyer={fullName:name,email:reply,phone,company:field(d.company,100),
     destination:field(d.destination,80,true),notes:field(d.notes,list?1800:600,false,true)}
   const reference='TC-'+d.id.replaceAll('-','').slice(0,14).toUpperCase()
   const attachments=[]
   const {title,text}=list?await listMessage(entries,buyer,attachments,snapshot):
     await singleMessage(entries[0],reference,buyer,attachments,snapshot)
-  return {reference,message:{subject:'['+reference+'] '+title,replyTo:{address:reply,name},
+  return {reference,message:{subject:'['+reference+'] '+title,replyTo:reply?{address:reply,name}:undefined,
     text,attachments,disableFileAccess:true,disableUrlAccess:true}}
 }
 

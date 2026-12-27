@@ -4,6 +4,7 @@ import {newId as id,canEdit,nextRevision} from './revision.js'
 import {formats,number,quantityText,specifications,quoteEntry,quoteParts,isPair,keepPart,partDesign,editorDesign,mergeDesign,totals,quantityLimits,readQuantity,restoreItem,designPreview,snapshotDesign,designLines,requestDesign,isSpecial,isCustomized,quotePayload,quoteText,contacts} from './order.js'
 import {splitProof,mergeProof} from './proof.js'
 import {icon} from '../icons.mjs'
+import {contactPhone,parseInternational} from '../phone.mjs'
 import {inquiryLabels,quoteContactFields} from '../quote.mjs'
 
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -537,7 +538,7 @@ export function init(base,catalog,fit){
     if(dialog.dataset.step==='1')payload()
     const buyer=await db.read('contact','buyer')||{}
     clean()
-    show('I tuoi contatti',`<p class="tc-intro">${label('requiredHint')} <span data-delivery></span></p>
+    show('I tuoi contatti',`<p class="tc-intro">${label('contactHint')} ${label('requiredHint')} <span data-delivery></span></p>
       <div class="tc-buyer">${quoteContactFields(buyer,copy)}</div>
       ${link('clear','Cancella i recapiti')}`,action('review',label('review')),bag,2)
     const form=el('.tc-buyer')
@@ -552,22 +553,53 @@ export function init(base,catalog,fit){
       button.disabled=false
     })
   }
-  function checkContact(field){
-    const value=field.value.trim()
-    let message=''
-    if(field.required && !value)message='Compila questo campo.'
-    else if(field.name==='email' && value && (!field.validity.valid || !/@[^@]+\.[^.]+$/.test(value)))
-      message='Inserisci un indirizzo e-mail valido.'
-    const error=field.closest('label').querySelector('.tc-error')
-    error.textContent=message
-    if(message){
-      field.setAttribute('aria-invalid','true')
-      field.setAttribute('aria-describedby',error.id)
-    }else{
-      field.removeAttribute('aria-invalid')
-      field.removeAttribute('aria-describedby')
+  function updatePhone(input){
+    const select=el('[data-country]')
+    const phone=el('[name=phone]')
+    // A pasted international number replaces the chosen prefix, never doubles it.
+    if(input===phone){
+      const number=parseInternational(phone.value)
+      if(number?.country){
+        select.value=number.country
+        phone.value=number.nationalNumber
+      }
     }
-    return !message
+    const option=select.selectedOptions[0]
+    select.previousElementSibling.textContent=option.value+' '+option.dataset.code
+    return {phone:phone.value,phoneCountry:select.value}
+  }
+  function contactDetails(review=false){
+    const buyer=Object.fromEntries(Object.entries(fields()).map(([key,value])=>[key,value.trim()]))
+    const missing=!buyer.email && !buyer.phone
+    const phone=contactPhone(buyer.phone,el('[data-country]').value)
+    let first
+    for(const input of el('.tc-buyer').querySelectorAll('input,textarea')){
+      const key=input.name
+      const value=buyer[key]
+      const method=key==='phone'||key==='email'
+      let message=''
+      if(input.required && !value)message='Compila questo campo.'
+      else if(method && missing)message=copy.contactHint
+      else if(key==='email' && value && (!input.validity.valid || !/@[^@]+\.[^.]+$/.test(value)))
+        message='Inserisci un indirizzo e-mail valido.'
+      else if(key==='phone' && value && !phone)message='Verifica il prefisso e il numero di telefono.'
+      const error=el('#tc-error-'+key)
+      // Both controls share a single message when neither has been filled in.
+      error.textContent=key==='email' && missing?'':message
+      if(message){
+        first??=input
+        input.setAttribute('aria-invalid','true')
+        input.setAttribute('aria-describedby',method && missing?'tc-error-phone':error.id)
+      }else{
+        input.removeAttribute('aria-invalid')
+        input.removeAttribute('aria-describedby')
+      }
+    }
+    if(first){
+      if(review)first.focus()
+      return
+    }
+    return {...buyer,phone}
   }
   async function prepareQuote(text,attachments,info){
     const exporter=await tools()
@@ -619,13 +651,11 @@ export function init(base,catalog,fit){
   async function review(){
     const mode=el('[data-act=review]').dataset.mode
     if(!mode)return
-    const invalid=[...el('.tc-buyer').querySelectorAll('input,textarea')].filter(input=>!checkContact(input))
-    if(invalid.length){invalid[0].focus();return}
     const info=await details()
     if(!info)return
     const {rows,attachments}=payload()
-    const {fullName,company,email,destination,notes}=info.buyer
-    const lines=[[fullName,company].filter(Boolean).join(' · '),[email,destination].filter(Boolean).join(' · '),notes].filter(Boolean)
+    const {fullName,company,email,phone,destination,notes}=info.buyer
+    const lines=[[fullName,company].filter(Boolean).join(' · '),email,phone,destination,notes].filter(Boolean)
     const sections=(title,key)=>`<div class="tc-section"><h3>${title}</h3>${link(key,label('edit'))}</div>`
     clean()
     const products=entries.map((item,i)=>reviewProduct(item,info.items[i])).join('')
@@ -656,8 +686,8 @@ export function init(base,catalog,fit){
     if(receipt)return receipt
     if(confirmation)return confirmation.info
     await db.check?.()
-    if(!valid())return
-    const buyer=Object.fromEntries(Object.entries(fields()).map(([key,value])=>[key,value.trim()]))
+    const buyer=contactDetails(true)
+    if(!buyer)return
     return {buyer,contacts,items:entries.map(item=>quoteEntry(item,catalog)),total:totals(items)}
   }
   async function pdf(){
@@ -697,7 +727,8 @@ export function init(base,catalog,fit){
     show('Preventivo',`<div class="tc-receipt">
       ${icon('check')}<h3>${trial?'Prova completata':'Richiesta inviata'}</h3>
       <p>${trial?'La richiesta e gli allegati sono stati salvati in locale. Nessuna e-mail inviata.':
-        'Grazie per la richiesta. Ti risponderemo all’indirizzo '+escape(info.buyer.email)+'.'}</p>
+        info.buyer.email?'Grazie per la richiesta. Ti risponderemo all’indirizzo '+escape(info.buyer.email)+'.':
+        'Grazie per la richiesta. Ti contatteremo al numero '+escape(info.buyer.phone)+'.'}</p>
       <small>Numero della richiesta</small><strong>${escape(result.reference)}</strong>
       ${link('pdf',label('download'))}</div>`,action('close',label('close')))
     receipt=info
@@ -725,8 +756,9 @@ export function init(base,catalog,fit){
     const input=event.target
     try{
       if(input.closest('.tc-buyer')){
-        if(input.hasAttribute('aria-invalid'))checkContact(input)
-        await db.patch('contact','buyer',{[input.name]:input.value})
+        const change=input.matches('[name=phone],[data-country]')?updatePhone(input):{[input.name]:input.value}
+        if(el('.tc-buyer [aria-invalid]'))contactDetails()
+        await db.patch('contact','buyer',change)
       }
       else if(input.closest('.tc-qty'))await quantity(input.closest('article'))
       else if(input.closest('.tc-views'))updateViews()

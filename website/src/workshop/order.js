@@ -2,7 +2,7 @@ import {variants,specialFormats} from '../content/formats.mjs'
 import {aliases} from '../content/redirects.mjs'
 import {choices,defaults,normalizeOptions} from './options.js'
 export const formats=new Map(variants.map(v=>[v.size,v.unitsPerCarton]))
-export const contacts={company:'Azienda',fullName:'Nome e cognome',email:'E-mail',destination:'Paese di destinazione',notes:'Richieste di acquisto'}
+export const contacts={company:'Azienda',fullName:'Nome e cognome',email:'E-mail',phone:'Telefono',destination:'Paese di destinazione',notes:'Richieste di acquisto'}
 export function quoteUnit(product){
   if(product.tailored)return 'unità'
   if(product.category==='accessories')return 'cofanetti'

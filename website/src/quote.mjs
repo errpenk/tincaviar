@@ -1,3 +1,4 @@
+import {callingCountries} from './phone.mjs'
 import {quantityLimits} from './workshop/order.js'
 
 const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -6,25 +7,40 @@ const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&l
 export const inquiryLabels={
   draftHint:'Potrai inviare la richiesta con gli allegati dalla tua app di posta.',
   download:'Scarica PDF',requiredHint:'I campi contrassegnati con * sono obbligatori.',
-  fullName:'Nome e cognome',email:'E-mail',company:'Azienda',destination:'Paese di destinazione',
+  contactHint:'Inserisci l’e-mail o il numero di telefono.',
+  fullName:'Nome e cognome',email:'E-mail',phone:'Numero di telefono',prefix:'Prefisso internazionale',
+  company:'Azienda',destination:'Paese di destinazione',
   review:'Rivedi la richiesta',products:'Prodotti e quantità',options:'Altre opzioni',
   close:'Chiudi',edit:'Modifica',copy:'Copia il testo'
 }
 
-// Contact requirements apply before review, including when preparing an offline draft.
+function phonePrefix(savedCountry,title){
+  const countries=callingCountries()
+  const current=countries.find(item=>item.country===savedCountry)||countries.find(item=>item.country==='IT')
+  const options=countries.map(item=>
+    `<option value="${item.country}" data-code="${item.code}"${item===current?' selected':''}>${escape(item.name)} (${item.code})</option>`
+  ).join('')
+  return `<div class="tc-prefix"><span aria-hidden="true">${current.country} ${current.code}</span>
+    <select aria-label="${escape(title)}" data-country>${options}</select></div>`
+}
+
+// The two ways to reach a buyer are validated together in the shared drawer.
 export function quoteContactFields(buyer,labels=inquiryLabels){
-  const limits={company:100,fullName:90,email:150,destination:80}
-  const autocomplete={company:'organization',fullName:'name',email:'email',destination:'country-name'}
+  const limits={company:100,fullName:90,email:150,phone:40,destination:80}
+  const autocomplete={company:'organization',fullName:'name',email:'email',phone:'tel-national',destination:'country-name'}
   const field=key=>{
     const title=key==='notes'?'Note per il preventivo':escape(labels[key])
-    const required=['fullName','email','destination'].includes(key)
-    const hint=required?' *':`<small>${key==='company'?'Facoltativa':'Facoltative'}</small>`
+    const required=key==='fullName'||key==='destination'
+    const type=key==='phone'?'tel':key==='email'?'email':'text'
+    const value=escape(buyer[key]??'')
     const input=key==='notes'?
-      `<textarea maxlength="1800" name="notes" rows="3" placeholder="Tempi di consegna o altre esigenze">${escape(buyer.notes??'')}</textarea>`:
-      `<input maxlength="${limits[key]}" autocomplete="${autocomplete[key]}" type="${key==='email'?'email':'text'}" name="${key}" value="${escape(buyer[key]??'')}"${required?' required':''}>`
-    return `<label class="tc-field"><span>${title}${hint}</span>${input}<span class="tc-error" id="tc-error-${key}"></span></label>`
+      `<textarea maxlength="1800" name="notes" rows="3" placeholder="Tempi di consegna o altre esigenze">${value}</textarea>`:
+      `<input maxlength="${limits[key]}" autocomplete="${autocomplete[key]}" type="${type}" name="${key}" placeholder=" " value="${value}"${required?' required':''}>`
+    const prefix=key==='phone'?phonePrefix(buyer.phoneCountry,labels.prefix):''
+    return `<div class="tc-field"><div class="tc-control">${prefix}<label>${input}<span>${title}${required?'*':''}</span></label></div>
+      <span class="tc-error" id="tc-error-${key}"></span></div>`
   }
-  return ['fullName','email','destination','company','notes'].map(field).join('')
+  return ['fullName','email','phone','destination','company','notes'].map(field).join('')
 }
 
 export function quoteDialog(products) {

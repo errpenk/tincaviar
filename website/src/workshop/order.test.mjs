@@ -5,7 +5,22 @@ import {defaults,normalizeOptions,validOption} from './options.js'
 import {emailDraft,quoteFiles} from './mail.js'
 import {newId} from './revision.js'
 import {quoteDialog} from '../quote.mjs'
+import {contactPhone,parseInternational} from '../phone.mjs'
 import {requests} from '../content/requests.mjs'
+
+test('a selected calling code applies to national numbers, not to pasted international numbers',()=>{
+  assert.equal(contactPhone('  ','IT'),'')
+  assert.equal(contactPhone('02 1234 5678','IT'),'+39 02 1234 5678')
+  assert.equal(contactPhone('020 7946 0958','GB'),'+44 20 7946 0958')
+  assert.equal(contactPhone('123','GB'),'')
+  assert.equal(contactPhone('+999 123456789','IT'),'')
+  for(const text of ['+86 138 0013 8000','008613800138000']){
+    const number=parseInternational(text)
+    assert.equal(number.country,'CN')
+    assert.equal(contactPhone(text,'IT'),'+86 138 0013 8000')
+    assert.equal(contactPhone(number.nationalNumber,number.country),contactPhone(text,'IT'))
+  }
+})
 
 test('quote IDs remain UUIDv4 without crypto.randomUUID',t=>{
   let value=0

@@ -38,7 +38,7 @@ async function listMail(eml){
   assert.doesNotMatch(plain+'\n'+pdfText,/Shared 3D preview|For tin item|Con cofanetto|Solo lattina|Logo della lattina|Per lattina da|NaN|undefined/)
   return {text,files,plain,pdfText,images}
 }
-const contact={fullName:'Alex Test',email:'buyer@example.com',destination:'Italy',company:'Atelier',notes:'Sample order'}
+const contact={fullName:'Alex Test',email:'buyer@example.com',phone:'+44 20 7946 0958',destination:'Italy',company:'Atelier',notes:'Sample order'}
 const design={size:'100 g',finish:'Silver',gift:true,ink:'White',scale:85,logo:'atelier.png'}
 const custom=()=>({...contact,id:crypto.randomUUID(),product:'custom-caviar-tins',quantity:2000,design})
 
@@ -91,7 +91,7 @@ test('a custom quote includes both original images and all design choices, once 
     assert.deepEqual(fileContent(part),data)
   }
   const message=messageText(parts[0])
-  for(const field of ['buyer@example.com','Delivery country: Italy','Sample order','1. Lattine personalizzate',
+  for(const field of ['buyer@example.com','Phone: '+contact.phone,'Delivery country: Italy','Sample order','1. Lattine personalizzate',
     'Fill weight: 100 g','Tin finish: Silver','Artwork: atelier.png','Logo appearance: White','Logo size: 85%',
     '2. Cofanetti regalo','Formato · 100 g','Grafica coordinata','Please quote tins and gift boxes separately.',
     'Shared 3D preview for items 1 and 2: Items-1-2-TinCaviar-3D.png'])assert.ok(message.includes(field),field)
@@ -545,18 +545,47 @@ test('only paired list rows accept a second proof and both proofs must be valid 
   assert.deepEqual(await list(),[])
 })
 
-test('single products and lists require contact details even without a company or notes',async t=>{
-  const {send,list}=await setup(t)
+test('single products and lists require a name, destination and at least one valid contact method',async t=>{
   for(const order of [{product:machine.product,quantity:1},{items:[machine]}]){
-    const request={fullName:contact.fullName,email:contact.email,destination:contact.destination,...order}
-    for(const key of ['fullName','email','destination']){
-      for(const value of [undefined,'','   ']){
+    const {send,list}=await setup(t)
+    const request={fullName:contact.fullName,email:contact.email,phone:contact.phone,destination:contact.destination,...order}
+    for(const value of [undefined,'','   ']){
+      for(const key of ['fullName','destination']){
         await send({...request,id:crypto.randomUUID(),[key]:value},{},422)
       }
+      await send({...request,id:crypto.randomUUID(),email:value,phone:value},{},422)
     }
-    await send({...request,id:crypto.randomUUID()})
+    await send({...request,id:crypto.randomUUID(),email:'bad'},{},422)
+    await send({...request,id:crypto.randomUUID(),email:'bad',phone:''},{},422)
+    await send({...request,id:crypto.randomUUID(),email:'',phone:'020 7946 0958'},{},422)
+    for(const phone of ['020 7946 0958','+44','+999 123456789','+39 invalid','+39'+'1'.repeat(20),contact.phone.padEnd(41)]){
+      await send({...request,id:crypto.randomUUID(),phone},{},422)
+    }
+    assert.deepEqual(await list(),[])
   }
-  assert.equal((await list()).length,2)
+})
+
+test('email alone sets Reply-To and phone alone preserves the Italian landline zero in mail and PDF',async t=>{
+  const {send,mail}=await setup(t)
+  const request=async details=>mail(await send({id:crypto.randomUUID(),fullName:contact.fullName,destination:contact.destination,...details}))
+  const emailOnly=await request({...machine,email:contact.email})
+  const phoneOnly=await request({...machine,phone:'+390212345678'})
+  assert.match(emailOnly,/^Reply-To: .*buyer@example\.com/im)
+  assert(emailOnly.includes('Email: '+contact.email))
+  assert.doesNotMatch(emailOnly,/^Phone:/m)
+  assert.doesNotMatch(phoneOnly,/^(Reply-To|Email):/im)
+  assert(phoneOnly.includes('Phone: +39 02 1234 5678'))
+
+  const emailList=await listMail(await request({items:[machine],email:contact.email,phone:'  '}))
+  for(const value of [emailList.plain,emailList.pdfText]){
+    assert(value.includes(contact.email))
+    assert.doesNotMatch(value,/Telefono/)
+  }
+  const phoneList=await listMail(await request({items:[machine],email:'',phone:'0039 02 1234 5678'}))
+  assert.doesNotMatch(phoneList.text,/^Reply-To:/im)
+  assert(phoneList.plain.includes('Telefono · +39 02 1234 5678'))
+  assert(phoneList.pdfText.includes('+39 02 1234 5678'))
+  assert.doesNotMatch(phoneList.plain+'\n'+phoneList.pdfText,/E-mail/)
 })
 
 test('invalid rows or contact details abort the whole quote before it is saved',async t=>{

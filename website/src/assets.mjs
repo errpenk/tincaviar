@@ -133,7 +133,7 @@ export async function writeAssets(pages) {
     }
     await minify(name+'.js',`document.body.insertAdjacentHTML('beforeend',${html});\n(()=>{\n${viewport}\n${await read(name+'.js')}\n})()`)
   }
-  const notices=await Promise.all(['pdf-lib/LICENSE.md','fflate/LICENSE','pako/LICENSE','tslib/LICENSE.txt',
+  const notices=await Promise.all(['libphonenumber-js/LICENSE','pdf-lib/LICENSE.md','fflate/LICENSE','pako/LICENSE','tslib/LICENSE.txt',
     '@pdf-lib/standard-fonts/LICENSE.md','@pdf-lib/upng/LICENSE'].map(async name=>
       name+'\n'+await readFile('node_modules/'+name,'utf8')))
   await writeFile('dist/files-licenses.txt',notices.join('\n\n'))

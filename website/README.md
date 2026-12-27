@@ -81,9 +81,9 @@
 
 ### 本地测试与正式发信
 
-- `npm start` 运行 [本地预览](http://127.0.0.1:4177/)，预览服务以 `preview` 模式响应 `/api/quote`。填写姓名、邮箱和目的地，在确认页点击「Simula invio」后，邮件只保存到本机的 `.local-mail/<询价编号>.eml`，不会连接 SMTP 或对外发送。测试请用虚构联系人，按需清理本地文件。如需只核对静态站点，可用 `npm run build && node src/check.mjs`。
-- GitHub Pages 和离线版不访问发信接口。点「Continua ai contatti」后，姓名、有效邮箱和目的国家必填，公司和备注选填。填完后点「Rivedi la richiesta」核对附件。支持分享所选文件的设备可点「Copia indirizzo」复制收件地址，再点「Condividi richiesta」，选择邮件应用并填写收件地址、确认发送。系统分享会提供正文、PDF、效果图和实际使用的 Logo，各应用对正文和附件的处理可能不同。分享完成无法证明对方收到邮件。不支持文件分享时可下载完整 .eml，或逐项下载文件后手动添加到邮件。「Apri e-mail senza allegati」只会预填收件人和文字。
-- 其他部署的「Lista preventivo」在后台通过同源 `api/quote` 检查投递模式。用户填完姓名、邮箱和国家，在确认页点击「Invia richiesta」才会提交整单规格、效果图及 Logo。加入清单不发信。服务端校验各项数据和图片后自行生成 PDF 附件，与网页「Scarica PDF」共用 `src/workshop/pdf-layout.js` 模板。请保留 `public/images/tincaviar-pdf26.png`，并在服务器安装所需语言的字体，如 Noto Sans CJK。接口不可用时提供与静态预览相同的操作。
+- `npm start` 运行 [本地预览](http://127.0.0.1:4177/)，预览服务以 `preview` 模式响应 `/api/quote`。填写姓名、目的国家和邮箱或电话，在确认页点击「Simula invio」后，邮件只保存到本机的 `.local-mail/<询价编号>.eml`，不会连接 SMTP 或对外发送。测试请用虚构联系人，按需清理本地文件。如需只核对静态站点，可用 `npm run build && node src/check.mjs`。
+- GitHub Pages 和离线版不访问发信接口。点「Continua ai contatti」后，姓名和目的国家必填，邮箱或电话至少填写一项，填写的联系方式均需有效。电话区号默认选中意大利（+39），可手动切换或粘贴带国际区号的完整号码。公司和备注选填。填完后点「Rivedi la richiesta」核对附件。支持分享所选文件的设备可点「Copia indirizzo」复制收件地址，再点「Condividi richiesta」，选择邮件应用并填写收件地址、确认发送。系统分享会提供正文、PDF、效果图和实际使用的 Logo，各应用对正文和附件的处理可能不同。分享完成无法证明对方收到邮件。不支持文件分享时可下载完整 .eml，或逐项下载文件后手动添加到邮件。「Apri e-mail senza allegati」只会预填收件人和文字。
+- 其他部署的「Lista preventivo」在后台通过同源 `api/quote` 检查投递模式。用户填完姓名、目的国家和邮箱或电话，在确认页点击「Invia richiesta」才会提交整单规格、效果图及 Logo。加入清单不发信。服务端校验各项数据和图片后自行生成 PDF 附件，与网页「Scarica PDF」共用 `src/workshop/pdf-layout.js` 模板。请保留 `public/images/tincaviar-pdf26.png`，并在服务器安装所需语言的字体，如 Noto Sans CJK。接口不可用时提供与静态预览相同的操作。
 - 正式收件使用独立的 `npm run mail` 服务。只在服务器环境变量或项目根目录的私有 `.env` 配置下表参数。该文件不进入构建目录。发件地址须为服务商允许使用的地址。发送失败时页面保留草稿，收件服务器接受后才返回成功。同一进程内相同请求标识防重复 1 小时。
 
 | 参数 | 用途 |
