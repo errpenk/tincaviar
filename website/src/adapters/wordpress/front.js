@@ -1,4 +1,4 @@
-// Loaded only when a published change affects the two lazy dialogs.
+// Loaded only when a published change affects storefront interactions.
 (()=>{
   const {updates,removed,changes,email,labels}=JSON.parse(document.getElementById('tc-catalog').textContent)
   function localize(root){
@@ -15,6 +15,7 @@
   }
   window.tcCatalog={
     email,
+    retired:slug=>removed.includes(slug),
     text:value=>Object.hasOwn(labels,value)?labels[value]:value,
     search(panel){
       localize(panel)

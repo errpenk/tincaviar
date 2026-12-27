@@ -15,7 +15,15 @@ export function initEditor(panel,readLogo){
   const options=state.options={...defaults}
   const picked=new Set()
   const clear=el('[data-clear-design]')
-  const add=el('[data-work=add]'),addLabel=add.textContent
+  // The homepage can still preview, save and export local designs when the
+  // custom product is unpublished and WordPress has removed its quote buttons.
+  const add=el('[data-work=add]'),addLabel=add?.textContent
+  const canGift=!window.tcCatalog?.retired?.('caviar-gift-boxes')
+  if(!add || (!canGift && model.dataset.part==='box'))delete model.dataset.part
+  if(!canGift){
+    state.gift=false
+    el('[aria-controls=design-gift]').closest('.option-group').hidden=true
+  }
   let undo
   function forgetUndo(){
     undo=null
@@ -181,16 +189,16 @@ export function initEditor(panel,readLogo){
       setImage(previous.image,previous.logo,false,previous.placement)
       setImage(previous.box,previous.boxName,true)
       history.replaceState(history.state,'',previous.url)
-      text(add,previous.addLabel)
+      if(add)text(add,previous.addLabel)
       update('resume')
     }else{
       const {size,material,finish,gift,logo,boxLogo,scale,rotation,x,y,ink}=state
       undo={base:{size,material,finish,gift,boxMatch:state.boxMatch,boxSize:state.boxSize},options:{...options},picked:[...picked],chosenFinish,
         placement:{scale,rotation,x,y,ink},logo,boxName:boxLogo,image:model.artwork,box:model.boxArtwork,
-        url:url.href,addLabel:add.textContent}
+        url:url.href,addLabel:add?.textContent}
       for(const key of ['material','gift','voce','progetto'])url.searchParams.delete(key)
       history.replaceState(history.state,'',url)
-      text(add,addLabel)
+      if(add)text(add,addLabel)
       picked.clear()
       chosenFinish=false
       Object.assign(options,defaults)
@@ -283,6 +291,7 @@ export function initEditor(panel,readLogo){
         Promise.allSettled(form.getAnimations({subtree:true}).map(a=>a.finished)).then(ensureVisible)
       }
     }else if(key){
+      if(key==='gift'&&!canGift)return
       if(key==='size' && boxOnly){
         if(state.boxSize)state.boxSize=button.value
         else state.size=button.value
@@ -334,7 +343,7 @@ export function initEditor(panel,readLogo){
     }
   }
   if(params.get('material')==='aluminium'){state.material='Aluminium';state.finish='Silver'}
-  if(params.get('gift')==='1')state.gift=true
+  if(canGift && params.get('gift')==='1')state.gift=true
   update()
-  if(params.has('progetto') || params.has('voce'))el('[data-work=resume]').click()
+  if(add && (params.has('progetto') || params.has('voce')))el('[data-work=resume]').click()
 }

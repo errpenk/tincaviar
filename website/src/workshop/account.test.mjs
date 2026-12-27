@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {accountStorage} from './account.js'
+import {canEdit,nextRevision} from './revision.js'
 
 function setup(t,respond){
   const calls=[]
@@ -66,4 +67,46 @@ test('an expired WordPress session never falls back to the guest list',async t=>
   await assert.rejects(db.list('bag'),/Sessione scaduta/)
   await assert.rejects(db.patch('bag','one',{quantity:1}),/Sessione scaduta/)
   assert.equal(local.length,0)
+})
+
+test('opening an old design is safe, but a stale editor cannot overwrite the same component',()=>{
+  for(const revision of [undefined,1234]){
+    const opened={id:'one',revision}
+    assert(!canEdit(undefined,opened))
+    assert(!canEdit(opened,{id:'two',revision}))
+    const single={id:'one',revision:nextRevision(revision)}
+    assert(!canEdit(opened,single))
+    assert(canEdit(single,structuredClone(single)))
+    for(const part of ['tin','box']){
+      const other=part==='tin'?'box':'tin'
+      const first={id:'one',revision:nextRevision(revision,part)}
+      assert(!canEdit(opened,first,part))
+      assert(!canEdit(opened,first))
+      assert(canEdit(opened,first,other))
+      const second={id:'one',revision:nextRevision(first.revision,other)}
+      assert(!canEdit(opened,second,part))
+      assert(!canEdit(opened,second,other))
+      assert(canEdit(first,second,part))
+      assert(!canEdit(first,second,other))
+    }
+  }
+})
+
+test('a list refresh during preview rendering cannot authorize an old design write',async t=>{
+  const {db,calls}=setup(t,(_,n)=>({items:[{id:'one',revision:n}]}))
+  const opened=await db.read('bag','one')
+  await db.list('bag')
+  assert.equal(await db.updateDesign(opened.id,opened.revision,{revision:nextRevision(opened.revision)}),false)
+  assert.deepEqual(calls.map(call=>call.op),['list','list'])
+})
+
+test('a design update preserves the latest quantity and notes, with a new revision for the edited side',async t=>{
+  const item={id:'one',quantity:24,notes:'New note',revision:41}
+  const {db,calls}=setup(t,()=>({items:[item]}))
+  const opened=await db.read('bag','one')
+  const revision=nextRevision(opened.revision,'tin')
+  assert(await db.updateDesign(opened.id,opened.revision,{revision,design:{size:'100 g'}}))
+  assert.deepEqual(calls[1].put,[{...item,revision,design:{size:'100 g'}}])
+  assert(!await db.updateDesign(opened.id,opened.revision,{revision}))
+  assert.equal(calls.length,2)
 })

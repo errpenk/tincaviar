@@ -176,7 +176,8 @@ function start(){
     initEditor(editor,readLogo)
     // A quote line owns its saved image. Neither another tab's current logo
     // nor opening a box with no tin should replace it or the shared draft.
-    if(viewer.dataset.part)return
+    // A standalone tin uses ?voce=… without a parte parameter.
+    if(new URLSearchParams(location.search).has('voce'))return
     const flush=()=>{if(debounce){clearTimeout(debounce);persist()}}
     addEventListener('pagehide',flush)
     document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})

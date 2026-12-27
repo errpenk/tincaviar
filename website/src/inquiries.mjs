@@ -2,15 +2,16 @@ import nodemailer from 'nodemailer'
 import sharp from 'sharp'
 import {mkdir, writeFile} from 'node:fs/promises'
 import path from 'node:path'
+import {baseURL} from './config.mjs'
 import {requests} from './content/requests.mjs'
 import {sizes} from './content/formats.mjs'
 import {boxLines,contacts,isPair,isSpecial,optionLines,quantityLimits,quoteEntry,quoteParts,quoteText,quoteUnit,totals} from './workshop/order.js'
 import {validOption} from './workshop/options.js'
 import {quotePdf} from './quote-pdf.mjs'
 
-const products=new Map(requests.map(p=>[p.slug,p]))
-const catalog=Object.fromEntries(products)
-const cartons=new Map(sizes)
+const staticCatalog=Object.fromEntries(requests.map(p=>[p.slug,p]))
+const categories=new Set(requests.map(p=>p.category))
+const standardSizes=new Map(sizes)
 const MiB=1024*1024
 // The whole list shares the original upload budget, including multipart overhead.
 const attachmentLimit=24*MiB
@@ -23,6 +24,44 @@ class Problem extends Error {
 }
 function check(valid,message='Please review the request and try again.',status=422){
   if(!valid)throw new Problem(status,message)
+}
+
+// Only server configuration determines where the catalog comes from. Neither
+// the request Host nor a form field can select an address or a destination.
+function catalogEndpoint(env,live){
+  if(!env.QUOTE_CATALOG || env.QUOTE_CATALOG==='static')return null
+  if(env.QUOTE_CATALOG!=='wordpress' || !env.SITE_URL)throw Error('Set QUOTE_CATALOG to static or wordpress and configure SITE_URL for WordPress.')
+  const site=new URL(baseURL('SITE_URL',env.SITE_URL))
+  if(site.protocol!=='https:' && (live || !['127.0.0.1','localhost','[::1]'].includes(site.hostname))){
+    throw Error('Use HTTPS for the WordPress SITE_URL. HTTP is for local previews only.')
+  }
+  return new URL('wp-json/tincaviar/v1/quote-catalog',site)
+}
+
+// Read one published snapshot per new request. Keep it local to this job:
+// simultaneous submissions can straddle a catalog update.
+async function publishedCatalog(endpoint){
+  try{
+    const response=await fetch(endpoint,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)})
+    check(response.ok && response.headers.get('content-type')?.includes('application/json'))
+    const {products,cartons,recipient}=await response.json()
+    check(typeof recipient==='string' && email.test(recipient) && Array.isArray(products))
+    const catalog=Object.create(null)
+    for(const {slug,name,category,tailored} of products){
+      check(typeof slug==='string' && /^[a-z][a-z0-9-]*$/.test(slug) && !Object.hasOwn(catalog,slug))
+      check(typeof name==='string' && name.trim() && !/[\x00-\x1f]/.test(name))
+      check(categories.has(category) && typeof tailored==='boolean')
+      catalog[slug]={slug,name,category,tailored}
+    }
+    const packs=new Map(Object.entries(cartons))
+    check(packs.size===standardSizes.size)
+    for(const [size,count] of packs){
+      check(standardSizes.has(size) && Number.isSafeInteger(count) && count>0 && count<=999999)
+    }
+    return {catalog,packs,recipient}
+  }catch{
+    throw new Problem(503,'The published quote catalog is unavailable. Please try again later.')
+  }
 }
 function field(value,max,required=false,multiline=false){
   if(value==null && !required)return ''
@@ -58,17 +97,16 @@ async function multipart(req){
   const rows=list?details.items:[details]
   check(json.length<=8192*rows.length)
   const entries=rows.map(row=>{
-    const product=products.get(row?.product)
-    check(product)
+    check(typeof row?.product==='string')
     if(row.part!==undefined){
-      check(list && row.part==='box' && product.slug==='caviar-gift-boxes' && row.design?.gift===true)
+      check(list && row.part==='box' && row.product==='caviar-gift-boxes' && row.design?.gift===true)
       // The product form can retain an empty preferred-format field.
       check(!field(row.preferred,100))
       check(Object.keys(row).every(k=>['part','product','quantity','title','notes','preferred','design'].includes(k)))
     }
     const pair=isPair(row)
     if(!pair)check(row.boxQuantity===undefined && row.boxNotes===undefined)
-    return {row,product,pair,files:{}}
+    return {row,pair,files:{}}
   })
   // An index is the position in the complete list, including non-design rows.
   // Only accept the exact field names for this request, in any multipart order.
@@ -118,7 +156,7 @@ function quantity(n,limit=quantityLimits.units){
   return n
 }
 
-function singleStock(rows,lines){
+function singleStock(rows,lines,cartons){
   check(Array.isArray(rows) && rows.length>0 && rows.length<=cartons.size)
   const seen=new Set()
   let total=0
@@ -173,7 +211,7 @@ function checkBoxMatch(design){
 // artwork, a box logo only. No tin settings or files belong to this row.
 async function addBox({row:{design},number,files:{logo,boxLogo,preview}},attachments){
   check(Object.keys(design).every(k=>['size','gift','boxLogo','boxPlacement','options'].includes(k)))
-  check(cartons.has(design.size)||isSpecial(design.size))
+  check(standardSizes.has(design.size)||isSpecial(design.size))
   const artwork=field(design.boxLogo,300)
   const {options}=design
   checkOptions(options)
@@ -199,11 +237,11 @@ async function addBox({row:{design},number,files:{logo,boxLogo,preview}},attachm
 async function addDesign({row,product,number,files:{logo,boxLogo,preview,boxPreview}},list,attachments){
   const {design}=row
   check(design.boxPlacement===undefined)
-  check(product.category==='custom' && (cartons.has(design.size)||isSpecial(design.size)))
+  check(product.category==='custom' && (standardSizes.has(design.size)||isSpecial(design.size)))
   check(['Gold','Silver','Black','Custom'].includes(design.finish) && typeof design.gift==='boolean')
   const options=design.options
   if(options!==undefined)checkOptions(options)
-  if(design.boxSize!==undefined)check(design.gift && (cartons.has(design.boxSize)||isSpecial(design.boxSize)))
+  if(design.boxSize!==undefined)check(design.gift && (standardSizes.has(design.boxSize)||isSpecial(design.boxSize)))
   if(design.boxMatch!==undefined)checkBoxMatch(design)
   if(design.finish==='Custom')check(options?.color)
   if(design.material!==undefined)check(['Tinplate','Aluminium'].includes(design.material))
@@ -231,13 +269,13 @@ async function addDesign({row,product,number,files:{logo,boxLogo,preview,boxPrev
 }
 
 // Keep the original single-product email, including its optional combined proof.
-async function singleMessage(entry,reference,buyer,attachments){
+async function singleMessage(entry,reference,buyer,attachments,{catalog,packs}){
   const {row,product,pair,files}=entry
   entry.number=pair?1:0
   const lines=['TinCaviar quote request '+reference]
   if(pair)lines.push('Please quote tins and gift boxes separately.')
   lines.push('',(pair?'1. ':'')+product.name)
-  if(product.category==='tins')singleStock(row.lines,lines)
+  if(product.category==='tins')singleStock(row.lines,lines,packs)
   else{
     const preferred=field(row.preferred,100)
     if(preferred && !row.design)lines.push('Requested format: '+preferred)
@@ -260,7 +298,7 @@ async function singleMessage(entry,reference,buyer,attachments){
     if(pair){
       const [,box]=quoteParts(row)
       const notes=field(box.notes,600,false,true)
-      lines.push('','2. '+products.get(box.slug).name,'For tin item 1',
+      lines.push('','2. '+catalog[box.slug].name,'For tin item 1',
         'Quantity: '+(quantity(box.quantity)??'not specified'),...boxLines(d))
       if(notes)lines.push('Item notes:',notes)
       if(files.preview)lines.push('','Shared 3D preview for items 1 and 2: '+attachments.at(-1).filename)
@@ -277,7 +315,7 @@ async function singleMessage(entry,reference,buyer,attachments){
 // Use only validated fields, server-side catalogue data and decoded proofs
 // for the shared list text and PDF. Multipart indexes always address input
 // rows, while mail filenames follow each expanded product position.
-async function listMessage(entries,buyer,attachments){
+async function listMessage(entries,buyer,attachments,{catalog,packs,recipient}){
   const rows=[]
   for(const entry of entries){
     const {row,product,files,pair}=entry
@@ -287,7 +325,7 @@ async function listMessage(entries,buyer,attachments){
     const item={slug:product.slug,unit:quoteUnit(product),title:field(row.title,84),
       notes:field(row.notes,600,false,true),preferred:field(row.preferred,100)}
     if(product.category==='tins'){
-      check(cartons.has(row.size) && !item.preferred)
+      check(packs.has(row.size) && !item.preferred)
       item.size=row.size
       item.quantity=quantity(row.quantity,quantityLimits.cartons)
     }else{
@@ -306,14 +344,19 @@ async function listMessage(entries,buyer,attachments){
     }
     rows.push(...quoteParts(item,{tin:files.preview,box:files.boxPreview}))
   }
-  const items=rows.map(item=>quoteEntry(item,catalog))
-  const info={buyer,contacts,items,total:totals(rows.filter(item=>item.quantity!=null))}
-  const content=await quotePdf(info)
+  const items=rows.map(item=>quoteEntry(item,catalog,packs))
+  const info={buyer,contacts,items,total:totals(rows.filter(item=>item.quantity!=null),packs)}
+  const content=await quotePdf(info,recipient)
   attachments.push({filename:'TinCaviar-Richiesta.pdf',contentType:'application/pdf',content})
   return {title:'Lista preventivo ('+items.length+')',text:quoteText(info)}
 }
 
-async function prepare({details:d,entries,list}){
+async function prepare({details:d,entries,list},snapshot){
+  for(const entry of entries){
+    check(Object.hasOwn(snapshot.catalog,entry.row.product))
+    if(entry.pair)check(Object.hasOwn(snapshot.catalog,'caviar-gift-boxes'))
+    entry.product=snapshot.catalog[entry.row.product]
+  }
   const name=field(d.fullName,90,true)
   const reply=field(d.email,150,true)
   check(email.test(reply),'Please enter your business email address.')
@@ -321,17 +364,19 @@ async function prepare({details:d,entries,list}){
     destination:field(d.destination,80,true),notes:field(d.notes,list?1800:600,false,true)}
   const reference='TC-'+d.id.replaceAll('-','').slice(0,14).toUpperCase()
   const attachments=[]
-  const {title,text}=list?await listMessage(entries,buyer,attachments):
-    await singleMessage(entries[0],reference,buyer,attachments)
+  const {title,text}=list?await listMessage(entries,buyer,attachments,snapshot):
+    await singleMessage(entries[0],reference,buyer,attachments,snapshot)
   return {reference,message:{subject:'['+reference+'] '+title,replyTo:{address:reply,name},
     text,attachments,disableFileAccess:true,disableUrlAccess:true}}
 }
 
 export function quotationService({port,live=false,env=process.env,folder=path.resolve('.local-mail')}){
   const mode=live?'smtp':'preview'
-  const recipient=live?(env.QUOTE_TO || 'info@tincaviar.com'):'info@tincaviar.com'
+  const endpoint=catalogEndpoint(env,live)
+  const recipient=live && !endpoint && env.QUOTE_TO || 'info@tincaviar.com'
+  const fallback={catalog:staticCatalog,packs:standardSizes,recipient}
   const from=live?env.SMTP_FROM:'preview@tincaviar.invalid'
-  const origins=live?[new URL(env.SITE_URL || 'https://tincaviar.com/').origin]:
+  const origins=endpoint?[endpoint.origin]:live?[new URL(env.SITE_URL || 'https://tincaviar.com/').origin]:
     ['http://127.0.0.1:'+port,'http://localhost:'+port]
   const smtpPort=Number(env.SMTP_PORT||587)
   if(live && (!origins[0].startsWith('https://') || !env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS ||
@@ -346,8 +391,9 @@ export function quotationService({port,live=false,env=process.env,folder=path.re
   const jobs=new Map(), limits=new Map()
   let busy=0
   async function send(input){
-    const {reference,message}=await prepare(input)
-    const info=await transport.sendMail({...message,from:{name:'TinCaviar enquiries',address:from},to:recipient})
+    const snapshot=endpoint?await publishedCatalog(endpoint):fallback
+    const {reference,message}=await prepare(input,snapshot)
+    const info=await transport.sendMail({...message,from:{name:'TinCaviar enquiries',address:from},to:snapshot.recipient})
     if(live){
       check(info.accepted?.length && !info.rejected?.length,'Mail was not accepted. Please try again.',502)
     }else{
@@ -365,6 +411,10 @@ export function quotationService({port,live=false,env=process.env,folder=path.re
       res.end(JSON.stringify(body))
     }
     try{
+      // Allow the frontend to detect a deployment mismatch, never to opt
+      // the server into using another catalog.
+      check((req.url==='/api/quote?catalog=wordpress')===Boolean(endpoint),
+        'The storefront and quote service use different catalogs.',409)
       if(req.method==='GET')return respond(200,{mode})
       check(req.method==='POST','Use the quote form.',405)
       check(origins.includes(req.headers.origin) && req.headers['x-tincaviar-request']==='quote','Use the form on this website.',403)

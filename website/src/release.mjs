@@ -1,8 +1,9 @@
 import {execFileSync} from 'node:child_process'
-import {mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
-import {zipSync} from 'fflate'
+import {unzipSync,zipSync} from 'fflate'
+import {cmsSnapshot} from './adapters/cms.mjs'
 import {siteFiles} from './site-files.mjs'
 import {wordpressFiles} from './adapters/wordpress/package.mjs'
 
@@ -22,9 +23,23 @@ function build(){
   }
 }
 
+const archivePath=name=>'exports/tincaviar-'+name+'.zip'
+
+// Compare the packaged payload, independently of ZIP timestamps. Never
+// regenerate the artifact under test when running the pre-deployment check.
+function verify(path,expected){
+  const actual=unzipSync(readFileSync(path))
+  const changed=Object.keys(expected).filter(key=>!actual[key]||!Buffer.from(expected[key]).equals(actual[key]))
+  const extra=Object.keys(actual).filter(key=>!Object.hasOwn(expected,key))
+  if(changed.length||extra.length)throw Error(path+' differs from the current source. Rebuild with npm run package. First differences: '+[...changed,...extra].slice(0,6).join(', '))
+  console.log('Verified '+Object.keys(expected).length+' files in '+path)
+}
+
 function archive(name,files){
-  const path='exports/tincaviar-'+name+'.zip'
+  mkdirSync('exports',{recursive:true})
+  const path=archivePath(name)
   writeFileSync(path,zipSync(files,{level:6}))
+  if(name==='wordpress')verify(path,files)
   console.log(path)
 }
 
@@ -35,8 +50,9 @@ if(preview){
   delete process.env.GOOGLE_SITE_VERIFICATION
 }
 const files=build()
-mkdirSync('exports',{recursive:true})
-if(preview){
+if(process.argv.includes('--verify')){
+  verify(archivePath('wordpress'),wordpressFiles(files,cmsSnapshot()))
+}else if(preview){
   for(const name of Object.keys(files)){
     if(name.endsWith('.html'))files[name]=Buffer.from(files[name].toString().replace('<head>','<head>\n<meta name="robots" content="noindex, nofollow">'))
   }

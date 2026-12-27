@@ -4,6 +4,7 @@ import {siteFiles} from '../../site-files.mjs'
 import {baseURL,siteURL,storeURL} from '../../config.mjs'
 import {cmsSnapshot} from '../cms.mjs'
 import {wordpressFiles} from './package.mjs'
+import {editorData} from './content.mjs'
 
 test('site and shop have separate public URLs',()=>{
   assert.equal(baseURL('site','https://example.org/tins'),'https://example.org/tins/')
@@ -72,4 +73,47 @@ test('all storefront records have stable, non-overlapping editable ranges',()=>{
       previous=offset+length
     }
   }
+})
+
+test('permanent field IDs survive new siblings and wrappers, and template drift blocks packaging',()=>{
+  const {routes}=cmsSnapshot()
+  const plugin=wordpressFiles(siteFiles('dist'),{routes})
+  const read=name=>JSON.parse(plugin['tincaviar/'+name])
+  const {pages}=read('routes.json')
+  const views=Object.fromEntries(routes.map(({path})=>[path.slice(1,-1)||'@home',read(pages[path])]))
+  const home=views['@home']
+  const heading='<h2 id="compare-title">Dalla stampa alla spazzolatura</h2>'
+  assert(home.includes(heading))
+  const compile=html=>editorData({...views,'@home':html}).data.records
+  const wrapped=home.replace('<main id="main">','$&<section aria-hidden="true"></section>').replace(heading,'<div>$&</div>')
+  assert.notEqual(wrapped,home)
+  assert.deepEqual(JSON.parse(JSON.stringify(compile(wrapped))),read('records.json').records)
+  assert.throws(()=>compile(home.replace(heading,heading+heading)),/Two controls/)
+  assert.throws(()=>compile(home.replace('Dalla stampa alla spazzolatura','Unregistered heading')),/Unregistered WordPress field/)
+  assert.throws(()=>compile(home.replace(heading,'')),/Missing WordPress fields.*tc00420/)
+})
+
+test('both historical field maps are complete, unique per version and scoped to their original records',()=>{
+  const plugin=wordpressFiles(siteFiles('dist'),cmsSnapshot())
+  const read=name=>JSON.parse(plugin['tincaviar/'+name])
+  const {records,schema}=read('records.json')
+  const {v21,v20Changes,retired}=read('legacy.json')
+  assert.equal(schema,1)
+  function verify(changes){
+    const seen=new Set()
+    for(const [slug,original] of Object.entries(v21)){
+      for(const [key,id] of Object.entries({...original,...changes[slug]})){
+        if(id===null)continue
+        assert.match(key,/^f_[0-9a-f]{16}$/)
+        assert.match(id,/^tc\d{5}$/)
+        assert(records[slug].fields[id],slug+' '+id)
+        assert(!seen.has(id),'Duplicate target '+id)
+        seen.add(id)
+      }
+    }
+    return seen.size
+  }
+  assert.equal(verify({}),2860)
+  assert.equal(verify(v20Changes),2637)
+  assert.equal(Object.values(retired).flatMap(Object.keys).length,15)
 })

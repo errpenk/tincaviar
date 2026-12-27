@@ -8,6 +8,7 @@ import {join} from 'node:path'
 import sharp from 'sharp'
 import {decodePDFRawStream,PDFDocument} from 'pdf-lib'
 import {quotationService} from './inquiries.mjs'
+import {sizes} from './content/formats.mjs'
 import {defaults} from './workshop/options.js'
 import {keepPart,mergeDesign,quoteParts,quotePayload,quoteText} from './workshop/order.js'
 
@@ -41,23 +42,25 @@ const contact={fullName:'Alex Test',email:'buyer@example.com',destination:'Italy
 const design={size:'100 g',finish:'Silver',gift:true,ink:'White',scale:85,logo:'atelier.png'}
 const custom=()=>({...contact,id:crypto.randomUUID(),product:'custom-caviar-tins',quantity:2000,design})
 
-async function setup(t){
+async function setup(t,env={}){
   const folder=await mkdtemp(join(tmpdir(),'tin-quote-'))
   t.after(()=>rm(folder,{recursive:true,force:true}))
   const server=createServer().listen(0,'127.0.0.1')
   await once(server,'listening')
   t.after(()=>new Promise(resolve=>server.close(resolve)))
   const {port}=server.address()
-  server.on('request',quotationService({port,live:false,folder,env:{}}))
-  const origin='http://127.0.0.1:'+port, url=origin+'/api/quote'
+  server.on('request',quotationService({port,live:false,folder,env}))
+  const host='http://127.0.0.1:'+port
+  const origin=env.QUOTE_CATALOG==='wordpress'?new URL(env.SITE_URL).origin:host
+  const url=host+'/api/quote'+(env.QUOTE_CATALOG==='wordpress'?'?catalog=wordpress':'')
   assert.deepEqual(await (await fetch(url)).json(),{mode:'preview'})
-  async function send(details,files={},status=200,mode='preview'){
+  async function send(details,files={},status=200,mode='preview',target=url){
     const body=new FormData()
     body.set('details',JSON.stringify(details))
     for(const [key,data] of Array.isArray(files)?files:Object.entries(files))
       body.append(key,new Blob([data],{type:'image/png'}),key+'.png')
     const headers={origin,'X-TinCaviar-Request':'quote','X-TinCaviar-Mode':mode}
-    const response=await fetch(url,{method:'POST',headers,body})
+    const response=await fetch(target,{method:'POST',headers,body})
     const result=await response.json()
     assert.equal(response.status,status,result.error)
     if(status===200){
@@ -68,7 +71,7 @@ async function setup(t){
     return result.reference
   }
   const mail=ref=>readFile(join(folder,ref+'.eml'),'utf8')
-  return {send,mail,list:()=>readdir(folder)}
+  return {send,mail,url,list:()=>readdir(folder)}
 }
 
 test('a custom quote includes both original images and all design choices, once across retries',async t=>{
@@ -582,4 +585,88 @@ test('a long list can include a full purchasing brief without relaxing single-pr
   assert.match(text,/12\. Bilancia digitale/)
   await send({...contact,...machine,id:crypto.randomUUID(),notes},{},422)
   await send({...custom(),quantity:null},{logo,preview},422)
+})
+
+async function wordpress(t){
+  const site={
+    catalog:{
+      recipient:'sales@example.org',cartons:Object.fromEntries(sizes),
+      products:[
+        {slug:'empty-caviar-tins',name:'Nuove lattine',category:'tins',tailored:false},
+        {slug:'custom-caviar-tins',name:'Lattine su misura',category:'custom',tailored:false},
+        {slug:'bilancia-test',name:'Nuova bilancia',category:'accessory',tailored:false}
+      ]
+    },
+    requests:[]
+  }
+  const server=createServer((req,res)=>{
+    site.requests.push(req.url)
+    if(site.redirect)return res.writeHead(302,{Location:'/other'}).end()
+    res.writeHead(200,{'Content-Type':'application/json; charset=UTF-8'}).end(JSON.stringify(site.catalog))
+  }).listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>new Promise(resolve=>server.close(resolve)))
+  const env={QUOTE_CATALOG:'wordpress',SITE_URL:'http://127.0.0.1:'+server.address().port+'/it',QUOTE_TO:'old@example.com'}
+  return {...await setup(t,env),site}
+}
+
+test('WordPress publishes one recipient, product and carton snapshot per new quote, including the PDF',async t=>{
+  const {send,mail,site,list}=await wordpress(t)
+  site.catalog.cartons['30 g']=200
+  const details=quotation([{...stock,pack:9,price:42},{product:'bilancia-test',quantity:1,name:'Fake name',unit:'Fake unit'}])
+  details.recipient='fake@example.net'
+  details.total='Fake total'
+  const first=await send(details)
+  const eml=await mail(first)
+  const {plain,pdfText}=await listMail(eml)
+  assert.match(eml,/^To: sales@example\.org\r?$/m)
+  for(const text of [plain,pdfText]){
+    for(const value of ['Nuove lattine','Nuova bilancia','Quantità · 1 pezzo','2 cartoni × 200 = 400 lattine','2 cartoni · 400 lattine'])assert(text.includes(value),value)
+    assert.doesNotMatch(text,/Fake|fake@example/)
+  }
+  assert(pdfText.includes('sales@example.org'))
+  assert.equal(await send(details),first)
+  assert.deepEqual(site.requests,['/it/wp-json/tincaviar/v1/quote-catalog'])
+  site.catalog.cartons['30 g']=211
+  site.catalog.recipient='office@example.org'
+  site.catalog.products[0].name='Lattine aggiornate'
+  site.catalog.products.pop()
+  const ref=await send({...contact,id:crypto.randomUUID(),product:stock.product,lines:[{size:'30 g',cartons:2,pack:7}]})
+  const updated=await mail(ref)
+  assert.match(updated,/^To: office@example\.org\r?$/m)
+  assert.match(updated,/Lattine aggiornate/)
+  assert.match(updated,/Total tins: 422/)
+  await send(quotation([{product:'bilancia-test',quantity:1}]),{},422)
+  await send(custom(),{preview,logo},422) // The linked gift box is not published.
+  assert.equal((await list()).length,2)
+})
+
+test('WordPress mail never falls back to static data or follows a redirect when publication fails',async t=>{
+  const {site,send,list,url}=await wordpress(t)
+  const ordinary=url.split('?')[0]
+  assert.equal((await fetch(ordinary)).status,409)
+  await send(quotation([stock]),{},409,'preview',ordinary)
+  assert.equal(site.requests.length,0)
+  site.redirect=true
+  await send(quotation([stock]),{},503)
+  assert.deepEqual(site.requests,['/it/wp-json/tincaviar/v1/quote-catalog'])
+  site.redirect=false
+  site.catalog.cartons['30 g']=0
+  await send(quotation([stock]),{},503)
+  site.catalog.cartons['30 g']=500
+  site.catalog.recipient='a@example.com,b@example.com'
+  await send(quotation([stock]),{},503)
+  assert.deepEqual(await list(),[])
+  const standalone=await setup(t)
+  const wp=standalone.url+'?catalog=wordpress'
+  assert.equal((await fetch(wp)).status,409)
+  await standalone.send(quotation([stock]),{},409,'preview',wp)
+  assert.deepEqual(await standalone.list(),[])
+})
+
+test('the WordPress quote source must be explicitly configured and production requires HTTPS',()=>{
+  for(const SITE_URL of [undefined,'http://example.org','https://admin:secret@example.org','https://example.org/?redirect=1']){
+    assert.throws(()=>quotationService({port:4177,env:{QUOTE_CATALOG:'wordpress',SITE_URL}}),/SITE_URL/)
+  }
+  assert.throws(()=>quotationService({live:true,env:{QUOTE_CATALOG:'wordpress',SITE_URL:'http://127.0.0.1/'}}),/HTTPS/)
 })

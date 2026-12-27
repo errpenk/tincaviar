@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TinCaviar Storefront
  * Description: 在 WordPress 管理 TinCaviar 产品、页面、文章与全站设置，沿用原有前端。
- * Version: 2.1.0
+ * Version: 2.2.0
  * Requires PHP: 7.4
  * Update URI: false
  */
@@ -34,11 +34,13 @@ function document( $slug ) {
     return $file ? json_decode( file_get_contents( __DIR__ . '/' . $file ), true ) : '';
 }
 
+require_once __DIR__ . '/migration.php';
 require_once __DIR__ . '/records.php';
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/render.php';
 require_once __DIR__ . '/metadata.php';
 require_once __DIR__ . '/bag.php';
+require_once __DIR__ . '/mail.php';
 
 add_filter( 'robots_txt', static function ( $text, $public ) {
     return $public ? rtrim( $text ) . "\nSitemap: " . home_url( '/sitemap.xml' ) . "\n" : $text;

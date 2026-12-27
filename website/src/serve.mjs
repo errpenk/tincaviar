@@ -19,7 +19,7 @@ const mime={
 const server=http.createServer(async (req,res)=>{
   res.setHeader('X-Robots-Tag','noindex')
   res.setHeader('X-Content-Type-Options','nosniff')
-  if(req.url==='/api/quote')return quote(req,res)
+  if(req.url==='/api/quote' || req.url==='/api/quote?catalog=wordpress')return quote(req,res)
   if(live)return res.writeHead(404).end()
   if(!['GET','HEAD'].includes(req.method)) return res.writeHead(405,{Allow:'GET, HEAD'}).end()
   try {

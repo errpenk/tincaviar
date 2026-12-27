@@ -46,7 +46,7 @@ async function unicodePng(line){
   }
 }
 
-export async function quotePdf(info){
-  const bytes=await renderQuote(info,{brand,previewPng,measureUnicode,unicodePng})
+export async function quotePdf(info,email){
+  const bytes=await renderQuote(info,{brand,email,previewPng,measureUnicode,unicodePng})
   return Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength)
 }

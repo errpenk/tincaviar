@@ -152,3 +152,22 @@ foreach ( $rows as $slug => $row ) {
 }
 tc_check( ! $markers, 'Fields not rendered: ' . implode( ', ', array_slice( $markers, 0, 5 ) ) );
 echo "Product titles, reusable viewers and $count editable text, link and image fields OK\n";
+
+// The optional Node service receives a public list, not the raw editorial data.
+$rows = $seed;
+unset( $rows['digital-scale'], $rows['wholesale-caviar-tins'] );
+$rows['@global']['fields']['email_sales']['value'] = 'sales@example.org';
+$rows['empty-caviar-tins']['fields']['pack_30g']['value'] = 200;
+$rows['empty-caviar-tins']['name'] = 'Lattine aggiornate';
+$rows['bilancia-test'] = array(
+    'type' => 'product', 'name' => 'Nuova bilancia', 'slug' => 'bilancia-test',
+    'category' => 'accessory', 'fields' => array( 'private' => 'internal' ),
+);
+$catalog = TinCaviar\quote_catalog( $rows );
+$products = array_column( $catalog['products'], null, 'slug' );
+tc_check( ! isset( $products['digital-scale'] ) && ! isset( $products['wholesale-caviar-tins'] ), 'Retired items in mail catalog' );
+tc_check( 'Nuova bilancia' === $products['bilancia-test']['name'] && ! isset( $products['bilancia-test']['fields'] ), 'New product in mail catalog' );
+tc_check( 'Lattine aggiornate' === $products['empty-caviar-tins']['name'] && ! empty( $products['tin-tool-sterilizer']['tailored'] ), 'Updated mail name and units' );
+tc_check( isset( $products['special-caviar-tins'], $products['supply-agreement'] ), 'Inquiry-only services in catalog' );
+tc_check( 200 === $catalog['cartons']['30 g'] && 'sales@example.org' === $catalog['recipient'], 'Mail carton size and address' );
+echo "Published mail catalog OK\n";

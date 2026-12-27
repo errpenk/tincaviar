@@ -44,7 +44,8 @@ add_action( 'init', __NAMESPACE__ . '\\register_types', 5 );
 // neither reset editorial changes nor resurrect a discontinued product.
 function install_records() {
     $version = hash_file( 'sha256', __DIR__ . '/records.json' );
-    if ( get_option( 'tc_seed_version' ) === $version ) {
+    $schema = (int) get_option( 'tc_field_schema' );
+    if ( $schema > FIELD_SCHEMA || ( $schema === FIELD_SCHEMA && get_option( 'tc_seed_version' ) === $version && ! get_option( 'tc_migration_retry' ) ) ) {
         return;
     }
     if ( ! post_type_exists( 'tc_product' ) ) {
@@ -58,6 +59,11 @@ function install_records() {
     }
     try {
         $imported = get_option( 'tc_seed_ids', array() );
+        if ( ! migrate_records( $imported ) ) {
+            update_option( 'tc_migration_retry', 1, false );
+            return;
+        }
+        delete_option( 'tc_migration_retry' );
         $complete = true;
         foreach ( seeds()['records'] as $slug => $record ) {
             if ( isset( $imported[ $slug ] ) ) {
@@ -106,13 +112,21 @@ function record_defaults( $post ) {
             'subtitle' => '', 'group' => 'empty', 'category' => 'requestTin',
             'model' => '', 'related' => array(), 'gallery' => array(),
         );
+        $record['fields'] = array(
+            'viewer_instructions' => array(
+                'group' => '360° 预览', 'kind' => 'textarea', 'label' => '模型说明（留空使用默认提示）', 'value' => '',
+            ),
+            'viewer_note' => array(
+                'group' => '360° 预览', 'kind' => 'textarea', 'label' => '模型下方询价按钮的预填备注（可选）', 'value' => '',
+            ),
+        );
     }
     return $record;
 }
 
 function record_for( $post ) {
     $record = record_defaults( $post );
-    $overrides = (array) get_post_meta( $post->ID, '_tc_values', true );
+    $overrides = stored_values( $post );
     // Persist only the user's edits. New fields shipped in subsequent
     // releases are picked up automatically, with no database migration.
     foreach ( $overrides['fields'] ?? array() as $key => $value ) {

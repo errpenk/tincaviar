@@ -309,7 +309,7 @@ export function partDesign(design,part){
   }
   return {...tin,gift:false}
 }
-export function lineDetails(item){
+export function lineDetails(item,packs=formats){
   const d=item.design
   const lines=[]
   if(d){
@@ -319,8 +319,8 @@ export function lineDetails(item){
   else if(item.preferred)lines.push(item.preferred)
   if(item.quantity!=null){
     const n=number(item.quantity)
-    if(formats.has(item.size)){
-      const pack=formats.get(item.size)
+    if(packs.has(item.size)){
+      const pack=packs.get(item.size)
       lines.push(n+(item.quantity===1?' cartone':' cartoni')+' × '+number(pack)+' = '+number(item.quantity*pack)+' lattine')
     }else{
       const singular={lattine:'lattina',cofanetti:'cofanetto',pezzi:'pezzo'}
@@ -333,12 +333,12 @@ export function lineDetails(item){
 }
 // An older saved row can outlive the product page. Keep its identifier, notes
 // and attachments accessible without offering the retired SKU as a new order.
-export function quoteEntry(item,catalog){
+export function quoteEntry(item,catalog,packs=formats){
   const product=Object.hasOwn(catalog,item.slug)?catalog[item.slug]:null
   // A standalone tin uses the same mail and PDF layout as a retained tin.
   // Keep the saved editor state unchanged so it can still add a gift box.
   if(item.design && !item.design.gift && !item.part)item={...item,part:'tin'}
-  const lines=lineDetails(item)
+  const lines=lineDetails(item,packs)
   if(!product && item.slug)lines.unshift('Codice · '+item.slug)
   const preview=item.preview instanceof Blob && item.preview.size?item.preview:null
   if(item.design&&!preview)lines.push('Anteprima 3D non disponibile.')
@@ -349,10 +349,10 @@ export function quoteEntry(item,catalog){
   if(o && (item.design.gift || o.bodyText || ['body','both'].includes(o.location)))entry.largePreview=true
   return entry
 }
-export function totals(items){
-  const stock=items.filter(item=>formats.has(item.size))
+export function totals(items,packs=formats){
+  const stock=items.filter(item=>packs.has(item.size))
   if(!stock.length)return ''
   const cartons=stock.reduce((n,i)=>n+i.quantity,0)
-  const units=stock.reduce((n,i)=>n+i.quantity*formats.get(i.size),0)
+  const units=stock.reduce((n,i)=>n+i.quantity*packs.get(i.size),0)
   return 'Formati standard · '+number(cartons)+(cartons===1?' cartone':' cartoni')+' · '+number(units)+' lattine'
 }

@@ -5,7 +5,7 @@
   const email = window.tcCatalog?.email||'info@tincaviar.com'
   const phrase = value => window.tcCatalog?.text(value) ?? value
   const home = document.querySelector('link[rel=home]').href
-  const endpoint = new URL('api/quote', home)
+  const endpoint = new URL(document.querySelector('#tc-account,meta[name="tc-login"]')?'api/quote?catalog=wordpress':'api/quote',home)
 
   const find = name => dialog.querySelector('.tq-' + name)
   const heading = dialog.querySelector('#tq-title')

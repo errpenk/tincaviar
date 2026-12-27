@@ -91,10 +91,13 @@
 | `SMTP_HOST`, `SMTP_PORT` | 服务商的 SMTP 主机及端口，587 用 STARTTLS，465 用 TLS |
 | `SMTP_USER`, `SMTP_PASS` | 邮箱服务商提供的账户和应用密码 |
 | `SMTP_FROM` | 已验证的发件邮箱 |
-| `QUOTE_TO` | 业务收件邮箱，默认 `info@tincaviar.com` |
+| `QUOTE_CATALOG` | 静态站默认 `static`。WordPress 设置为 `wordpress`，并显式配置包含子目录的 HTTPS `SITE_URL` |
+| `QUOTE_TO` | 静态站的业务收件邮箱，默认 `info@tincaviar.com`。WordPress 模式使用全站设置中的业务邮箱 |
 | `PORT` | 邮件服务监听的本机端口，默认 4178 |
 
-正式站继续由 Web 服务器托管 `dist/`。同源转发 `/api/quote` 的 GET 和 POST 到本机邮件服务。若部署在子目录，转发该目录下的 `api/quote` 到同一后端路径。保留 Origin，覆盖 X-Real-IP，关闭请求缓存，反向代理的请求上限设为 25 MiB。整单最多 100 条，单张图不超过 8 MiB，全部附件合计最多 24 MiB，另留 32 KiB 给表单字段和分隔符。已定制项目缺少预览图时须重新生成并更新清单。SMTP 服务商需要能接收含 MIME 编码的完整邮件。缺失配置时发信服务拒绝启动，单独上传静态文件可复核并下载草稿。示例 Nginx 配置如下。
+WordPress 部署时，同步更新邮件服务并保留请求中的 `?catalog=wordpress`。服务端从 `SITE_URL` 下的 `wp-json/tincaviar/v1/quote-catalog` 读取当前已发布的产品、箱规与收件邮箱，邮件和 PDF 使用同一份数据。该接口应允许邮件服务访问并绕过缓存。目录模式不一致或读取失败时暂停发送，以免使用旧信息。
+
+静态站继续由 Web 服务器托管 `dist/`。两种部署都需同源转发 `/api/quote` 的 GET 和 POST 到本机邮件服务。若部署在子目录，转发该目录下的 `api/quote` 到同一后端路径。保留 Origin，覆盖 X-Real-IP，关闭请求缓存，反向代理的请求上限设为 25 MiB。整单最多 100 条，单张图不超过 8 MiB，全部附件合计最多 24 MiB，另留 32 KiB 给表单字段和分隔符。已定制项目缺少预览图时须重新生成并更新清单。SMTP 服务商需要能接收含 MIME 编码的完整邮件。缺失配置时发信服务拒绝启动，单独上传静态文件可复核并下载草稿。示例 Nginx 配置如下。
 
 ```nginx
 location = /api/quote {

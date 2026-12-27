@@ -1,11 +1,11 @@
 import * as local from './storage.js'
 import {accountStorage} from './account.js'
+import {newId as id,canEdit,nextRevision} from './revision.js'
 import {formats,number,specifications,quoteEntry,quoteParts,isPair,keepPart,partDesign,editorDesign,mergeDesign,totals,quantityLimits,readQuantity,restoreItem,designPreview,snapshotDesign,designLines,requestDesign,isSpecial,isCustomized,quotePayload,quoteText,contacts} from './order.js'
 import {splitProof,mergeProof} from './proof.js'
 import {icon} from '../icons.mjs'
 
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const id=()=>crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
 const subjects={tin:'Solo lattina',case:'Solo cofanetto',set:'Cofanetto con lattina'}
 const modes={current:'Vista attuale',studio:'Aperta',closed:'Chiusa',top:'Dall’alto',side:'Profilo'}
 const angles={current:'Vista attuale',open:'Lattina aperta',top:'Lattina dall’alto',side:'Lattina di profilo',closed:'Cofanetto chiuso',box:'Esterno dall’alto'}
@@ -23,14 +23,17 @@ export function init(base,catalog,fit){
   const counter=document.querySelector('#bag-count')
   const url=path=>new URL(path,base)
   const home=document.querySelector('link[rel=home]').href
-  const endpoint=new URL('api/quote',home)
+  const endpoint=new URL(document.querySelector('#tc-account,meta[name="tc-login"]')?'api/quote?catalog=wordpress':'api/quote',home)
   const recipient=window.tcCatalog?.email||'info@tincaviar.com'
   const page=slug=>new URL(slug+'/'+(location.protocol==='file:'?'index.html':''),home)
   const custom='custom-caviar-tins'
   const editingRow=()=>new URL(location.href).searchParams.get('voce')
   const editingPart=()=>panel?.querySelector('#showroom')?.dataset.part
   const differentSizes=d=>!!d.boxSize && d.boxSize!==d.size
-  let loadedRevision
+  const retired=slug=>window.tcCatalog?.retired?.(slug)
+  const unavailable=(design,part)=>retired(custom) || (part!=='tin' && design?.gift && retired('caviar-gift-boxes'))
+  const discontinued='Questo prodotto non è più disponibile. La lista è invariata.'
+  let opened
   const projectId=()=>new URL(location.href).searchParams.get('progetto')
   const dialog=document.createElement('dialog')
   dialog.className='tc-work'
@@ -140,6 +143,10 @@ export function init(base,catalog,fit){
     if(part)target.searchParams.set('parte',part)
     return target
   }
+  function customizeLink(item,label,style=''){
+    if(!item.design || unavailable(item.design,item.part))return ''
+    return `<a${style?` class="${style}"`:''} href="${editorURL('voce',item.id,item.part)}">${label}</a>`
+  }
   function switchURL(value){
     const u=new URL(location.href)
     if(value)u.searchParams.set('progetto',value)
@@ -147,7 +154,8 @@ export function init(base,catalog,fit){
     history.replaceState(history.state,'',u)
   }
   function editTarget(part){
-    panel.querySelector('[data-work=add]').textContent=part==='box'?'Aggiorna il cofanetto':part==='tin'?'Aggiorna la lattina':'Aggiorna la lista preventivo'
+    const add=panel.querySelector('[data-work=add]')
+    if(add)add.textContent=part==='box'?'Aggiorna il cofanetto':part==='tin'?'Aggiorna la lattina':'Aggiorna la lista preventivo'
   }
   function setGift(value){
     if(panel.tinDesign.gift!==value)
@@ -161,9 +169,10 @@ export function init(base,catalog,fit){
       fail(editId?'Questa voce non è più nella lista preventivo.':'Questo progetto non è più disponibile in questo browser.')
     }
     const part=editingPart()
+    if(unavailable(item.design,part))fail(discontinued)
     if(part && !isPair(item) && part!==item.part)fail('Questa voce è stata rimossa dalla lista preventivo.')
     await panel.resume(editorDesign(item,part))
-    loadedRevision=item.revision
+    if(editId)opened={id:item.id,revision:item.revision}
     if(item.part==='box')panel.querySelector('[aria-controls=design-gift][aria-expanded=false]')?.click()
     if(editId)editTarget(part||item.part)
   }
@@ -196,13 +205,18 @@ export function init(base,catalog,fit){
   async function library(){
     projects=(await db.list('projects')).sort((a,b)=>b.created-a.created)
     clean()
-    const rows=projects.map((item,i)=>`<article data-index="${i}">${rowImage(item)}
-      <div><h3>${escape(item.title)}</h3><p>${escape(specifications(item.design))}</p>
-      ${projectInfo(item.design)}
-      <p>${new Date(item.created).toLocaleDateString('it-IT')}</p>
-      <div class="tc-links"><a href="${editorURL('progetto',item.id)}">Apri</a>${link('png','Scarica PNG')}${link('use','Aggiungi alla lista')}${link('delete','Elimina')}</div></div></article>`).join('')
+    const rows=projects.map((item,i)=>{
+      const active=!unavailable(item.design)
+      const open=active?`<a href="${editorURL('progetto',item.id)}">Apri</a>`:''
+      const use=active?link('use','Aggiungi alla lista'):''
+      return `<article data-index="${i}">${rowImage(item)}
+        <div><h3>${escape(item.title)}</h3><p>${escape(specifications(item.design))}</p>
+        ${projectInfo(item.design)}
+        <p>${new Date(item.created).toLocaleDateString('it-IT')}</p>
+        <div class="tc-links">${open}${link('png','Scarica PNG')}${use}${link('delete','Elimina')}</div></div></article>`
+    }).join('')
     show('Progetti salvati',rows||'<p class="tc-wait">Non hai ancora salvato un progetto.</p>',
-      action('saveScreen','Salva progetto attuale')+`<a class="tc-link" href="${page(custom)}">Nuovo progetto</a>`)
+      action('saveScreen','Salva progetto attuale')+(retired(custom)?'':`<a class="tc-link" href="${page(custom)}">Nuovo progetto</a>`))
   }
   async function exportScreen(){
     loading('Esporta in HD')
@@ -251,12 +265,20 @@ export function init(base,catalog,fit){
     if(!panel.tinDesign.gift)return false
     return mode==='closed' || mode==='current' && panel.querySelector('#showroom').dataset.subject==='box'
   }
+  const conflict='La lista è cambiata. Riapri la voce dalla lista preventivo.'
+  async function writeDesign(saved,changes,part){
+    const revision=nextRevision(saved.revision,part)
+    if(!await db.updateDesign(saved.id,saved.revision,{...changes,revision}))fail(conflict)
+    // Keep our own token rather than adopting a concurrent edit that could
+    // already be present in the list fetched just after the write.
+    if(editingRow()===saved.id)opened={id:saved.id,revision}
+  }
   async function updateLine(saved,part){
     if(!isPair(saved) && saved.part!==part)fail('Questa voce è stata rimossa dalla lista preventivo.')
     let design=snapshotDesign(panel.tinDesign)
     if(isPair(saved)){
       design=mergeDesign(saved.design,design,part)
-      if(loadedRevision!==saved.revision)await panel.resume(design)
+      if(opened.revision!==saved.revision)await panel.resume(design)
     }else if(part==='tin' && design.gift){
       setGift(false)
       design=snapshotDesign(panel.tinDesign)
@@ -270,33 +292,26 @@ export function init(base,catalog,fit){
       design=partDesign(design,part)
     }
     if(!preview && saved.preview)fail('Anteprima non disponibile. Riprova per aggiornare la voce. La lista è invariata.')
-    if(!await db.updateDesign(saved.id,saved.revision,{design,preview}))
-      fail('La lista è cambiata. Riapri la voce dalla lista preventivo.')
+    await writeDesign(saved,{design,preview},part)
     undo=null
     await bag()
-    loadedRevision=items.find(item=>item.id===saved.id)?.revision
     status.textContent=part==='box'?'Cofanetto aggiornato.':'Lattina aggiornata.'
     if(!preview)status.textContent+=' Specifiche salvate senza anteprima 3D.'
   }
   async function add(records,customized,contact={}){
+    if(customized && unavailable(panel.tinDesign,editingPart()))fail(discontinued)
     loading('Lista preventivo')
     const stamp=Date.now()
     const editId=editingRow()
     const updating=customized && editId && records[0].direct
     let saved=updating?await db.read('bag',editId):null
     if(updating&&!saved)fail('La voce è stata rimossa. Apri un nuovo progetto per aggiungerla di nuovo.')
+    // The row may already have changed before this fresh read. Compare to
+    // what the customer actually opened, then guard the render-to-save gap.
+    if(saved && !canEdit(opened,saved,editingPart()))fail(conflict)
     if(saved && editingPart())return updateLine(saved,editingPart())
-    if(saved){
-      records[0].quantity=saved.quantity
-      records[0].notes=saved.notes
-      records[0].title=saved.title
-    }
     if(saved?.part==='box' && !panel.tinDesign.gift)fail('Seleziona «Con cofanetto» per aggiornare il cofanetto.')
     const project=customized?await snapshot(true):{}
-    if(saved && isPair(saved) && project.design?.gift){
-      records[0].boxQuantity=saved.boxQuantity
-      records[0].boxNotes=saved.boxNotes
-    }
     // Replace this editor's untouched example on the first customization.
     // Never merge saved projects, other products or separately specified rows.
     const direct=customized && records[0].direct && !editId && !projectId()
@@ -305,17 +320,25 @@ export function init(base,catalog,fit){
       if(prior?.direct && prior.slug===custom && prior.quantity==null && !prior.notes &&
          !prior.title && !isCustomized(prior.design))saved=prior
     }
-    const additions=records.map((item,i)=>({...item,id:saved?.id||id(),created:saved?.created||stamp+i,revision:stamp,...project}))
-    if(saved?.part==='box'){
-      const {box}=await splitProof(project.preview)
-      additions[0]=keepPart({...additions[0],boxNotes:saved.notes},'box',box)
-    }else if(saved?.part==='tin' && !project.design.gift)additions[0].part='tin'
-    await db.addToBag(additions,contact)
-    if(direct)defaultRow=isCustomized(project.design)?null:additions[0].id
+    if(saved){
+      if(saved.part==='box'){
+        project.preview=(await splitProof(project.preview)).box
+        project.design=partDesign(project.design,'box')
+      }else if(!project.design.gift){
+        project.boxQuantity=project.boxNotes=undefined
+      }else if(saved.part==='tin')project.part=undefined
+      if(!project.preview && saved.preview)fail('Anteprima non disponibile. Riprova per aggiornare la voce. La lista è invariata.')
+      await writeDesign(saved,project)
+    }else{
+      const additions=records.map((item,i)=>({...item,id:id(),created:stamp+i,revision:stamp,...project}))
+      await db.addToBag(additions,contact)
+      if(direct)defaultRow=additions[0].id
+    }
+    if(direct && isCustomized(project.design))defaultRow=null
     undo=null
     await bag()
     status.textContent=saved?'Progetto aggiornato.':'Aggiunto alla lista preventivo.'
-    if(customized&&!additions[0].preview)status.textContent+=' Specifiche salvate senza anteprima 3D.'
+    if(customized&&!project.preview)status.textContent+=' Specifiche salvate senza anteprima 3D.'
   }
   function quantityAttrs(item){
     const stock=formats.has(item.size)
@@ -342,7 +365,7 @@ export function init(base,catalog,fit){
     syncCount()
     const rows=entries.map((item,i)=>{
       const details=item.design?specifications(item.design,item.part):item.size||item.preferred
-      const customize=item.design?`<a href="${editorURL('voce',item.id,item.part)}">Personalizza</a>`:''
+      const customize=customizeLink(item,'Personalizza')
       const remove=item.part?`<button type="button" class="bare tc-link" data-act="remove" aria-label="Rimuovi ${item.part==='tin'?'la lattina':'il cofanetto'}">Rimuovi</button>`:link('remove','Rimuovi')
       return `<article data-index="${i}" data-part="${item.part||''}">${rowImage(item)}
         <div><h3>${escape(quoteEntry(item,catalog).name)}</h3>
@@ -373,10 +396,13 @@ export function init(base,catalog,fit){
     if(line.paired){
       const part=line.part==='tin'?'box':'tin'
       const proofs=await splitProof(source.preview)
-      await db.put('bag',keepPart(source,part,proofs[part]))
+      const kept=keepPart(source,part,proofs[part])
+      kept.revision=nextRevision(source.revision,line.part)
+      await db.put('bag',kept)
       // When the buyer is editing this very row, saving the open editor
       // must not silently add the removed box back to the list.
       if(panel?.tinDesign && editingRow()===line.id && (!editingPart() || editingPart()===part)){
+        if(canEdit(opened,source,editingPart()))opened={id:kept.id,revision:kept.revision}
         previous.gift=panel.tinDesign.gift
         setGift(part==='box')
         editTarget(part)
@@ -398,6 +424,7 @@ export function init(base,catalog,fit){
       source.notes=kept.notes
     }
     await db.put('bag',source)
+    if(kept && canEdit(opened,kept,editingPart()))opened={id:source.id,revision:source.revision}
     if(undo.gift!==undefined && editingRow()===source.id){
       setGift(undo.gift)
       editTarget(editingPart()||source.part)
@@ -409,7 +436,7 @@ export function init(base,catalog,fit){
     editing=item
     const size=formats.has(item.size)
     const field=size?`<label class="tc-field">Formato<select name="size">${[...formats.keys()].map(s=>`<option ${s===item.size?'selected':''}>${s}</option>`).join('')}</select></label>`:
-      item.design?`<p>${escape(specifications(item.design,item.part))}</p>${projectInfo(item.design,item.part)}<a class="tc-link" href="${editorURL('voce',item.id,item.part)}">Modifica il progetto</a>`:
+      item.design?`<p>${escape(specifications(item.design,item.part))}</p>${projectInfo(item.design,item.part)}${customizeLink(item,'Modifica il progetto','tc-link')}`:
       `<label class="tc-field">Specifiche<input name="preferred" maxlength="100" value="${escape(item.preferred)}"></label>`
     show('Modifica prodotto',`<h3>${escape(quoteEntry(item,catalog).name)}</h3>${field}
       ${item.quantity===null?'':`<label class="tc-field">${size?'Cartoni':'Quantità facoltativa · '+escape(item.unit)}<input name="quantity" ${quantityAttrs(item)}></label>`}
@@ -608,6 +635,7 @@ export function init(base,catalog,fit){
       },
       png:()=>file(projects[i].preview,'Prestige-'+projects[i].design.size.replace(' ','')+'.png'),
       use:async()=>{
+        if(unavailable(projects[i].design))fail(discontinued)
         await db.put('bag',{...projects[i],id:id(),created:Date.now(),unit:'lattine'})
         undo=null
         await bag()

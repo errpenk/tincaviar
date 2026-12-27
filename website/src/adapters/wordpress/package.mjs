@@ -25,7 +25,7 @@ export function wordpressFiles(files,{routes,redirects}){
   const folder='assets-'+hash.digest('hex').slice(0,12)+'/'
   const pages={}
   const plugin={},views={},bindings={}
-  for(const name of ['tincaviar.php','bag.php','records.php','catalog.php','render.php','variants.php','metadata.php','admin.php','admin.js','admin.css','front.js']){
+  for(const name of ['tincaviar.php','bag.php','mail.php','migration.php','legacy.json','records.php','catalog.php','render.php','variants.php','metadata.php','admin.php','admin.js','admin.css','front.js']){
     plugin[name]=readFileSync(new URL(name,import.meta.url))
   }
   for(const [name,data] of assets)plugin[folder+name]=data

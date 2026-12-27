@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto'
+import {fieldIds,anchorFor} from './fields.mjs'
 import {parse} from '@vue/compiler-dom'
 import {pages} from '../../content/site.mjs'
 import {groups,tinGroups} from '../../content/collections.mjs'
@@ -13,7 +13,6 @@ const phoneURL=phone.match(/href="([^"]+)"/)[1]
 const asset=src=>src?'@@ASSETS@@'+src:''
 const linkedNames=new Map(pages.filter(i=>i.slug).map(i=>[i.name,i.slug]))
 const productKey=slug=>slug||'@home'
-const fieldKey=(...parts)=>'f_'+createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0,16)
 const field=(kind,group,label,value,options={})=>({kind,group,label,value,...options})
 const labels={
   h1:'主标题',h2:'标题',h3:'小标题',h4:'小标题',p:'段落',dt:'规格名称',dd:'规格内容',
@@ -66,7 +65,7 @@ function hrefValue(value){
 
 // Use the Vue parser only at build time. Save byte ranges, not re-serialized DOM.
 // The PHP renderer changes just the edited values and cannot alter the template.
-function bindings(html,record,shared,records){
+function bindings(html,record,shared,records,ids){
   const spans=[]
   let last=0,bytes=0
   function bind(node,owner,key,format='text',trim=false){
@@ -81,17 +80,13 @@ function bindings(html,record,shared,records){
     last=start+value.length
     bytes+=length
   }
-  // Field identity follows a template slot, even if a future package changes
-  // its default wording, translation or image. Ignore indentation and comments.
-  function children(node,state){
-    const count=new Map()
-    for(const child of node.children){
-      if(child.type!==1&&(child.type!==2||!child.content.trim()))continue
-      const tag=child.tag||'text'
-      const index=(count.get(tag)||0)+1
-      count.set(tag,index)
-      visit(child,{...state,path:state.path+'/'+tag+index})
-    }
+  const seen=new Set()
+  function editable(node,owner,definition,anchor,format='text',trim=false){
+    const key=ids.resolve(owner,definition,anchor)
+    if(seen.has(key))throw Error('Two controls target the same WordPress field: '+key)
+    seen.add(key)
+    owner.fields[key]??=definition
+    bind(node,owner,key,format,trim)
   }
   function visit(node,state){
     if(node.type===2){
@@ -104,17 +99,17 @@ function bindings(html,record,shared,records){
       for(const k of ['name','summary','subtitle']){
         if(value===owner[k])return bind(node,owner,k,'text',true)
       }
-      const key=fieldKey(state.path)
       const reference=tag==='h1'&&owner.type==='product'?owner.slug:linkedNames.get(value)
-      owner.fields[key]??=field(value.length>75?'textarea':'text',section,labels[tag]||'文字',value,
+      const definition=field(value.length>75?'textarea':'text',section,labels[tag]||'文字',value,
         reference?{reference}:{})
-      bind(node,owner,key,'text',true)
+      editable(node,owner,definition,state.anchor,'text',true)
       return
     }
     if(node.type!==1)return
     const tag=node.tag
     const props=Object.fromEntries(node.props.filter(p=>p.value).map(p=>[p.name,p.value]))
     const classes=props.class?.content.split(' ')||[]
+    const anchor=anchorFor(state.anchor,props,classes)
     const has=name=>classes.includes(name)
     // A card can appear in several directories. Edit its caption and default
     // request once, on the linked product, alongside its cover and subtitle.
@@ -155,7 +150,7 @@ function bindings(html,record,shared,records){
     if(has('campaign-photos')||has('campaign-titles')){
       let n=0
       for(const child of node.children){
-        if(child.type===1)visit(child,{...state,owner,section:'首页轮播 · '+(++n),path:state.path+'/slide'+n})
+        if(child.type===1)visit(child,{...state,owner,section:'首页轮播 · '+(++n)})
       }
       return
     }
@@ -181,7 +176,9 @@ function bindings(html,record,shared,records){
           continue
         }
         if(raw==='#top'||raw==='#main'||raw.startsWith('mailto:')||raw.includes('wa.me/')&&raw.includes('?')||props.download||props['data-shop']||props['data-filter']||raw.startsWith('#')&&owner!==shared)continue
-        value=hrefValue(raw)
+        // One header shortcut targets the current page on the homepage and
+        // the designer page from elsewhere. Keep a single editable setting.
+        value=owner===shared&&props['aria-label']?.content==='Personalizza'?'/#designer':hrefValue(raw)
         kind='url';label='链接地址';format='url'
       }else if(attr==='alt')label='图片替代文字'
       else if(attr==='data-notes'){label='询价备注';kind='textarea'}
@@ -190,18 +187,17 @@ function bindings(html,record,shared,records){
       else if(attr==='placeholder')label='输入提示'
       else if(attr==='title')label='悬停提示'
       else continue
-      const key=fieldKey(state.path,attr)
-      owner.fields[key]??=field(kind,section,label,value)
-      bind(p,owner,key,format)
+      editable(p,owner,field(kind,section,label,value),anchor,format)
     }
-    children(node,{owner,section,tag,path:state.path,parent:classes[0],articleList:has('journal')})
+    for(const child of node.children)visit(child,{owner,section,tag,anchor,parent:classes[0],articleList:has('journal')})
   }
   const dom=parse(html,{comments:false})
-  children(dom,{owner:shared,section:'导航栏',path:''})
+  for(const node of dom.children)visit(node,{owner:shared,section:'导航栏'})
   return spans
 }
 
 export function editorData(views){
+  const ids=fieldIds()
   const global={slug:'@global',type:'global',name:'全站设置',fields:{
     email_sales:field('email','联系方式','业务邮箱',salesEmail),
     phone_sales:field('phone','联系方式','电话（含国际区号）',phoneText),
@@ -211,7 +207,10 @@ export function editorData(views){
   function dialog(node,group){
     if(node.tag==='svg'||node.tag==='option')return
     const text=node.type===2?node.content.trim():node.props?.find(p=>p.name==='placeholder')?.value?.content
-    if(text&&/\p{L}/u.test(text))global.fields[fieldKey(group,text)]=field(text.length>75?'textarea':'text',group,'文字',text,{dialog:true})
+    if(text&&/\p{L}/u.test(text)){
+      const definition=field(text.length>75?'textarea':'text',group,'文字',text,{dialog:true})
+      global.fields[ids.resolve(global,definition)]=definition
+    }
     for(const child of node.children||[])dialog(child,group)
   }
   dialog(parse(quoteDialog(requests)),'询价表单')
@@ -223,10 +222,12 @@ export function editorData(views){
     const html=views[record.slug]
     const coverLabel=html.match(/<small class="cover-label">([^<]+)<\/small>/)
     if(coverLabel&&record.gallery?.length)record.gallery[0].title=coverLabel[1]
-    bindingsBySlug[record.slug]=bindings(html,record,global,records)
+    bindingsBySlug[record.slug]=bindings(html,record,global,records,ids)
   }
+  ids.verify()
   const data={
-    records,
+    records,schema:1,
+    requests:requests.map(({slug,name,category,tailored})=>({slug,name,category,tailored:!!tailored})),
     groups:Object.fromEntries([...tinGroups,...groups].map(g=>[g.id||g.slug,g.name])),
     models:Object.fromEntries(pages.filter(i=>i.product).map(p=>[p.product.key,p.name])),
     collections:Object.fromEntries(pages.filter(i=>i.type==='collection').map(i=>[i.slug,i.items])),

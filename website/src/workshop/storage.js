@@ -47,7 +47,7 @@ export async function updateDesign(id,revision,changes){
     request.onsuccess=()=>{
       const current=request.result
       if(!current || current.revision!==revision)return
-      store.put({...current,...changes,revision:Date.now()})
+      store.put({...current,...changes})
       written=true
     }
   })

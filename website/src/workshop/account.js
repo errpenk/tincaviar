@@ -94,8 +94,9 @@ export function accountStorage(local,account){
       if(key!=='bag')return local.read(key,id)
       return queue(async()=>{
         const rows=await request({op:'list'})
-        selected=rows.find(row=>row.id===id)
-        return selected
+        const row=rows.find(row=>row.id===id)
+        selected={row,version:account.version}
+        return row
       },true)
     },
     put(key,...items){
@@ -109,10 +110,14 @@ export function accountStorage(local,account){
       const fields=Object.fromEntries(Object.entries(changes).map(([k,v])=>[k,v===undefined?'':v]))
       return queue(()=>save({patch:[{id,changes:fields}]}))
     },
-    async updateDesign(id,revision,changes){
-      if(selected?.id!==id || selected.revision!==revision)return false
-      await put([{...selected,...changes,revision:Date.now()}])
-      return true
+    updateDesign(id,revision,changes){
+      // Do not let an intervening list refresh authorize a stale write.
+      // The server also checks this version atomically when it saves.
+      return queue(async()=>{
+        if(selected?.row?.id!==id || selected.row.revision!==revision || selected.version!==account.version)return false
+        await save({put:[await serialize({...selected.row,...changes})]})
+        return true
+      })
     },
     async addToBag(items,contact){
       if(Object.keys(contact).length)await local.patch('contact','buyer',contact)

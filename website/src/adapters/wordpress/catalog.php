@@ -81,6 +81,14 @@ function catalog_crumbs( $record, $records ) {
     return '<nav class="crumbs" aria-label="Percorso di navigazione">' . $crumbs . '</nav>';
 }
 
+// The shipped storefront omits the legacy subtitles. Do not change the
+// default layout, but display a subtitle supplied by a WordPress editor.
+function catalog_subtitle( $record ) {
+    $subtitle = trim( $record['subtitle'] ?? '' );
+    $original = seeds()['records'][ $record['slug'] ]['subtitle'] ?? '';
+    return $subtitle !== $original ? esc_html( $subtitle ) : '';
+}
+
 function catalog_card( $row, $origin, $original, $index ) {
     $base = seeds()['records'];
     $id = $row['slug'];
@@ -90,16 +98,21 @@ function catalog_card( $row, $origin, $original, $index ) {
     $name = esc_html( $row['name'] );
     $cover = catalog_image( $row );
     $href = '@@HOME@@/' . esc_attr( $id ) . '/';
+    $subtitle = ! $paired && 'product' === $row['type'] ? catalog_subtitle( $row ) : '';
+    $subtitle_html = '' !== $subtitle ? '<span>' . $subtitle . '</span>' : '';
 
     // Reuse every original card, including its captions and image loading
     // policy. Changing a title must not disable the 24-frame hover animation.
     if ( $original && isset( $base[ $id ] ) ) {
         $old = $base[ $id ];
         $replace = array();
-        foreach ( array( 'name', 'subtitle', 'cover' ) as $key ) {
+        foreach ( array( 'name', 'cover' ) as $key ) {
             if ( ! empty( $old[ $key ] ) && $old[ $key ] !== ( $row[ $key ] ?? '' ) ) {
                 $replace[ esc_html( $old[ $key ] ) ] = esc_html( 'cover' === $key ? $cover : $row[ $key ] );
             }
+        }
+        if ( $subtitle_html ) {
+            $replace['</h3>'] = '</h3>' . $subtitle_html;
         }
         if ( $paired && isset( $base[ $slug ] ) && $origin['name'] !== $base[ $slug ]['name'] ) {
             $replace[ '«' . esc_attr( $base[ $slug ]['name'] ) . '»' ] = '«' . esc_attr( $origin['name'] ) . '»';
@@ -141,7 +154,7 @@ function catalog_card( $row, $origin, $original, $index ) {
     static $plus;
     $plus = $plus ?? catalog_fragment( '~<button [^>]*data-quote="[^"]+"[^>]*>\K<svg .*?</svg>~s', document( 'caviar-tins' ) );
     return '<article' . $group . '><a href="' . $href . '">' . $still . '<div class="tile-name"><h3>' . $name . '</h3>' .
-        '<span>' . esc_html( $caption ) . '</span></div></a><button class="bare" data-quote="' . esc_attr( $id ) .
+        $subtitle_html . '<span>' . esc_html( $caption ) . '</span></div></a><button class="bare" data-quote="' . esc_attr( $id ) .
         '" data-notes="' . esc_attr( $note ) . '" aria-label="Richiedi un preventivo · ' . esc_attr( $row['name'] ) .
         '" title="Richiedi un preventivo">' . $plus . '</button></article>';
 }
@@ -180,6 +193,10 @@ function catalog_html( $html, $record, $records ) {
         return $html;
     }
     if ( 'product' === $record['type'] ) {
+        $subtitle = catalog_subtitle( $record );
+        if ( '' !== $subtitle ) {
+            $html = str_replace( '</h1>', '</h1><p>' . $subtitle . '</p>', $html );
+        }
         if ( seeds()['records'][ $slug ]['group'] !== $record['group'] ) {
             $html = preg_replace_callback( '~<nav class="crumbs".*?</nav>~s', static function () use ( $record, $records ) {
                 return catalog_crumbs( $record, $records );
@@ -238,14 +255,28 @@ function catalog_viewer( $record ) {
     if ( ! empty( $record['model'] ) ) {
         foreach ( seeds()['records'] as $source ) {
             if ( 'product' === $source['type'] && $source['model'] === $record['model'] ) {
-                $viewer = catalog_fragment( '~<section class="live">.*?</section>~s', document( $source['slug'] ) );
-                return strtr( $viewer, array(
+                // Reuse just the canvas and its controls. The source product's
+                // material claims and inquiry notes do not apply to a new SKU.
+                $viewer = catalog_fragment( '~<section class="live">.*?</div></div>(?=<div><h2>)~s', document( $source['slug'] ) );
+                if ( ! $viewer ) {
+                    return '';
+                }
+                $viewer = strtr( $viewer, array(
                     'id="sample-view"' => 'id="showroom"',
-                    'href="#gallery"'  => 'href="#gallery-top"',
                     esc_html( $source['name'] ) => esc_html( $record['name'] ),
                     esc_attr( $source['cover'] ) => esc_attr( catalog_image( $record ) ),
-                    'data-quote="' . $source['slug'] . '"' => 'data-quote="' . esc_attr( $record['slug'] ) . '"',
                 ) );
+                $instructions = trim( $record['fields']['viewer_instructions']['value'] ?? '' );
+                if ( '' === $instructions ) {
+                    $instructions = 'Trascina il modello per ruotarlo. La rappresentazione è indicativa.';
+                }
+                $note = trim( $record['fields']['viewer_note']['value'] ?? '' );
+                $attribute = '' === $note ? '' : ' data-notes="' . esc_attr( $note ) . '"';
+                return $viewer . '<div><h2>' . esc_html( $record['name'] ) . ' a 360°</h2>' .
+                    '<p data-instructions>' . esc_html( $instructions ) . '</p>' .
+                    '<a href="#gallery-top" class="text-link">Torna alle immagini</a>' .
+                    '<button type="button" class="bare text-link" data-quote="' . esc_attr( $record['slug'] ) . '"' .
+                    $attribute . '>Richiedi un preventivo</button></div></section>';
             }
         }
     }

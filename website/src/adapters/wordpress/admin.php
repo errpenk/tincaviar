@@ -120,6 +120,8 @@ function edit_record( $post ) {
     $seeded = isset( seeds()['records'][ $key ] );
     wp_nonce_field( 'tc_edit_' . $post->ID, '_tc_nonce', false );
     echo '<input type="hidden" id="tc-payload" name="tc_payload">';
+    echo '<input type="hidden" name="tc_schema" value="' . FIELD_SCHEMA . '">';
+    review_fields( $post, $record );
     echo '<noscript>请启用 JavaScript 后编辑网站内容。</noscript>';
     echo '<div id="tc-editor"><div class="tc-heading">';
     if ( $key ) {
@@ -282,7 +284,7 @@ function clean_gallery( $photos, $seeded ) {
 function edited_values( $post, $input ) {
     $defaults = record_defaults( $post );
     $seeded = isset( seeds()['records'][ $defaults['slug'] ] );
-    $values = get_post_meta( $post->ID, '_tc_values', true ) ?: array();
+    $values = stored_values( $post );
     $kinds = array(
         'title' => 'text', 'description' => 'textarea', 'subtitle' => 'text',
         'summary' => 'textarea', 'cover' => 'image', 'body' => 'rich', 'sort' => 'number',
@@ -330,6 +332,7 @@ function edited_values( $post, $input ) {
             $values[ $key ] = $clean;
         }
     }
+    $values = resolve_review( $values, $defaults, $input );
     if ( empty( $values['fields'] ) ) {
         unset( $values['fields'] );
     }
@@ -356,6 +359,10 @@ add_filter( 'wp_insert_post_data', static function ( $data, $args ) {
          ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_tc_nonce'] ) ), 'tc_edit_' . $id ) ) {
         invalid( '编辑授权已过期，请重新打开页面。' );
     }
+    if ( FIELD_SCHEMA !== (int) ( $_POST['tc_schema'] ?? 0 ) || get_option( 'tc_migration_retry' ) ||
+        (int) get_option( 'tc_field_schema' ) !== FIELD_SCHEMA ) {
+        invalid( '网站内容正在升级。请保留当前输入，联系管理员完成迁移后重新打开编辑页。' );
+    }
     $post = get_post( $id );
     if ( isset( $_POST['tc_reset'] ) ) {
         $slug = get_post_meta( $id, '_tc_key', true );
@@ -381,7 +388,81 @@ add_filter( 'wp_insert_post_data', static function ( $data, $args ) {
     add_action( 'save_post_' . $type, static function ( $saved_id ) use ( $id, $values ) {
         if ( $id === $saved_id ) {
             update_post_meta( $id, '_tc_values', wp_slash( $values ) );
+            note_review( $id, get_post_meta( $id, '_tc_values', true ) );
         }
     } );
     return $data;
 }, 10, 2 );
+
+add_action( 'admin_notices', static function () {
+    if ( (int) get_option( 'tc_field_schema' ) > FIELD_SCHEMA && current_user_can( 'manage_options' ) ) {
+        echo '<div class="notice notice-error"><p>TinCaviar 数据来自更新版本，已暂停保存。请安装对应版本的插件。</p></div>';
+    }
+    if ( get_option( 'tc_migration_retry' ) && current_user_can( 'manage_options' ) ) {
+        echo '<div class="notice notice-error"><p>TinCaviar 未完成旧内容备份或转换，已暂停保存。请检查数据库，重新打开后台即可重试。</p></div>';
+    }
+    $links = array();
+    foreach ( get_option( 'tc_field_reviews', array() ) as $id => $count ) {
+        if ( current_user_can( 'edit_post', $id ) && 'trash' !== get_post_status( $id ) && get_edit_post_link( $id ) ) {
+            $links[] = '<a href="' . esc_url( get_edit_post_link( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . ' (' . (int) $count . ')</a>';
+        }
+    }
+    if ( $links ) {
+        echo '<div class="notice notice-warning"><p>TinCaviar 已备份旧内容。以下记录有待核对的文字或图片，请打开对应编辑页选择位置。</p><p>' . implode( ' · ', $links ) . '</p></div>';
+    }
+} );
+
+function review_choices( $slug, $entry ) {
+    $fields = seeds()['records'][ $slug ]['fields'];
+    $choices = array();
+    foreach ( $entry['targets'] as $id ) {
+        if ( isset( $fields[ $id ] ) ) {
+            $field = $fields[ $id ];
+            $choices[ $id ] = $field['group'] . ' · ' . $field['label'] . ' · ' . $field['value'];
+        }
+    }
+    return $choices;
+}
+
+function review_fields( $post, $record ) {
+    $pending = stored_values( $post )['pending'] ?? array();
+    if ( ! $pending ) {
+        return;
+    }
+    echo '<div class="notice notice-warning inline"><h3>旧版内容待核对</h3>';
+    echo '<p>旧版本调整过版面，以下内容尚未放回前台。选择位置并保存，或复制到下方合适的字段。已移除的位置可保留在备份中。</p>';
+    foreach ( $pending as $key => $entry ) {
+        $original = legacy_fields()['retired'][ $record['slug'] ][ $key ] ?? null;
+        $label = $original ? $original[1] . ' · ' . $original[2] . ' · ' . $original[3] : $key;
+        echo '<p><strong>' . esc_html( $label ) . '</strong><br><code style="overflow-wrap:anywhere">' . esc_html( $entry['value'] ) . '</code></p>';
+        echo '<p><select aria-label="选择旧内容位置" style="max-width:100%" name="tc_review[' . esc_attr( $key ) . ']"><option value="">稍后核对</option>';
+        foreach ( review_choices( $record['slug'], $entry ) as $id => $title ) {
+            echo '<option value="' . esc_attr( $id ) . '">' . esc_html( $title ) . '</option>';
+        }
+        echo '<option value="archive">仅保留在备份中</option></select></p>';
+    }
+    echo '</div>';
+}
+
+function resolve_review( $values, $defaults, $input ) {
+    foreach ( $values['pending'] ?? array() as $key => $entry ) {
+        $target = $_POST['tc_review'][ $key ] ?? '';
+        if ( '' === $target ) {
+            continue;
+        }
+        if ( 'archive' !== $target ) {
+            $choices = review_choices( $defaults['slug'], $entry );
+            if ( ! is_string( $target ) || ! isset( $choices[ $target ] ) ||
+                isset( $input[ 'fields.' . $target ] ) || isset( $values['fields'][ $target ] ) ) {
+                invalid( '所选位置无效或已有修改。请返回，先核对两份内容，避免覆盖。' );
+            }
+            $values['fields'][ $target ] = clean_value( $entry['value'], $defaults['fields'][ $target ] );
+        }
+        $values['archived'][ $key ] = $entry;
+        unset( $values['pending'][ $key ] );
+    }
+    if ( empty( $values['pending'] ) ) {
+        unset( $values['pending'] );
+    }
+    return $values;
+}

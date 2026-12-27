@@ -121,6 +121,44 @@ function metadata( $html, $record, $records ) {
     return $head . '</head>' . $body;
 }
 
+// The packaging selector is independent of the product grid. Its buttons
+// load models without leaving the page, so redirecting href alone would keep
+// an unpublished model selectable and redirect its CTA to the same page.
+function available_packaging( $html, $records ) {
+    $models = array(
+        'custom' => 'custom-caviar-tins',
+        'empty' => 'empty-caviar-tins',
+        'gift' => 'caviar-gift-boxes',
+    );
+    $available = array_intersect( $models, array_keys( $records ) );
+    if ( $models === $available ) {
+        return $html;
+    }
+    if ( ! $available ) {
+        $html = preg_replace( '~<section class="choice" id="products">.*?</section>~s', '', $html );
+        return preg_replace( '~<a [^>]*href="[^"]*/caviar-tins/#products"[^>]*>.*?</a>~s', '', $html );
+    }
+    if ( false === strpos( $html, '<section class="choice" id="products">' ) ) {
+        return $html;
+    }
+    foreach ( array_diff( $models, $available ) as $model => $slug ) {
+        $html = preg_replace( '~<a [^>]*data-choice="' . $model . '"[^>]*>.*?</a>~s', '', $html );
+    }
+    if ( ! isset( $available['custom'] ) ) {
+        $model = array_key_first( $available );
+        $slug = $available[ $model ];
+        $label = 'empty' === $model ? 'Scopri le lattine vuote' : 'Scopri i cofanetti';
+        $image = 'empty' === $model ? 'campaign/shell' : 'gift-preview';
+        $html = str_replace( 'class="model-view" data-model="custom"', 'class="model-view" data-model="' . $model . '"', $html );
+        $html = preg_replace_callback( '~<img class="model-still"[^>]*>~', static function () use ( $image, $records, $slug ) {
+            return '<img class="model-still" loading="lazy" src="@@ASSETS@@/images/' . $image . '.webp" alt="' . esc_attr( $records[ $slug ]['name'] ) . '">';
+        }, $html, 1 );
+        $html = preg_replace( '~<a class="btn" data-detail [^>]*>.*?</a>~s',
+            '<a class="btn" data-detail href="@@HOME@@/' . $slug . '/">' . $label . '</a>', $html );
+    }
+    return $html;
+}
+
 // Send only published changes to the existing on-demand search and quote panels.
 function storefront_changes( $html, $records, $changes ) {
     $base = seeds()['records'];
@@ -157,6 +195,7 @@ function storefront_changes( $html, $records, $changes ) {
     if ( ! $updates && ! $removed && ! $changes && ! $labels && 'info@tincaviar.com' === $email ) {
         return $html;
     }
+    $html = available_packaging( $html, $records );
     foreach ( $removed as $key ) {
         $fallback = 'article' === $base[ $key ]['type'] ? 'blog' : ( false !== strpos( $base[ $key ]['group'] ?? '', '-' ) ? 'machines-accessories' : 'caviar-tins' );
         $target = '@@HOME@@/' . ( isset( $records[ $fallback ] ) ? $fallback . '/' : '' );
@@ -170,6 +209,6 @@ function storefront_changes( $html, $records, $changes ) {
     }
     $payload = public_json( compact( 'updates', 'removed', 'changes', 'email', 'labels' ) );
     $script = '<script id="tc-catalog" type="application/json">' . $payload . '</script>' .
-        '<script defer src="' . esc_url( plugins_url( 'front.js', __FILE__ ) ) . '"></script>';
+        '<script defer src="' . esc_url( plugins_url( 'front.js', __FILE__ ) . '?ver=' . filemtime( __DIR__ . '/front.js' ) ) . '"></script>';
     return str_replace( '<script defer src="@@ASSETS@@/site.js"', $script . '<script defer src="@@ASSETS@@/site.js"', $html );
 }

@@ -34,6 +34,9 @@ button:disabled{opacity:.42;cursor:default}
 a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
 .using-pointer dialog :is(button,h2)[autofocus]:focus-visible{outline:none}
+@media (any-pointer:coarse){
+ .using-pointer :is(dialog button,[data-expand]):focus{outline:none}
+}
 ::selection{background:#dedad3;color:#111}
 h1,h2,h3{font-weight:500;line-height:1.28;text-wrap:balance}
 h1{font-size:var(--detail-size)}
