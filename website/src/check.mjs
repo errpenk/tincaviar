@@ -14,7 +14,7 @@ import {news} from './content/resources.mjs'
 import {siteURL} from './config.mjs'
 import {dimensions} from './content/dimensions.js'
 import {proportions,closedDiameter,closedHeight} from './scene/formats.js'
-import {quoteDialog} from './quote.mjs'
+import {quoteDialog,quoteContactFields} from './quote.mjs'
 import slides from './content/campaign.json' with {type:'json'}
 
 const read = file=>readFileSync('dist/'+file,'utf8')
@@ -533,6 +533,11 @@ assert(statSync('dist/styles/network.css').size>0)
 assert(!/class="tq-send|mailto:/.test(review))
 assert(review.includes('Aggiungi alla richiesta'))
 assert(!/name="(?:email|company|fullName|destination)"/.test(review),'Collect contacts only in the shared quote drawer')
+const buyerFields=quoteContactFields({})
+assert.deepEqual([...buyerFields.matchAll(/<(?:input|textarea) [^>]*name="(\w+)"[^>]* required\b/g)].map(m=>m[1]),
+  ['fullName','email','destination'],'Require the same contact fields for drafts and submitted quotes')
+assert.match(buyerFields,/type="email" name="email"/)
+assert(!quote.includes('I dati di contatto sono facoltativi.'))
 assert.equal((review.match(/type="submit"/g)||[]).length,1)
 for(const label of ['Prodotti','Contatti','Conferma','Continua ai contatti','Rivedi la richiesta','Invia richiesta'])assert(quote.includes(label),label)
 assert(!/class="(?:pack-jump|hero-controls|benefits|quote-strip)"/.test(home))

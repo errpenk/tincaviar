@@ -17,7 +17,7 @@
     "tc00015": ["","询价表单","文字","text","200 g"],
     "tc00016": ["","询价表单","文字","text","Altro formato"],
     "tc00017": ["","询价表单","文字","text","Aggiungi alla richiesta"],
-    "tc00018": ["","询价表单","文字","text","I dati di contatto sono facoltativi."],
+    "tc00018": ["","询价表单","文字","text","I campi contrassegnati con * sono obbligatori."],
     "tc00019": ["","询价表单","文字","text","Nome e cognome"],
     "tc00020": ["","询价表单","文字","text","E-mail"],
     "tc00021": ["","询价表单","文字","text","Azienda"],

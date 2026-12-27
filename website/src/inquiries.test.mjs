@@ -545,6 +545,20 @@ test('only paired list rows accept a second proof and both proofs must be valid 
   assert.deepEqual(await list(),[])
 })
 
+test('single products and lists require contact details even without a company or notes',async t=>{
+  const {send,list}=await setup(t)
+  for(const order of [{product:machine.product,quantity:1},{items:[machine]}]){
+    const request={fullName:contact.fullName,email:contact.email,destination:contact.destination,...order}
+    for(const key of ['fullName','email','destination']){
+      for(const value of [undefined,'','   ']){
+        await send({...request,id:crypto.randomUUID(),[key]:value},{},422)
+      }
+    }
+    await send({...request,id:crypto.randomUUID()})
+  }
+  assert.equal((await list()).length,2)
+})
+
 test('invalid rows or contact details abort the whole quote before it is saved',async t=>{
   const {send,list}=await setup(t)
   for(const items of [[],null,{},[null],Array(101).fill(machine),[machine,{product:'unknown'}],

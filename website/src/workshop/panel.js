@@ -4,7 +4,7 @@ import {newId as id,canEdit,nextRevision} from './revision.js'
 import {formats,number,quantityText,specifications,quoteEntry,quoteParts,isPair,keepPart,partDesign,editorDesign,mergeDesign,totals,quantityLimits,readQuantity,restoreItem,designPreview,snapshotDesign,designLines,requestDesign,isSpecial,isCustomized,quotePayload,quoteText,contacts} from './order.js'
 import {splitProof,mergeProof} from './proof.js'
 import {icon} from '../icons.mjs'
-import {inquiryLabels} from '../quote.mjs'
+import {inquiryLabels,quoteContactFields} from '../quote.mjs'
 
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const subjects={tin:'Solo lattina',case:'Solo cofanetto',set:'Cofanetto con lattina'}
@@ -536,18 +536,9 @@ export function init(base,catalog,fit){
     await db.check?.()
     if(dialog.dataset.step==='1')payload()
     const buyer=await db.read('contact','buyer')||{}
-    const limits={company:100,fullName:90,email:150,destination:80}
-    const autocomplete={company:'organization',fullName:'name',email:'email',destination:'country-name'}
-    const field=key=>{
-      const title=key==='notes'?'Note per il preventivo':label(key)
-      const input=key==='notes'?
-        `<textarea maxlength="1800" name="notes" rows="3" placeholder="Tempi di consegna o altre esigenze">${escape(buyer.notes)}</textarea>`:
-        `<input maxlength="${limits[key]}" autocomplete="${autocomplete[key]}" type="${key==='email'?'email':'text'}" name="${key}" value="${escape(buyer[key])}">`
-      return `<label class="tc-field"><span>${title} <small></small></span>${input}<span class="tc-error" id="tc-error-${key}"></span></label>`
-    }
     clean()
-    show('I tuoi contatti',`<p class="tc-intro" data-delivery></p>
-      <div class="tc-buyer">${['fullName','email','destination','company','notes'].map(field).join('')}</div>
+    show('I tuoi contatti',`<p class="tc-intro">${label('requiredHint')} <span data-delivery></span></p>
+      <div class="tc-buyer">${quoteContactFields(buyer,copy)}</div>
       ${link('clear','Cancella i recapiti')}`,action('review',label('review')),bag,2)
     const form=el('.tc-buyer')
     const button=el('[data-act=review]')
@@ -557,12 +548,7 @@ export function init(base,catalog,fit){
     deliveryMode().then(mode=>{
       if(!form.isConnected || !dialog.open)return
       button.dataset.mode=mode
-      el('[data-delivery]').textContent=mode==='draft'?copy.optional+' '+copy.draftHint:
-        'A quale indirizzo possiamo inviare il preventivo?'
-      for(const field of form.querySelectorAll('input,textarea')){
-        field.required=mode!=='draft' && ['fullName','email','destination'].includes(field.name)
-        if(mode!=='draft' && !field.required)field.closest('label').querySelector('small').textContent=field.name==='company'?'Facoltativa':'Facoltative'
-      }
+      el('[data-delivery]').textContent=mode==='draft'?copy.draftHint:''
       button.disabled=false
     })
   }
@@ -649,7 +635,7 @@ export function init(base,catalog,fit){
       <div class="tc-links">${link('copy',label('copy'))}${link('text','Scarica testo (.txt)')}</div>
       <p class="tc-message" dir="auto">${escape(quoteText(info))}</p></details>`
     const content=`<section>${sections('Prodotti ('+entries.length+')','bag')}<div class="tc-products">${products}</div></section>
-      <section class="tc-address">${sections('Contatti','contact')}<p dir="auto">${escape(lines.join('\n')||'Nessun recapito inserito')}</p></section>
+      <section class="tc-address">${sections('Contatti','contact')}<p dir="auto">${escape(lines.join('\n'))}</p></section>
       ${reviewFiles(attachments)}${options}`
     const actions=draft?'<div class="tc-share" role="status"></div>':
       (mode==='preview'?'<p class="tc-trial">Prova locale. Nessuna e-mail verrà inviata.</p>':'')+

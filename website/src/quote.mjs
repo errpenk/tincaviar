@@ -5,11 +5,28 @@ const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&l
 // The product picker and the shared quote drawer use the same editable CMS labels.
 export const inquiryLabels={
   draftHint:'Potrai inviare la richiesta con gli allegati dalla tua app di posta.',
-  download:'Scarica PDF',optional:'I dati di contatto sono facoltativi.',
+  download:'Scarica PDF',requiredHint:'I campi contrassegnati con * sono obbligatori.',
   fullName:'Nome e cognome',email:'E-mail',company:'Azienda',destination:'Paese di destinazione',
   review:'Rivedi la richiesta',products:'Prodotti e quantità',options:'Altre opzioni',
   close:'Chiudi',edit:'Modifica',copy:'Copia il testo'
 }
+
+// Contact requirements apply before review, including when preparing an offline draft.
+export function quoteContactFields(buyer,labels=inquiryLabels){
+  const limits={company:100,fullName:90,email:150,destination:80}
+  const autocomplete={company:'organization',fullName:'name',email:'email',destination:'country-name'}
+  const field=key=>{
+    const title=key==='notes'?'Note per il preventivo':escape(labels[key])
+    const required=['fullName','email','destination'].includes(key)
+    const hint=required?' *':`<small>${key==='company'?'Facoltativa':'Facoltative'}</small>`
+    const input=key==='notes'?
+      `<textarea maxlength="1800" name="notes" rows="3" placeholder="Tempi di consegna o altre esigenze">${escape(buyer.notes??'')}</textarea>`:
+      `<input maxlength="${limits[key]}" autocomplete="${autocomplete[key]}" type="${key==='email'?'email':'text'}" name="${key}" value="${escape(buyer[key]??'')}"${required?' required':''}>`
+    return `<label class="tc-field"><span>${title}${hint}</span>${input}<span class="tc-error" id="tc-error-${key}"></span></label>`
+  }
+  return ['fullName','email','destination','company','notes'].map(field).join('')
+}
+
 export function quoteDialog(products) {
   const tins = products.find(product => product.category === 'tins')
   const productOptions = products.map(({ slug, name, category, tailored }) =>
