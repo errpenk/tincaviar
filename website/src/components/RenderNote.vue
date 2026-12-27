@@ -6,11 +6,11 @@ const {product}=defineProps(['product'])
 const examples={
   roe:'Formato e rivestimento dipendono dal prodotto da confezionare.',
   'ot-key':'Verifica il profilo della punta sul bordo della tua Original Tin.',
-  station:'Chiedi quali strumenti sono inclusi nella proposta.',
-  sealer:'La capacità della camera dipende dal modello e dal formato delle lattine.',
-  scale:'Portata e precisione vanno confermate sulla scheda tecnica.',
-  sterilizer:'Verifica capacità e compatibilità con i materiali da trattare.',
-  'cold-table':'Dimensioni e dotazione interna variano in base al modello.',
+  station:'Concordiamo con te quali strumenti includere nella postazione.',
+  sealer:'Scegliamo con te la capacità della camera in base alle lattine da sigillare.',
+  scale:'Confermiamo portata e precisione nella scheda tecnica del modello proposto.',
+  sterilizer:'Verifichiamo con te la capacità e la compatibilità con i materiali da trattare.',
+  'cold-table':'Definiamo con te le dimensioni del banco e la disposizione dei ripiani.',
   cooler:'Verifica lo spazio utile per lattine e accumulatori di freddo.',
   'ice-packs':'Indica lo spazio utile e la durata prevista del trasporto.'
 }
@@ -39,17 +39,18 @@ const details={
   labels:'Prevedi lo spazio per il lotto e gli altri dati variabili.'
 }
 const example=examples[product.key]
+const label=product.tailored?'Immagini a scopo illustrativo':example?'Modello di esempio':'Rendering 3D'
 const description=example || details[product.key] || 'Verifica le specifiche sul disegno tecnico del modello scelto.'
 const action=example?'Richiedi una soluzione su misura':'Richiedi foto reali'
 const subject=action+' · '+product.name
-const request=example
+const request=product.tailored?product.note:example
   ?'Potreste illustrarmi le opzioni disponibili e propormi una soluzione su misura per il mio progetto?'
   :'Potreste inviarmi foto reali del prodotto e confermare disponibilità e specifiche del modello?'
 const message=encodeURIComponent('Buongiorno, vi contatto per «'+product.name+'». '+request+' Grazie!')
 </script>
 <template>
   <div class="render-note">
-    <div><strong>{{example?'Modello di esempio':'Rendering 3D'}}</strong> {{description}}</div>
+    <div><strong>{{label}}</strong> {{description}}</div>
     <div class="render-contact">
       <span>{{action}}</span>
       <span>

@@ -45,7 +45,8 @@
     function showDoor(open){
       viewer.dataset.door=open?'open':'closed'
       door.setAttribute('aria-expanded',String(open))
-      door.textContent=open?'Chiudi sportello':'Apri sportello'
+      door.textContent=open?'Chiudi':'Apri'
+      door.setAttribute('aria-label',door.textContent+' lo sportello')
       photos.forEach(({img,src,alt,caption,title},i)=>{
         img.src=open?src:src.replace('/studio/sterilizer','/studio/sterilizer-closed')
         img.alt=open?alt:alt+' · sportello chiuso'

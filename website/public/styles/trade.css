@@ -52,7 +52,7 @@
  .banner.trade-head{display:block;min-height:0;padding:0 0 42px;color:#111;background:#fff}
  .banner.trade-head img{position:static;height:auto;aspect-ratio:1.45;object-position:97% 50%}
  .banner.trade-head:before{content:none}
- .banner.trade-head .wrap{padding-top:30px}
+ .banner.trade-head .wrap{padding-top:42px}
  .trade-head .wrap>p,.trade-head h1{max-width:34em}
  .banner.trade-head .wrap>p{color:#383838}
  .trade-head .btn{background:#111;border-color:#111;color:white}
@@ -63,7 +63,7 @@
  .planner-inputs{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
  .trade-body article{grid-template-columns:100%}
  .trade-index{margin-bottom:12px}
- .trade-text{padding:32px var(--gutter) 42px;width:100%}
+ .trade-text{padding:42px var(--gutter);width:100%}
  .trade-text p{margin:13px 0 8px;max-width:35em}
  .trade-actions{gap:10px 22px}
 }

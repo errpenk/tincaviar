@@ -8,7 +8,7 @@
     "offline": "npm run build && node src/check.mjs && node src/offline.mjs",
     "start": "node src/build.mjs && node src/serve.mjs",
     "mail": "node --env-file-if-exists=.env src/serve.mjs --mail-only",
-    "test": "node src/check.mjs && node --test src/adapters/cms.test.mjs src/adapters/wordpress/package.test.mjs src/inquiries.test.mjs src/scene/tin.test.mjs src/workshop/order.test.mjs",
+    "test": "node src/check.mjs && node --test src/adapters/cms.test.mjs src/adapters/wordpress/package.test.mjs src/inquiries.test.mjs src/scene/tin.test.mjs src/scene/closure.test.mjs src/scene/insert.test.mjs src/scene/seal.test.mjs src/workshop/order.test.mjs src/workshop/account.test.mjs",
     "package": "node src/release.mjs",
     "package:preview": "node src/release.mjs --preview",
     "verify:wordpress": "node src/adapters/wordpress/verify.mjs"

@@ -35,7 +35,7 @@
 @media(max-width:860px){
  .compare-wrap{grid-template-columns:100%}
  .comparison figcaption{min-height:56px}
- .service-copy{padding-block:26px 42px}
+ .service-copy{padding-block:42px}
  .service-copy>p{margin:12px 0 20px}
  .service-copy .flow-link{margin-top:15px}
  .service-copy summary{padding:14px 0}

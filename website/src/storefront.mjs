@@ -2,7 +2,7 @@ import * as store from './adapters/shopify.mjs'
 import {standard} from './content/catalog.mjs'
 
 // Only the current storefront needs external checkout IDs.
-export const {shop,cartBase,newsletter,regionalStore,policies}=store
+export const {shop,cartBase,newsletter,newsletterAction,regionalStore,policies}=store
 export const storeVariants=standard.variants.map(variant=>{
   const storeId=store.variantIds[variant.id]
   if(!storeId)throw Error('Missing store variant for '+variant.id)

@@ -4,10 +4,13 @@ import {
 import {proportions,lidSeat} from './formats.js'
 import {anatomy} from './anatomy.js'
 import {comparison} from './compare.js'
+import {craft} from './craft.js'
 import {rotationHint} from './gesture.js'
 import {showroom} from './showroom.js'
 import {loadStudy} from './catalogue.js'
-import {branding} from './branding.js'
+import {branding,sampleTin,sampleLacquer} from './branding.js'
+import {decoration} from './decoration.js'
+import {boxArt} from './box-art.js'
 import {studio} from './studio.js'
 import {tin} from './tin.js'
 import {casework,tinOffset} from './gift.js'
@@ -17,7 +20,7 @@ import {fitBuffer} from './display.js'
 
 const base=document.currentScript.src
 const designer=document.querySelector('#designer')
-for(const section of document.querySelectorAll('#assembly,#showroom,#sample-view,.comparison figure,#anatomy')){
+for(const section of document.querySelectorAll('#assembly,#showroom,#sample-view,.comparison figure,#craft,#anatomy')){
   if(designer && section.id!=='showroom'){
     const watcher=new IntersectionObserver(([entry])=>{
       if(!entry.isIntersecting)return
@@ -31,7 +34,8 @@ for(const section of document.querySelectorAll('#assembly,#showroom,#sample-view
 function mount(section){
   const compare=section.matches('.comparison figure')
   const frame=section.firstElementChild
-  const canvas=section.querySelector('canvas')
+  const macro=section.id==='craft'
+  const canvas=macro?document.createElement('canvas'):section.querySelector('canvas')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const clamp=t=>Math.max(0,Math.min(1,t))
   const smooth=t=>t*t*(3-2*t)
@@ -93,25 +97,31 @@ function mount(section){
     const gift=casework(kit)
     // Keep the shipper tape on TinCaviar artwork when a buyer changes the retail lid.
     const outer=carton({...kit,foil:kit.material(4,[.91,.72,.41],logo)})
-    let {aspect}=proportions(),coverage=.9
+    let {aspect}=proportions(),coverage=.9,tinArt
     if(designer){
       const view=designer.querySelector('#showroom')
       const design=designer.tinDesign
       const brand=branding(kit,view,design)
       brand.add(pack.print,true)
       brand.add(gift.flap)
-      const sync=event=>{
-        if(['placement','ink','scale'].includes(event?.detail))return brand.apply()
+      tinArt=decoration(kit,view,design,pack)
+      const cover=boxArt(kit,view,design,gift)
+      const sync=()=>{
         const shape=proportions(design.size)
         aspect=shape.aspect
         coverage=shape.coverage
         pack.resize(shape.diameter,aspect)
         gift.resize(aspect)
         outer.resize(aspect)
-        pack.setMaterial(design.material,!view.artwork)
-        pack.setFinish(design.finish.toLowerCase())
-        giftPrint(kit,pack,!view.artwork,refresh)
+        const sample=sampleTin(view,design)
+        pack.setMaterial(design.material,sample)
+        pack.setFinish(design.finish.toLowerCase(),design.options?.color)
+        pack.setClosure(design.options?.closure)
+        pack.lacquer.visible=sampleLacquer(view,design)
+        giftPrint(kit,pack,sample,refresh)
         brand.apply()
+        tinArt.apply()
+        cover.apply()
       }
       view.addEventListener('design',sync)
       sync()
@@ -146,8 +156,9 @@ function mount(section){
       pack.body.visible=shut<.999
       if(pack.body.visible){
         pack.body.position.x=tinOffset*step(p,.399,.505)
-        pack.fill(clamp(p/.214),cap)
-        pack.lid.position.set(.68*(1-align),lidSeat*aspect+1.79*(1-cap)+.18*Math.sin(Math.PI*align),-1.42*(1-align))
+        const gap=tinArt?.openSeal(1-cap)??(1-cap)
+        pack.fill(clamp(p/.214),1-gap)
+        pack.lid.position.set(.68*(1-align),lidSeat*aspect+1.79*gap+.18*Math.sin(Math.PI*align),-1.42*(1-align))
         pack.lid.rotation.set(.765*(1-align),-.18*(1-align),-.16*(1-align))
         pack.shade.material.opacity=.96*(1-seat)
         pack.glow.material.opacity=.94*(1-seat)
@@ -170,6 +181,7 @@ function mount(section){
     }
   }
   function fallback(){
+    if(macro)return section.querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'))
     if(section.id==='anatomy')return section.classList.remove('depicted')
     if(compare)return section.classList.remove('rendered')
     if(section.id==='showroom'||section.id==='sample-view')return section.dispatchEvent(new Event('unavailable'))
@@ -178,12 +190,13 @@ function mount(section){
   }
 
   async function start(){
-    const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'})
+    const gl=canvas.getContext('webgl2',{alpha:true,antialias:!macro,powerPreference:'low-power'})
     if(!gl)return fallback()
     if(section.dataset.mesh)await loadStudy(section)
     const logo=section.dataset.mesh?null:await new TextureLoader().loadAsync(new URL('images/tincaviar-pdf26.png',base).href)
     if(logo)logo.anisotropy=4
     const renderer=new WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
+    if(macro)return craft(section,renderer,logo,reduced)
     if(section.id==='anatomy')return anatomy(section,renderer,logo,reduced)
     if(compare)return comparison(section,renderer,logo,reduced)
     if(section.id==='showroom'||section.id==='sample-view'){

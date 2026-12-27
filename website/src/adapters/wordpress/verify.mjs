@@ -25,7 +25,14 @@ assert(root.pathname.endsWith('/'+assets),'Installed assets differ from the loca
 for(const [path,file] of Object.entries(pages)){
   const url=home+path.slice(1)
   const html=path==='/'?index:await (await get(url)).text()
-  const expected=JSON.parse(read(file)).replaceAll('@@HOME@@/',home).replaceAll('@@ASSETS@@/',root.href)
+  let expected=JSON.parse(read(file)).replaceAll('@@HOME@@/',home).replaceAll('@@ASSETS@@/',root.href)
+  if(path!=='/sitemap.xml'){
+    // Login plugins can change the public sign-in URL. The anonymous
+    // response must contain only that URL and never an account or a nonce.
+    const login=html.match(/<meta name="tc-login" content="([^"]+)">(?=<\/head>)/)
+    assert(login && /^https?:$/.test(new URL(login[1],home).protocol),'Missing login link: '+url)
+    expected=expected.replace('</head>',()=>login[0]+'</head>')
+  }
   assert(html===expected,'Page differs from the packaged version: '+url)
 }
 for(const [from,to] of Object.entries(redirects)){

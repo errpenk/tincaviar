@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
 function catalog_cards( $html, $journal ) {
     $pattern = $journal
         ? '~<a href="[^"]+"><div class="journal-photo">.*?</a>~s'
-        : '~<article(?: data-category="[^"]*")?><a href="[^"]+">.*?</article>~s';
+        : '~<article(?: data-category="[^"]*")?><a href="[^"]+"[^>]*>.*?</article>~s';
     preg_match_all( $pattern, $html, $matches );
     $cards = array();
     foreach ( $matches[0] as $card ) {
@@ -135,14 +135,13 @@ function catalog_card( $row, $origin, $original, $index ) {
     $group = 'caviar-tins' === $slug ? ' data-category="' . esc_attr( $row['group'] ) . '"' : '';
     $still = $image ? '<div class="' . ( $equipment && $alt ? 'swipe ' : '' ) . 'still">' . $image . '</div>'
         : '<div class="still no-photo">Immagine non disponibile</div>';
-    $subtitle = $equipment ? '<p>' . esc_html( $row['subtitle'] ?? '' ) . '</p>' : '';
     $caption = $row['fields'][ $paired ? 'card_related' : ( $equipment ? 'card_equipment' : 'card_tins' ) ]['value'] ?? 'Prezzo su richiesta';
     $note = $paired ? 'Vorrei verificare disponibilità e compatibilità di «' . $row['name'] . '» in abbinamento a «' . $origin['name'] . '».'
         : ( $row['fields']['card_note']['value'] ?? 'Vorrei un preventivo per «' . $row['name'] . '».' );
     static $plus;
     $plus = $plus ?? catalog_fragment( '~<button [^>]*data-quote="[^"]+"[^>]*>\K<svg .*?</svg>~s', document( 'caviar-tins' ) );
     return '<article' . $group . '><a href="' . $href . '">' . $still . '<div class="tile-name"><h3>' . $name . '</h3>' .
-        $subtitle . '<span>' . esc_html( $caption ) . '</span></div></a><button class="bare" data-quote="' . esc_attr( $id ) .
+        '<span>' . esc_html( $caption ) . '</span></div></a><button class="bare" data-quote="' . esc_attr( $id ) .
         '" data-notes="' . esc_attr( $note ) . '" aria-label="Richiedi un preventivo · ' . esc_attr( $row['name'] ) .
         '" title="Richiedi un preventivo">' . $plus . '</button></article>';
 }

@@ -17,6 +17,7 @@ test('WordPress changes asset addresses and SEO only, including nested pages',()
   const catalog=cmsSnapshot()
   const plugin=wordpressFiles(files,catalog)
   const {pages,assets,redirects}=JSON.parse(plugin['tincaviar/routes.json'])
+  assert(plugin['tincaviar/bag.php']?.length,'Include the signed-in quote handler')
   assert.deepEqual(redirects,catalog.redirects)
   assert.equal(Object.keys(pages).length,catalog.routes.length+1)
   for(const [name,data] of Object.entries(files)){
@@ -26,6 +27,7 @@ test('WordPress changes asset addresses and SEO only, including nested pages',()
   for(const {path,slug} of catalog.routes){
     const relative=slug?'../'.repeat(slug.split('/').length):'./'
     const html=JSON.parse(plugin['tincaviar/'+pages[path]])
+    assert(!html.includes('id="tc-account"'),'Account state must only be injected at request time')
     assert(html.includes('rel="canonical" href="@@HOME@@'+path+'"'),path)
     assert(html.includes('rel="home" href="'+relative+'"'),path)
     assert(html.includes('href="'+storeURL+'products/'),path)

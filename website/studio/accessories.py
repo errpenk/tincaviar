@@ -263,7 +263,7 @@ def die(name, profile, z_min, z_max, material):
     return mesh(name,verts,faces,material,False)
 
 
-def inserts():
+def inserts(backing=True):
     velvet = mat('Velvet','#111014',0,.86)
     nodes = velvet.node_tree
     bs = nodes.nodes.get('Principled BSDF')
@@ -277,8 +277,9 @@ def inserts():
     bump.inputs['Distance'].default_value = .006
     nodes.links.new(grain.outputs['Fac'],bump.inputs['Height'])
     nodes.links.new(bump.outputs['Normal'],bs.inputs['Normal'])
-    box('Rigid backing',(0,0,.027),(3.10,2.38,.054),black,.017)
-    box('Gilt line',(0,0,.058),(3.096,2.376,.012),gold,.004)
+    if backing:
+        box('Rigid backing',(0,0,.027),(3.10,2.38,.054),black,.017)
+        box('Gilt line',(0,0,.058),(3.096,2.376,.012),gold,.004)
     tray = box('Flocked insert',(0,0,.222),(3.1,2.38,.322),velvet,0)
     subtract(tray,cyl('Can recess',(-.374,0,.447),.982,.61,velvet,0,n=128))
     profile = [(x+1.062,y) for x,y in key_profile()]
@@ -366,33 +367,47 @@ def opener(x=0,z=0,scale=2.3):
         part.matrix_world = xform @ part.matrix_world
 
 
+def gift_trim(name,w,d,z):
+    # One U-shaped inlay. The ends disappear into the wrapped spine.
+    from machines import contour
+    verts,faces=[],[]
+    for inset,height in ((.015,-.007),(.015,0),(.033,0),(.033,-.007)):
+        x=w/2-inset
+        arc=contour(2*x,d-2*inset,.046-inset,z+height)
+        verts.extend([(-x,d/2-.014,z+height),*arc[len(arc)//2:],(x,d/2-.014,z+height)])
+    n=len(verts)//4
+    for i in range(4):
+        a,b=i*n,(i+1)%4*n
+        faces.extend((a+j,a+j+1,b+j+1,b+j) for j in range(n-1))
+    faces.extend([(0,n,2*n,3*n),(4*n-1,3*n-1,2*n-1,n-1)])
+    return bevel(mesh(name,verts,faces,gold,False),.0018)
+
+
 def gift():
     from retail import royal
-    from mathutils import Matrix
-    inserts()
+    from machines import hinged, shell
+    inserts(backing=False)
     opener(1.062,.313,.91)
     royal(-.374,0,.156,.938,.429,.04)
-    w,d,h=3.24,2.52,.496
-    for s in (-1,1):
-        for x,y,a,b in ((0,s*(d-.062)/2,w,.062),
-                        (s*(w-.062)/2,0,.062,d-.124)):
-            box('Base rim',(x,y,h/2),(a,b,h),black,.013)
-            box('Base piping',(x,y,h-.002),(a if a>.1 else .018,b if b>.1 else .018,.015),gold,.004)
-        cyl('Hinge',(s*1.04,d/2,h),.043,.3,gold,.006,(0,pi/2,0))
-    lid_origin = Matrix.Translation((0,d/2,h)) @ Matrix.Rotation(radians(75),4,'X')
-    def cover(name,pos,size,material,bevel_size):
-        part = box(name,pos,size,material,bevel_size)
-        bpy.context.view_layer.update()
-        part.matrix_world = lid_origin @ part.matrix_world
-    cover('Hard cover',(0,d/2,-.088),(w,d,.144),black,.025)
+    w,d,h=3.24,2.52,.5015
+    pivot=(0,d/2,h)
+    # Loft each exterior in one pass so there are no joints along the side
+    # walls or between the lid panel and its lip.
+    shell('Base shell',(0,0,0),[(w,d,.023,0),(w,d,.023,h-.0055),
+          (w-.124,d-.124,.016,h-.0055),(w-.124,d-.124,.016,.061)],black,.01)
+    gift_trim('Base piping',w,d,h)
+    cyl('Wrapped spine',pivot,.022,w-.006,black,.002,(0,pi/2,0),n=48)
     lining=mat('Charcoal lining','#18171b',0,.79)
     lining.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value=.07
-    cover('Velvet lining',(0,d/2,.006),(w-.16,d-.16,.044),lining,.019)
-    for s in (-1,1):
-        for x,y,a,b in ((0,d/2+s*(d-.068)/2,w,.068),
-                        (s*(w-.068)/2,d/2,.068,d-.136)):
-            cover('Upper rim',(x,y,.047),(a,b,.138),black,.014)
-            cover('Gilt piping',(x,y,.115),(a if a>.1 else .018,b if b>.1 else .018,.014),gold,.006)
+    def lid():
+        # Keep the print origin at the centre of the rigid top panel.
+        shell('Hard cover',(0,-d/2,.21),[(w,d,.023,-.072),(w,d,.023,.204),
+              (w-.136,d-.136,.016,.204),(w-.136,d-.136,.016,.072)],black,.01,(pi,0,0))
+        box('Velvet lining',(0,-d/2,.13),(w-.16,d-.16,.016),lining,.006)
+        piping=gift_trim('Gilt piping',w,d,0)
+        piping.location.y=-d/2
+        piping.rotation_euler.y=pi
+    hinged(lid,pivot,'X',-105)
 
 
 def angle(key,view,direction):

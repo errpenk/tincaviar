@@ -1,6 +1,25 @@
 (()=>{
+  // Refreshes can restore a previous scroll position after deferred scripts.
+  // Leave native jumps to the 3D selector and other real sections intact.
+  if(document.querySelector('.range-bar'))addEventListener('pageshow',event=>{
+    if(event.persisted)return
+    if(!location.hash || location.hash==='#all' || document.querySelector('[data-series]:target')){
+      requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))
+    }
+  })
+  // The equipment categories are separate pages. Center the active link
+  // inside the rail without scrolling its sticky parent into view.
+  const active=document.querySelector('.equipment .range-bar [aria-current]')
+  if(active){
+    const listing=active.closest('.assortment')
+    listing.dataset.visible=listing.querySelectorAll('.tile-grid article').length
+    const rail=active.parentElement
+    rail.scrollLeft=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2
+  }
+
   // Keep the first row in the HTML. Load later rows and recommendations near the viewport.
   const reveal=image=>{
+    if(!image.dataset.cover)return
     image.src=image.dataset.cover
     image.removeAttribute('data-cover')
   }
@@ -14,6 +33,18 @@
     if(covers)covers.observe(image)
     else reveal(image)
   }
+  // After filtering, previously hidden tiles can become the first row.
+  // Start those images now, without waiting for a second visibility pass.
+  document.getElementById('range')?.addEventListener('serieschange',event=>{
+    const cards=event.currentTarget.querySelectorAll('.tile-grid article:not([hidden])')
+    for(const card of Array.from(cards).slice(0,4)){
+      const image=card.querySelector('.still img')
+      if(!image)continue
+      covers?.unobserve(image)
+      image.loading='eager'
+      reveal(image)
+    }
+  })
   // Load one alternate on demand. Touch swipes keep the original detail still.
   const hover=matchMedia('(hover:hover) and (pointer:fine)')
   for(const image of document.querySelectorAll('.tile-grid [data-src]')){
@@ -21,6 +52,7 @@
     const frame=image.parentElement
     let release
     function reset(){
+      clearTimeout(release)
       frame.classList.remove('loaded')
       image.removeAttribute('src')
     }
@@ -43,6 +75,10 @@
         if(!link.matches(':hover,:focus-visible'))reset()
       },2000)
     }
+    // A cached page can keep the hover frame after its image request was cancelled.
+    // Keep touch galleries at their current swipe position.
+    addEventListener('pagehide',()=>{if(hover.matches)reset()})
+    image.addEventListener('error',reset)
     hover.addEventListener('change',reset)
     link.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')load()})
     link.addEventListener('pointerleave',leave)

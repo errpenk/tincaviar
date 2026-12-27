@@ -10,10 +10,9 @@
   const find = name => dialog.querySelector('.tq-' + name)
   const heading = dialog.querySelector('#tq-title')
   const form = find('form')
-  const { product, size, preferred, cartons, quantity, notes } = form.elements
+  const { product, size, preferred, cartons, quantity, boxQuantity, notes } = form.elements
   const notesHint = notes.placeholder
   const amount = new Intl.NumberFormat('it-IT')
-  const colors = {Gold:'oro', Silver:'argento', Black:'nero', Original:'colori originali', 'Gold foil':'effetto oro', White:'bianco'}
   const lines = find('lines')
   const add = find('add')
   const category = () => product.selectedOptions[0].dataset.category
@@ -63,7 +62,7 @@
     if (!design) return
     event.preventDefault()
     dialog.close()
-    document.querySelector('#designer .art-drop').click()
+    document.querySelector('#designer [data-upload]').click()
   })
   const designer=document.querySelector('#designer')
   designer?.addEventListener('design-ready',()=>{ if(design)save.hidden=false })
@@ -76,16 +75,14 @@
     save.hidden = typeof design?.preview !== 'function'
     find('error').textContent = ''
     if (!design) return
-    const { size, finish, gift, logo, scale, ink } = design
-    preferred.value = size
-    find('package').textContent = [design.material==='Aluminium'?'Alluminio':'Banda stagnata', size, 'colore '+(colors[finish] || finish), gift ? 'con cofanetto' : 'solo lattina'].join(' · ')
-    find('art').textContent = logo
-      ? 'Logo · ' + logo.replace(/[\r\n]/g, ' ') + ' · ' + (colors[ink] || ink) + ' · scala ' + scale + '% · ' + design.rotation + '° · X ' + Math.round(design.x*100) + '% · Y ' + Math.round(design.y*100) + '%'
-      : 'Nessun logo selezionato'
-    find('attachment').textContent = logo
-      ? 'Nel passaggio successivo puoi verificare il logo nell’anteprima.'
-      : 'Nel passaggio successivo puoi verificare l’anteprima.'
-    if (/\.svg$/i.test(logo)) find('attachment').textContent += ' Il logo SVG verrà convertito in un PNG con sfondo trasparente.'
+    preferred.value = design.size
+    find('special-size').hidden = !workshop.isSpecial(design.size)
+    const [summary,...selections]=design.gift?separateLines(false):workshop.designLines(design)
+    find('package').textContent = summary
+    find('art').textContent = selections.join('\n') || 'Nessun logo selezionato'
+    const {logo,boxLogo}=workshop.requestDesign(design).design
+    find('attachment').textContent = 'Nel passaggio successivo puoi verificare l’anteprima.'
+    if ([logo,boxLogo].some(name=>/\.svg$/i.test(name))) find('attachment').textContent += ' I file SVG vengono convertiti in PNG con sfondo trasparente.'
   }
   save.addEventListener('click', async () => {
     const current = design
@@ -121,7 +118,9 @@
     const estimate = ['requestTin', 'accessory', 'project'].includes(category())
     syncDesign()
     find('stock').hidden = !stock
-    const [message, hintNotes] = guidance[product.value] || []
+    const [message, hintNotes] = product.selectedOptions[0].hasAttribute('data-tailored')
+      ? ['Le immagini e i modelli 3D sono solo esempi. In base alle informazioni che ci fornisci, ti proponiamo una soluzione su misura.', 'Esigenze di lavoro, specifiche e tempi di consegna']
+      : guidance[product.value] || []
     find('note').hidden = stock
     notes.placeholder = notesHint && notesHint !== 'Logo, data di consegna desiderata o altre esigenze' ? notesHint : hintNotes || (category() === 'accessory' ? 'Utilizzo, specifiche o data di consegna desiderata' : 'Data di consegna desiderata o altre esigenze')
     find('note').textContent = message || (service() ? 'Raccontaci il tuo progetto. Ti confermeremo servizi disponibili e tempistiche.' : 'Descrivici le tue esigenze. Verifichiamo con te specifiche, disponibilità e tempi di consegna.')
@@ -130,7 +129,8 @@
       field.disabled = stock || (service() && field===quantity)
       field.closest('label').hidden = field.disabled || (field === preferred && !!design)
     }
-    quantity.closest('label').classList.toggle('tq-wide', !!design)
+    boxQuantity.closest('label').hidden=boxQuantity.disabled=!design?.gift
+    quantity.closest('label').classList.toggle('tq-wide', !!design && !design.gift)
     const [label, hint, unit] = format()
     find('preference').textContent = label + ' (opzionale)'
     preferred.placeholder = hint
@@ -196,10 +196,11 @@
     if (!Array.from(product.options).some(option => option.value === slug)) return
     product.value = slug
     if (slug === previous) return
-    drafts.set(previous, { preferred: preferred.value, quantity: quantity.value, notes: notes.value })
+    drafts.set(previous, { preferred: preferred.value, quantity: quantity.value, boxQuantity:boxQuantity.value, notes: notes.value })
     const saved = drafts.get(slug)
     preferred.value = saved?.preferred || ''
     quantity.value = saved?.quantity || ''
+    boxQuantity.value = saved?.boxQuantity || ''
     notes.value = saved?.notes || ''
     previous = slug
   }
@@ -275,7 +276,7 @@
   })
 
   find('to-bag').onclick=async()=>{
-    for(const input of [quantity,...rows().map(r=>r.input)]){
+    for(const input of [quantity,boxQuantity,...rows().map(r=>r.input)]){
       if(!input.disabled&&!input.reportValidity())return
     }
     const items=category()==='tins'
@@ -283,11 +284,21 @@
       :[{preferred:design?'':preferred.value.trim(),quantity:workshop.readQuantity(quantity),unit:category()==='custom'?'lattine':format()[2]}]
     const contact=Object.fromEntries(['company','fullName','email','destination'].map(key=>[key,form.elements[key].value.trim()]).filter(([,v])=>v))
     const records=items.map(item=>({...item,slug:product.value,notes:notes.value.trim()}))
+    if(design?.gift && boxQuantity.value)records[0].boxQuantity=boxQuantity.valueAsNumber
     dialog.close()
     await workshop.add(records,!!design,contact)
   }
 
+  function separateLines(withQuantity){
+    const parts=['01 · Lattine personalizzate per caviale',...workshop.designLines(design,'tin')]
+    if(withQuantity && quantity.value)parts.push('Quantità (lattine) · '+amount.format(quantity.valueAsNumber))
+    parts.push('','02 · Cofanetti regalo per caviale',...workshop.designLines(design,'box'))
+    const boxes=boxQuantity.value || quantity.value
+    if(withQuantity && boxes)parts.push('Quantità (cofanetti) · '+amount.format(Number(boxes)))
+    return parts
+  }
   function orderDetails() {
+    if(design?.gift)return separateLines(true)
     if (category() === 'tins') {
       const items = rows()
       const order = items.map(({ select, input, units }) =>
@@ -297,7 +308,7 @@
     }
     const [label, , unit] = format()
     const order = []
-    if (design) order.push(find('package').textContent, find('art').textContent)
+    if (design) order.push(...workshop.designLines(design))
     else if (preferred.value.trim()) order.push(label + ' · ' + preferred.value.trim())
     if (!quantity.disabled && quantity.value) order.push('Quantità (' + unit + ') · ' + amount.format(quantity.valueAsNumber))
     return order
@@ -330,11 +341,6 @@
     }
   }
   function attach(name, file) {
-    if(name==='logo'){
-      // Keep client source artwork private. Only branded proofs are downloadable.
-      review.logo=file
-      return
-    }
     const url = URL.createObjectURL(file)
     review.urls.push(url)
     review[name] = file
@@ -364,16 +370,20 @@
     if (send) send.textContent = 'Preparazione della richiesta…'
     else if (design) find('delivery').textContent = 'Creazione dell’anteprima…'
     if (design) {
-      const {size, finish, gift, logo, scale, ink, logoFile} = design
-      details.design = {size, material:design.material, finish, gift, logo, scale, ink}
-      if (logo) Object.assign(details.design,{x:design.x,y:design.y,rotation:design.rotation})
-      if (logo && !logoFile?.size) {
-        status.textContent = 'File del logo non trovato. Chiudi il modulo e seleziona di nuovo il logo.'
+      const request=workshop.requestDesign(design)
+      details.design = request.design
+      const missing=['logo','boxLogo'].find(key=>(details.design[key] || key==='boxLogo' && details.design.boxMatch?.logo) && !request[key]?.size)
+      if (missing) {
+        status.textContent = missing==='boxLogo'
+          ? 'Seleziona di nuovo il logo del cofanetto.'
+          : 'File del logo non trovato. Chiudi il modulo e seleziona di nuovo il logo.'
         find('delivery').textContent = ''
         if (send) send.textContent = 'Invia la richiesta'
         return
       }
-      if (logo) attach('logo', logoFile)
+      // Only the active artwork belongs in the email.
+      current.logo=request.logo
+      current.boxLogo=request.boxLogo
       const blob=await workshop.designPreview(design)
       if (review !== current || !dialog.open) return
       if (blob?.size) attach('preview', new File([blob], 'TinCaviar-3D.png', {type:'image/png'}))
@@ -386,8 +396,31 @@
     // The preview offers a local draft. Only the visitor's email app can send it.
     if (!send) {
       const body=find('message').textContent
-      find('compose').href='mailto:'+email+'?subject='+encodeURIComponent('Richiesta di preventivo TinCaviar · '+product.selectedOptions[0].textContent)+'&body='+encodeURIComponent(body)
-      find('delivery').textContent='Si aprirà una bozza nel tuo programma di posta. Controllala prima di inviarla a '+email+'.'+(current.urls.length?' Ricorda di allegare i file scaricati.':'')
+      const compose=find('compose')
+      compose.removeAttribute('download')
+      compose.removeAttribute('href')
+      const attachments=['preview','logo','boxLogo'].filter(key=>current[key]?.size)
+        .map(key=>({index:Number(key==='boxLogo'),key,file:current[key],pair:key==='preview' && details.design?.gift}))
+      if(attachments.length){
+        compose.textContent='Preparazione degli allegati…'
+        try{
+          const draft=await workshop.message(body,attachments)
+          if(review!==current || !dialog.open)return
+          compose.href=URL.createObjectURL(draft)
+          current.urls.push(compose.href)
+          compose.download='TinCaviar-Richiesta.eml'
+          compose.textContent='Scarica bozza con allegati'
+          find('delivery').textContent='Apri il file .eml nel programma di posta e verifica la richiesta prima di inviarla.'
+        }catch{
+          if(review!==current)return
+          compose.textContent='Bozza non disponibile'
+          find('delivery').textContent='Riprova o aggiungi il progetto alla lista preventivo.'
+        }
+      }else{
+        compose.textContent='Apri la bozza nell’app di posta'
+        compose.href='mailto:'+email+'?subject='+encodeURIComponent('Richiesta di preventivo TinCaviar · '+product.selectedOptions[0].textContent)+'&body='+encodeURIComponent(body)
+        find('delivery').textContent='Si aprirà una bozza nel tuo programma di posta. Controllala prima di inviarla a '+email+'.'
+      }
       return
     }
     current.mode = await mode
@@ -399,7 +432,7 @@
     find('mode').textContent = 'Modalità di prova. La richiesta verrà salvata in locale senza inviare e-mail.'
     find('delivery').textContent = !current.ready
       ? 'Invio non disponibile. Torna al modulo per riprovare o copia il testo della richiesta.'
-      : current.urls.length
+      : current.urls.length || current.logo || current.boxLogo
         ? 'Le immagini verranno allegate automaticamente.'
         : local ? '' : 'TinCaviar riceverà la richiesta e i tuoi recapiti.'
     enableSend()
@@ -417,7 +450,7 @@
         ? 'vorrei ricevere un preventivo per i formati indicati, con costi di spedizione e tempi di consegna.'
         : 'potreste confermarmi la disponibilità e indicarmi il prezzo, i costi di spedizione e i tempi di consegna?',
       '',
-      productName,
+      design?.gift?'Indicate separatamente il prezzo delle lattine e quello dei cofanetti.':productName,
       ...orderDetails(),
       ...(field('destination') ? ['Destinazione · ' + field('destination')] : []),
       ...(field('notes') ? ['', field('notes')] : []),
@@ -431,6 +464,7 @@
       company: field('company'), destination: field('destination'), notes: field('notes'),
       preferred: field('preferred'), quantity: Number(field('quantity')) || null
     }
+    if(design?.gift && boxQuantity.value)details.boxQuantity=boxQuantity.valueAsNumber
     if (category() === 'tins') {
       details.lines = rows().map(({select, input}) => ({size: select.value, cartons: input.valueAsNumber}))
     }
@@ -440,19 +474,20 @@
 
   send?.addEventListener('click', async () => {
     if (sending || send.disabled || !review?.ready) return
-    const {details, logo, preview, mode} = review
+    const {details, logo, boxLogo, preview, mode} = review
     if (details.design && !preview) {
       if (!noPreview.checked) return
       details.design.withoutPreview = true
     }
     // Preserve the request ID across retries, even after reopening an unchanged draft.
     const signature = JSON.stringify([details, mode])
-    if (lastSend?.signature !== signature || lastSend.logo !== logo) {
-      lastSend = {signature, logo, id: crypto.randomUUID()}
+    if (lastSend?.signature !== signature || lastSend.logo !== logo || lastSend.boxLogo !== boxLogo) {
+      lastSend = {signature, logo, boxLogo, id: crypto.randomUUID()}
     }
     const body = new FormData()
     body.append('details', JSON.stringify({...details, id: lastSend.id}))
     if (logo) body.append('logo', logo)
+    if (boxLogo) body.append('boxLogo', boxLogo)
     if (preview) body.append('preview', preview)
     sending = true
     send.disabled = find('edit').disabled = find('close').disabled = noPreview.disabled = true

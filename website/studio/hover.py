@@ -13,18 +13,13 @@ def movement(key, part):
         pivot = Matrix.Translation(part['hinge_pivot'])
         angle, axis = radians(-part['hinge_angle']), part['hinge_axis']
         return lambda t: pivot @ Matrix.Rotation(angle*t, 4, axis) @ pivot.inverted()
-    if key == 'gift' and part.name.split('.')[0] in ('Hard cover','Velvet lining','Upper rim','Gilt piping'):
-        pivot = Matrix.Translation((0,1.26,.496))
-        # Bring the two gilt rims into contact, allowing for the depth of the lid.
-        return lambda t: (Matrix.Translation((0,0,.1275*t)) @ pivot
-                          @ Matrix.Rotation(radians(105)*t,4,'X') @ pivot.inverted())
-    if key == 'cooler' and part.name == 'Plug lid':
+    if key == 'cooler' and 'lid_seat' in part:
         # Lift the loose lid clear of the back wall before seating the plug.
         start = part.location.copy()
         def place(t):
-            pos = start.lerp(Vector((0,0,1.295)),t*t*(3-2*t))
-            pos.z += .94*sin(pi*t)
-            return Matrix.Translation(pos) @ Matrix.Rotation(radians(103)*t,4,'X') @ Matrix.Translation(-start)
+            pos = start.lerp(Vector((0,0,part['lid_seat'])),t*t*(3-2*t))
+            pos.z += part['lid_lift']*sin(pi*t)
+            return Matrix.Translation(pos) @ Matrix.Rotation(radians(part['lid_turn'])*t,4,'X') @ Matrix.Translation(-start)
         return place
 
 
@@ -43,6 +38,9 @@ def render_motion(key, camera, parts, points, first, last, out):
     end, final_pad, final_span = last
     if key == 'opener':
         end = Vector((-8,-6,16))
+    elif key == 'aluminium-lid':
+        # A lower, opposite view reveals the rolled edge and the seal.
+        end = Vector((4,-8,4))
     if key in ('gift','cooler','sterilizer','sealer','cold-table'):
         assert moving, key
     for i in range(24):

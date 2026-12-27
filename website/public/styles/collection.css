@@ -27,11 +27,12 @@
 #format-chart :is(th,.text-link){color:#111}
 #format-chart td button{padding:3px 0}
 
-.choice{color:#111;--line:#dedede;--text:#535353;display:grid;grid-template-columns:56% minmax(0,1fr);align-items:center;min-height:var(--cover-h);background:#fff}
-.choice .model-view{height:var(--cover-h);background:radial-gradient(ellipse at 50% 45%,#2d2920,#131210 55%,#090908)}
+/* Keep the whole category bar below the header on arrival, including its underline. */
+.choice,.choice .model-view{scroll-margin-top:var(--range-h)}
+.choice{color:#111;--line:#dedede;--text:#535353;display:grid;grid-template-columns:56% minmax(0,1fr);align-items:center;background:#fff}
+.choice .model-view{height:calc(var(--cover-h) - var(--range-h) - 18px);background:radial-gradient(ellipse at 50% 45%,#2d2920,#131210 55%,#090908)}
 .choice .model-tools{bottom:3.6%}
 @media(pointer:coarse) and (max-width:1024px){
- #products{scroll-margin-top:-18px}
  #format-chart td button{min-height:36px}
 }
 .choice-info{width:min(100% - 9vw,31rem);margin-inline:auto;padding-block:44px}
@@ -65,14 +66,19 @@
 @media(max-width:810px){
  .choice,.range-links,.origin-cta{grid-template-columns:1fr}
  .choice .model-view{height:clamp(285px,min(95vw,47svh),520px)}
- .choice-info{width:min(100% - 2*var(--gutter),32rem);padding:28px 0 38px}
+ /* The gap to the first photo previously included the next section's padding. */
+ .choice-info{width:min(100% - 2*var(--gutter),32rem);padding-block:calc(38px + var(--section))}
+ /* Balance the extra space below the text inside the return link's tap target. */
+ .choice-info h2{padding-top:10px}
  .choice-info>p{margin-top:10px}
  .choices{margin:16px 0 24px}
  .choices a{gap:7px;padding-bottom:12px}
- .range-links{gap:48px}
+ .range-links{gap:48px;padding-top:0}
+ .range-links section:first-child{--entry-shift:0px}
  .range-links img{aspect-ratio:1.45;margin-bottom:22px}
  .origin-cta>div:first-child{order:0}
- .origin-cta>div+div{padding:42px var(--gutter) 54px}
+ .origin-cta>div+div{padding:54px var(--gutter)}
+ .origin-cta h2{padding-top:7px}
 }
 @media(max-width:580px){
  .product-list.related{gap:2px}

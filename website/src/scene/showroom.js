@@ -3,11 +3,15 @@ import {fitBuffer,constrained} from './display.js'
 import {OrthographicCamera,PerspectiveCamera,Scene,Vector3} from 'three'
 import {studio} from './studio.js'
 import {tin} from './tin.js'
-import {casework,caseWidth,caseDepth,tinOffset} from './gift.js'
+import {casework,caseWidth,caseDepth,hingeRadius,tinOffset} from './gift.js'
 import {giftPrint} from './label.js'
-import {branding,printRadius} from './branding.js'
+import {branding,printRadius,sampleTin,sampleLacquer} from './branding.js'
+import {decoration} from './decoration.js'
+import {boxArt} from './box-art.js'
 import {catalogueView,loadStudy} from './catalogue.js'
+import {sealerPanel} from './sealer.js'
 import {proportions,lidSeat} from './formats.js'
+import {isCustomized} from '../workshop/order.js'
 
 export function showroom(view,renderer,logo,reduced) {
   const canvas=renderer.domElement
@@ -18,12 +22,16 @@ export function showroom(view,renderer,logo,reduced) {
   const scene=new Scene()
   const stage=kit.group(scene)
   const models=new Map()
-  let meshView,studyRevision=0
+  let meshView,panel,studyRevision=0
   const normal=new Vector3()
   const designs=new Map()
   const design=view.closest('#designer')?.tinDesign
   const brand=!view.dataset.mesh && branding(kit,view,design)
   const toggle=view.querySelector('[data-lid]')
+  const pullTab=view.dataset.mesh==='easy-open'
+  const tapControls=!!(view.dataset.mesh && toggle && view.dataset.mesh!=='cold-table')
+  // The small Prestige tin is photographed with the cover resting on the rim.
+  const initialLift=view.dataset.mesh==='125g'?.5:Number(toggle?.getAttribute('aria-expanded')==='true')
   const rightDoor=view.querySelector('[data-right-door]')
   let rightOpen=true,rightLift=1
   const framing=view.querySelector('[data-framing]')
@@ -32,25 +40,49 @@ export function showroom(view,renderer,logo,reduced) {
   const poses=view.querySelectorAll('[data-pose]')
   const canvasLabel=canvas.getAttribute('aria-label')
   if(design)fullscreen(view)
-  const placing=()=>pose==='top' && !!view.artwork
+  const outside=view.querySelector('[data-pose=box]')
+  const sealView=view.closest('#designer')?.querySelector('[data-seal-view]')
+  // The selected packaging and the editing camera are independent. Changing
+  // a tin field must never remove the box from the project or the quote.
+  let isolated=false
+  const part=()=>design && view.dataset.part
+  const editingTin=()=>part()==='tin' || (part()!=='box' && !!view.dataset.group && view.dataset.group!=='gift')
+  const inclinations={combined:-.36,closure:.28}
+  const showingBox=()=>kind==='gift' && (part()==='box' || (part()!=='tin' && !isolated))
+  const logoPose=()=>({body:'side',both:'combined',lid:'top'}[design.options?.location]||'top')
+  const placing=()=>pose==='top' && !!view.artwork && design?.options?.location!=='body'
   function selectPose(name){
     pose=name
     for(const button of poses)button.setAttribute('aria-pressed',button.dataset.pose===name)
     view.classList.toggle('placing',placing())
     canvas.setAttribute('aria-label',placing()?'Sposta il logo trascinandolo o con i tasti freccia.':canvasLabel)
   }
-  function preset(name){
-    selectPose(name)
+  function preset(name,solo=name!=='box' && (name!=='studio' || editingTin())){
+    if(part()==='box' && name!=='box')name='studio'
+    if(part()==='tin' && name==='box')name='studio'
+    isolated=solo
+    selectPose(name in inclinations || name==='tin'?'studio':name)
     detail=false
-    tilt=rotation=0
-    open=name==='studio'
-    azimuth=open?(kind==='gift'?portrait:-.095):0
+    rotation=0
+    tilt=inclinations[name]??0
+    open=name==='studio'||name==='tin'
+    azimuth=open?(showingBox()?portrait:-.095):0
     label()
     request()
   }
   for(const button of poses)button.onclick=()=>preset(button.dataset.pose)
-  let kind,pack,gift,active=false,frame=0,last=0,drag=null
-  let aspect=1,coverage=1
+  if(design){
+    sealView.onclick=()=>preset(open && !showingBox()?'top':'tin')
+    view.addEventListener('edit-group',({detail:group})=>{
+      if(group==='art')preset(logoPose())
+      else if(group==='label')preset('top')
+      else if(group==='size')preset('side')
+      else if(group==='material'||group==='finish')preset('combined')
+      else if(kind==='gift')preset('studio')
+    })
+  }
+  let kind,pack,gift,tinArt,cover,active=false,frame=0,last=0,drag=null
+  let aspect=1,coverage=1,tinWidth=1,boxFormat
   let azimuth=0,rotation=0,angle=0,tilt=0,lift=0,open=false,entry=0
   const compact=matchMedia('(max-width:760px)').matches
   const clamp=x=>Math.max(0,Math.min(1,x))
@@ -69,16 +101,17 @@ export function showroom(view,renderer,logo,reduced) {
       }
       return
     }
-    if(kind==='sterilizer'){
-      toggle.textContent=open?'Chiudi sportello':'Apri sportello'
-      toggle.setAttribute('aria-label',open?'Chiudi lo sportello':'Apri lo sportello')
-      toggle.setAttribute('aria-expanded',String(open))
-      return
+    if(design){
+      view.dataset.subject=showingBox()?'box':'tin'
+      sealView.textContent=open && !showingBox()?'Riapplica il sigillo':'Vedi il sigillo a parte'
     }
     toggle.textContent=open?'Chiudi':'Apri'
-    toggle.setAttribute('aria-label',toggle.textContent+(kind==='gift'?' il cofanetto':' il coperchio'))
-    framing.hidden=kind!=='gift'||!open
-    framing.textContent=detail?'Panoramica':'Dettaglio'
+    toggle.setAttribute('aria-expanded',String(!!open))
+    toggle.setAttribute('aria-label',toggle.textContent+(showingBox()?' il cofanetto':kind==='sterilizer'?' lo sportello':' il coperchio'))
+    if(framing){
+      framing.hidden=!showingBox()||!open
+      framing.textContent=detail?'Panoramica':'Dettaglio'
+    }
   }
   function setDoor(value){
     open=value
@@ -93,6 +126,7 @@ export function showroom(view,renderer,logo,reduced) {
   }
   function reset(closeup=false){
     if(design && !closeup)return preset('studio')
+    panel?.reset()
     if(kind==='sterilizer' && !open)toggleDoor()
     if(kind==='gift'||view.catalogue?.hinges){
       detail=closeup
@@ -100,6 +134,9 @@ export function showroom(view,renderer,logo,reduced) {
       lift=1
       rightOpen=true
       rightLift=1
+      label()
+    }else if(meshView && toggle){
+      open=initialLift
       label()
     }
     tilt=rotation=0
@@ -110,10 +147,11 @@ export function showroom(view,renderer,logo,reduced) {
     if(meshView)meshView.root.visible=false
     if(!models.has(asset.key))models.set(asset.key,catalogueView(asset,kit,stage,camera,renderer,scene,view))
     meshView=models.get(asset.key)
+    if(asset.panel)panel??=sealerPanel(asset.panel,meshView,kit,request,setDoor)
     meshView.root.visible=true
     kind=view.dataset.model
     const closed=kind==='sterilizer' && view.dataset.door==='closed'
-    open=kind==='gift'||kind==='empty'||!!asset.hinges
+    open=initialLift
     lift=Number(open)
     reset()
     if(closed){open=false;lift=0}
@@ -137,11 +175,13 @@ export function showroom(view,renderer,logo,reduced) {
     }
     if(['placement','ink','scale'].includes(event?.detail)){
       brand.apply()
+      tinArt?.apply()
+      if(design && (showingBox() || pose!=='top' && !drag))preset(logoPose())
       request()
       return
     }
     const previous=kind
-    kind=view.dataset.model
+    kind=part()==='box'?'gift':view.dataset.model
     const boxed=kind==='gift'
     const key=design || boxed?'custom':kind
     if(pack)pack.body.visible=false
@@ -154,27 +194,40 @@ export function showroom(view,renderer,logo,reduced) {
       }
       stage.add(sample.body)
       brand?.add(sample.print,true)
+      if(design)tinArt=decoration(kit,view,design,sample)
       designs.set(key,sample)
     }
     pack=designs.get(key)
-    const sample=boxed && !(design?view.artwork:window.TinPrint?.selected)
+    const example=design?sampleTin(view,design):!window.TinPrint?.selected
+    const sample=boxed && example
     if(design || key==='custom')pack.setMaterial(design?.material,sample)
-    if(design)pack.setFinish(design.finish.toLowerCase())
+    if(design){
+      pack.setFinish(design.finish.toLowerCase(),design.options?.color)
+      pack.setClosure(design.options?.closure)
+      pack.lacquer.visible=sampleLacquer(view,design)
+      outside.hidden=!boxed || part()==='tin'
+      for(const button of poses){
+        if(['top','side'].includes(button.dataset.pose))button.hidden=part()==='box'
+      }
+    }
     giftPrint(kit,pack,sample,request)
     pack.body.visible=true
     if(boxed && !gift){
       gift=casework(kit)
       stage.add(gift.body)
       brand?.add(gift.flap)
+      if(design)cover=boxArt(kit,view,design,gift)
     }
     const format=proportions(design?.size || view.dataset.size)
-    const width=format.diameter
+    tinWidth=format.diameter
     aspect=format.aspect
-    stage.scale.setScalar(width)
-    pack.resize(width,aspect)
-    if(boxed)gift.resize(aspect)
+    pack.resize(tinWidth,aspect)
+    boxFormat=design?.boxSize?proportions(design.boxSize):format
+    if(boxed)gift.resize(boxFormat.aspect)
     coverage=design||view.dataset.size ? format.coverage : 1
     brand?.apply()
+    tinArt?.apply()
+    if(boxed)cover?.apply()
     if(!previous || boxed!==(previous==='gift') || (!design && previous!==kind)){
       detail=false
       open=boxed||kind==='empty'||!!design
@@ -183,8 +236,27 @@ export function showroom(view,renderer,logo,reduced) {
       if(!previous)angle=azimuth
       entry=design ? 0 : 1
     }
-    if(design && event?.detail==='logo')preset(view.artwork?'top':'studio')
-    else if(boxed && (event?.detail==='gift'||!design && event))reset()
+    if(design){
+      const reason=event?.detail||''
+      if(reason==='boxSize' || (part()==='box' && reason==='resume')){
+        preset('studio')
+        lift=1
+        overhead=profile=0
+        angle=azimuth
+      }
+      else if(boxed && reason.startsWith('box'))preset('box')
+      else if(reason==='closure')preset('closure')
+      else if(['bodyText','bodyColor','size'].includes(reason) ||
+        reason==='brand' && !view.artwork && design.options.location==='body')preset('side')
+      else if(['logo','location'].includes(reason))preset(logoPose())
+      // Editing a detached seal should leave it beside the tin.
+      else if(['method','labelColor','borderColor','textColor','brand','caption','variety','showWeight'].includes(reason)
+        || reason.startsWith('seal') && (!open || showingBox()))preset('top')
+      else if(['gift','accessories','insert','resume','clear'].includes(reason))preset('studio')
+      else if(['finish','color','material'].includes(reason))preset('combined')
+      else if(!previous && editingTin())view.dispatchEvent(new CustomEvent('edit-group',{detail:view.dataset.group}))
+      else selectPose(pose)
+    }else if(boxed && event)reset()
     label()
     request()
   }
@@ -204,8 +276,8 @@ export function showroom(view,renderer,logo,reduced) {
     if(started!==null){started=null;request()}
   }
   if(entrance){
-    const panel=view.closest('#designer')||view
-    for(const type of ['pointerdown','keydown','design'])panel.addEventListener(type,interrupt,true)
+    const container=view.closest('#designer')||view
+    for(const type of ['pointerdown','keydown','design'])container.addEventListener(type,interrupt,true)
   }
   function render(now){
     frame=0
@@ -218,14 +290,14 @@ export function showroom(view,renderer,logo,reduced) {
     angle+=(spin-angle)*(drag?1:ease)
     if(Math.abs(spin-angle)<=.0009)angle=spin
     entry=Math.max(0,entry-(reduced.matches?1:dt/560))
-    const duration=design?540:720
+    const duration=design?(design.options?.seal!=='none'?950:540):pullTab?1620:view.catalogue?.lids?1000:720
     lift=approach(lift,Number(open),duration)
     if(rightDoor)rightLift=approach(rightLift,Number(rightOpen),duration)
     function approach(value,target,ms=460){
       const step=reduced.matches?1:dt/ms
       return value+Math.sign(target-value)*Math.min(Math.abs(target-value),step)
     }
-    const top=Number(pose==='top'),side=Number(pose==='side')
+    const top=Number(pose==='top'||pose==='box'),side=Number(pose==='side')
     overhead=approach(overhead,top)
     profile=approach(profile,side)
     if(reduced.matches || pose!=='studio')started=null
@@ -249,18 +321,20 @@ export function showroom(view,renderer,logo,reduced) {
     function bound(u,v,w){
       if(boxed){
         const flap=gift.flap.rotation.x
-        const side=caseWidth/2*Math.abs(u)+(.672*aspect-y)*v
-        const base=caseDepth/2*Math.abs(w)+Math.max(0,-v*.922*aspect)
+        const axis=gift.flap.position.y
+        const side=caseWidth/2*Math.abs(u)+(gift.body.position.y+axis-y)*v
+        const base=caseDepth/2*Math.abs(w)+Math.max(0,-v*axis)
+        const spine=-caseDepth/2*w+hingeRadius*Math.hypot(v,w)
         const up=v*Math.cos(flap)+w*Math.sin(flap)
-        const top=-caseDepth/2*w + aspect*Math.max(.382*up,-.004*up)
+        const top=-caseDepth/2*w + boxFormat.aspect*Math.max(.382*up,-.004*up)
           + caseDepth*Math.max(0,w*Math.cos(flap)-v*Math.sin(flap))
-        return side+Math.max(base,top)
+        return side+Math.max(base,top,spine)
       }
       const axis=normal.x*u+normal.y*v+normal.z*w
       const tin=1.523*Math.hypot(u,w)+Math.max(0,v*.654*aspect)
       const cap=lid.x*u+lid.y*v+lid.z*w+Math.max(0,axis*.27*aspect)
         +1.555*Math.sqrt(Math.max(0,u*u+v*v+w*w-axis*axis))
-      return x*u-y*v+z*w+Math.max(tin,cap)
+      return x*u-y*v+z*w+Math.max(tin,cap,tinArt?.sealExtent(u,v,w)??-Infinity)
     }
     const f=1/(Math.tan(camera.fov*Math.PI/360)*(boxed?.906:.945)),h=f/camera.aspect
     const right=bound(c*a+h*b,s,c*b-h*a),left=bound(c*a-h*b,s,c*b+h*a)
@@ -272,10 +346,17 @@ export function showroom(view,renderer,logo,reduced) {
     return Math.max((left+right)/2,(top+bottom)/2)
   }
   function draw(p,az,offset,zoom,closeup=detail,proof=false){
-    if(meshView)return meshView.draw(az,offset,p,closeup,rightDoor?smooth(rightLift):p)
-    const boxed=kind==='gift' && (proof || !placing())
+    if(meshView){
+      panel?.advance(reduced.matches)
+      return meshView.draw(az,offset,p,closeup,rightDoor?smooth(rightLift):p)
+    }
+    // Exported subjects are independent of the current editing camera.
+    const boxed=proof?kind==='gift' && !['tin','open','top','side'].includes(proof):showingBox()
+    stage.scale.setScalar(boxed?boxFormat.diameter:tinWidth)
     if(gift)gift.body.visible=boxed
-    const rise=boxed?0:p
+    pack.body.visible=!boxed || (proof?!['case','closed','box'].includes(proof):part()!=='box')
+    const motion=boxed?0:p
+    const rise=tinArt?.openSeal(motion)??motion
     const align=smooth(clamp((rise-.23)/.77))
     if(design){
       // Lift over the rolled rim, then stand the lid on its edge behind the tin.
@@ -303,7 +384,7 @@ export function showroom(view,renderer,logo,reduced) {
     // Only the explicit detail view crops in on the tray.
     const focus=boxed && closeup ? p*smooth(clamp((Math.cos(az-portrait)-.35)/.59)) : 0
     const studioAngle=(boxed?.67+.19*focus:design?.80-.385*rise:gallery?(kind==='custom'?1.07:.696)-.18*rise:.52+.13*rise)
-    const top=proof?Number(proof==='top'):smooth(overhead)
+    const top=proof?Number(proof==='top'||proof==='box'):smooth(overhead)
     const sideOn=proof?Number(proof==='side'):smooth(profile)
     const blend=studioAngle*(1-top-sideOn)+Math.PI/2*top
     const el=Math.max(0,Math.min(Math.PI/2,blend+offset))
@@ -311,13 +392,15 @@ export function showroom(view,renderer,logo,reduced) {
     if(design){
       pack.shade.material.opacity*=1-.8*flat
       pack.glow.material.opacity*=1-.58*flat
+      if(boxed)gift.ground.material.opacity=(proof ? .38 : .61)*(1-.82*flat)
     }
-    const y=boxed?.42*aspect+1.8*p-1.832*focus:.41*aspect+(design?1.28-.41*aspect:1.25)*rise
+    const y=boxed?.42*boxFormat.aspect+1.8*p-1.832*focus:.41*aspect+(design?1.28-.41*aspect:1.25)*rise
     const fov=21-11*focus
     camera.fov=fov
     camera.updateProjectionMatrix()
     const side=design && !boxed ? (Math.abs(Math.sin(az))*.36+Math.max(0,el-.5)*1.32)*rise : 0
-    const fy=design?3.77+1.40*rise+side:3.47+2.36*rise
+    // The shallow profile also needs to fill a wide, short proof panel.
+    const fy=design?3.77+1.40*rise+side-(3.77-1.42*aspect)*sideOn:3.47+2.36*rise
     const fx=design?3.95+2.29*rise:4.32+1.75*rise
     // Camera framing is independent of the physical measurements.
     const target=Math.max(fy,fx/camera.aspect)*(design||view.dataset.size?2.23:2.7)*(1+.10*zoom)
@@ -361,7 +444,7 @@ export function showroom(view,renderer,logo,reduced) {
   }
   function fullView(){
     if(pose!=='studio'){
-      const wasTop=pose==='top'
+      const wasTop=pose==='top'||pose==='box'
       selectPose('studio')
       tilt=wasTop?.68:-.69
       overhead=profile=0
@@ -375,12 +458,19 @@ export function showroom(view,renderer,logo,reduced) {
   }
   function pitch(n){fullView();tilt=Math.min(1.1,Math.max(-.69,n));request()}
   toggle?.addEventListener('click',()=>{
-    if(pose!=='studio')return preset('studio')
+    if(pose!=='studio')return preset('studio',!showingBox())
+    if(design && !showingBox() && !open && Object.values(inclinations).includes(tilt))return preset('tin')
     if(kind==='sterilizer')return toggleDoor()
+    if(panel?.running)return panel.stop()
     open=!open;detail=false;label();request()
   })
   rightDoor?.addEventListener('click',()=>{rightOpen=!rightOpen;label();request()})
-  framing?.addEventListener('click',()=>reset(!detail))
+  framing?.addEventListener('click',()=>{
+    // Panoramica restores the open case even when Esterno was selected
+    // manually from a tin editing group.
+    if(design && detail)preset('studio',false)
+    else reset(!detail)
+  })
   view.querySelector('[data-reset-view]')?.addEventListener('click',()=>reset())
   view.querySelectorAll('[data-turn]').forEach(b=>b.addEventListener('click',()=>turn(Number(b.dataset.turn))))
   function move(x,y){
@@ -391,8 +481,8 @@ export function showroom(view,renderer,logo,reduced) {
   // With the top camera normal to the lid, project one printable radius
   // into CSS pixels. This also follows resizes and the full-screen dialog.
   function radius(){
-    const a=pack.lid.localToWorld(new Vector3(0,.248,0)).project(camera)
-    const b=pack.lid.localToWorld(new Vector3(printRadius,.248,0)).project(camera)
+    const a=pack.print.localToWorld(new Vector3(0,.248,0)).project(camera)
+    const b=pack.print.localToWorld(new Vector3(printRadius,.248,0)).project(camera)
     return Math.max(1,Math.abs(b.x-a.x)*canvas.clientWidth/2)
   }
   canvas.addEventListener('keydown',e=>{
@@ -425,7 +515,7 @@ export function showroom(view,renderer,logo,reduced) {
   })
   canvas.addEventListener('pointermove',e=>{
     if(!drag||!e.isPrimary)return
-    if(kind==='sterilizer' && !drag.moved){
+    if(tapControls && !drag.moved){
       if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return
       drag.moved=true
     }
@@ -441,12 +531,14 @@ export function showroom(view,renderer,logo,reduced) {
     pitch(drag.tilt+(e.clientY-drag.y)*1.45/canvas.clientHeight)
   })
   canvas.addEventListener('pointerup',e=>{
-    if(kind!=='sterilizer'||!e.isPrimary||!drag||drag.moved)return
+    if(!tapControls||!e.isPrimary||!drag||drag.moved)return
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=6)return
     const rect=canvas.getBoundingClientRect()
     const x=(e.clientX-rect.left)*2/rect.width-1
     const y=1-(e.clientY-rect.top)*2/rect.height
-    if(meshView.hitDoor(x,y))toggleDoor()
+    const hit=meshView.pick(x,y)
+    if(hit==='lid')toggle.click()
+    else if(hit)panel?.press(hit)
   })
   canvas.addEventListener('lostpointercapture',()=>{drag=null})
   view.addEventListener('design',choose)
@@ -485,30 +577,75 @@ export function showroom(view,renderer,logo,reduced) {
     if(pack.example)await pack.labelReady
     const photo=document.createElement('canvas')
     const boxed=kind==='gift'
-    photo.width=hd?(boxed?2048:2560):(boxed?1320:1680)
-    photo.height=hd?(boxed?2560:1920):(boxed?1480:1140)
+    const portraitImage=boxed && (mode==='current'?showingBox():!['tin','open','top','side'].includes(mode))
+    const o=design.options
+    const wall=o && (o.bodyText || o.location!=='lid')
+    // A single proof travels with the project, PDF and email. Give every
+    // decorated face a clear view while leaving single-view HD exports intact.
+    const details=o && (o.seal!=='none' || o.closure!=='standard')
+    const sheet=!hd && mode==='studio' && (wall || boxed || details)
+    const tile=!hd && ['tin','case','set'].includes(mode)
+    photo.width=hd?(portraitImage?2048:2560):tile?560:sheet?1680:portraitImage?1320:1680
+    photo.height=hd?(portraitImage?2560:1920):tile?530:sheet && boxed?2220:portraitImage?1480:1140
     const c=photo.getContext('2d')
     const bg=c.createRadialGradient(photo.width/2,photo.height/2,0,photo.width/2,photo.height/2,photo.width*.63)
     bg.addColorStop(0,'#fafafa');bg.addColorStop(1,'#efefee')
     c.fillStyle=bg;c.fillRect(0,0,photo.width,photo.height)
     const {width,height}=canvas
     const aspect=camera.aspect
-    const mark=Math.round(photo.width*(boxed?.21:.16))
+    const mark=Math.round(photo.width*(portraitImage && !sheet?.21:.16))
     const logoHeight=Math.round(mark*logo.image.height/logo.image.width)
     const pad=Math.round(photo.width*.028)
     const area=photo.height-logoHeight-pad*2
-    try{
-      renderer.setSize(photo.width,area,false)
-      if(canvas.width!==photo.width || renderer.getContext().drawingBufferHeight!==area)return null
-      camera.aspect=photo.width/area
+    function capture(name,x,y,w,h){
+      renderer.setSize(w,h,false)
+      if(canvas.width!==w || renderer.getContext().drawingBufferHeight!==h)return false
+      camera.aspect=w/h
       camera.updateProjectionMatrix()
-      if(mode==='current')draw(smooth(lift),angle,tilt,0)
-      else draw(mode==='studio'?1:0,mode==='studio'?(boxed?portrait:-.095):mode==='closed'?.27:0,0,0,false,mode)
-      c.drawImage(canvas,0,Math.round(pad*.6))
+      if(name==='current')draw(smooth(lift),angle,tilt,0)
+      else{
+        const opened=['studio','open','case','set'].includes(name)
+        const az=opened?(boxed && name!=='open'?portrait:-.095):name==='closed'?.27:0
+        draw(Number(opened),az,name==='tin'?-.23:0,0,false,name)
+      }
+      c.drawImage(canvas,x,y)
+      return true
+    }
+    // Sample labels help with placement in the editor. A customized proof
+    // may only show the customer's own print, even for text-only projects.
+    const cleanProof=mode!=='current' && !view.artwork && isCustomized(design)
+    const paperVisible=pack.paper?.visible,finishVisible=pack.lacquer.visible
+    try{
+      if(cleanProof){
+        if(pack.paper)pack.paper.visible=false
+        pack.lacquer.visible=false
+        brand.apply(false)
+        tinArt.apply(false)
+      }
+      if(sheet && boxed){
+        // Keep the six panels on a single image so the list, saved project,
+        // quote PDF and mail all carry exactly the same design.
+        const views=['tin','case','set','closed','top',wall?'side':'open']
+        const w=photo.width/2,h=Math.floor(area/3)
+        for(const [i,name] of views.entries())
+          if(!capture(name,i%2*w,18+Math.floor(i/2)*h,w,h-12))return null
+      }else if(sheet){
+        const column=photo.width/2
+        if(!capture('studio',0,20,column,area))return null
+        const base=wall?696:area
+        if(!capture('top',column,20,column,base))return null
+        if(wall && !capture('side',column,base+20,column,area-base))return null
+      }else if(!capture(mode,0,Math.round(pad*.6),photo.width,area))return null
       if(renderer.getContext().isContextLost())return null
       c.imageSmoothingQuality='high'
       c.drawImage(logo.image,photo.width-pad-mark,photo.height-pad-logoHeight,mark,logoHeight)
     }finally{
+      if(cleanProof){
+        if(pack.paper)pack.paper.visible=paperVisible
+        pack.lacquer.visible=finishVisible
+        brand.apply()
+        tinArt.apply()
+      }
       renderer.setSize(width,height,false)
       camera.aspect=aspect
       camera.updateProjectionMatrix()

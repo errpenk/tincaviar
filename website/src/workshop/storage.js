@@ -2,7 +2,7 @@
 let connection
 function database(){
   return connection??=new Promise((resolve,reject)=>{
-    const req=indexedDB.open('TinCaviarStudio',1)
+    const req=indexedDB.open('TinCaviarStudio'+window.tcScope,1)
     req.onupgradeneeded=()=>{
       for(const key of ['bag','projects','contact'])req.result.createObjectStore(key,{keyPath:'id'})
     }
@@ -38,6 +38,21 @@ function merge(store,id,changes){
   }
 }
 export const patch=(key,id,changes)=>run(key,'readwrite',store=>merge(store,id,changes))
+// Rendering can take several seconds. Preserve quantity/note changes and
+// never recreate a removed line or overwrite a newer design in another tab.
+export async function updateDesign(id,revision,changes){
+  let written=false
+  await run('bag','readwrite',store=>{
+    const request=store.get(id)
+    request.onsuccess=()=>{
+      const current=request.result
+      if(!current || current.revision!==revision)return
+      store.put({...current,...changes,revision:Date.now()})
+      written=true
+    }
+  })
+  return written
+}
 // Adding multiple formats and updating their shared buyer must succeed as one write.
 export function addToBag(items,contact){
   if(!Object.keys(contact).length)return put('bag',...items)

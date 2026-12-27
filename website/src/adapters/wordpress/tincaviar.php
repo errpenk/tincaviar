@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TinCaviar Storefront
  * Description: 在 WordPress 管理 TinCaviar 产品、页面、文章与全站设置，沿用原有前端。
- * Version: 2.0.0
+ * Version: 2.1.0
  * Requires PHP: 7.4
  * Update URI: false
  */
@@ -38,6 +38,7 @@ require_once __DIR__ . '/records.php';
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/render.php';
 require_once __DIR__ . '/metadata.php';
+require_once __DIR__ . '/bag.php';
 
 add_filter( 'robots_txt', static function ( $text, $public ) {
     return $public ? rtrim( $text ) . "\nSitemap: " . home_url( '/sitemap.xml' ) . "\n" : $text;
@@ -94,6 +95,12 @@ add_action( 'parse_request', static function ( $wp ) {
     nocache_headers();
     if ( 'HEAD' !== $_SERVER['REQUEST_METHOD'] ) {
         $output = $csv ? format_csv( $records ) : ( $map ? sitemap( $records ) : render_page( $records[ $slug ], $records ) );
+        if ( ! $csv && ! $map ) {
+            $back = route_url( $slug );
+            $session = is_user_logged_in() ? bag_account( $back ) :
+                '<meta name="tc-login" content="' . esc_url( wp_login_url( $back ) ) . '">';
+            $output = str_replace( '</head>', $session . '</head>', $output );
+        }
         echo strtr( $output, array( '@@HOME@@/' => esc_url( $home ), '@@ASSETS@@/' => esc_url( asset_root() ) ) );
     }
     exit;

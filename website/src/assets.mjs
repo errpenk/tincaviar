@@ -81,6 +81,11 @@ export async function writeAssets(pages) {
     if(file.includes('/studio/'))return inGallery(file.split('/').pop())
     return !external.has(file.split('/').pop())
   }})
+  // The three macro views are at most 264 CSS pixels wide. Ship 2× fallbacks.
+  await Promise.all(['print','lacquer','brush'].map(name=>{
+    const file='/images/craft-'+name+'.webp'
+    return sharp('public'+file).resize(528).webp({quality:86}).toFile('dist'+file)
+  }))
   await campaignImages()
   // Incremental builds reuse dist. Retire obsolete views without touching the source renders.
   for(const name of await readdir('dist/images/studio')){
@@ -102,7 +107,10 @@ export async function writeAssets(pages) {
   }))
   await build({entryPoints:['src/scene/identity.js'],bundle:true,minify:true,format:'iife',
     target:'es2020',outfile:'dist/artwork.js'})
+  // Use the catalogue's original mesh for the spoon in the fitted tray.
+  const spoon=(await read('models/pearl-spoon.js')).trim().replace(/^document\.currentScript\.viewer\.catalogue=/,'').replace(/;$/,'')
   await build({entryPoints:['src/scene/main.js'],bundle:true,minify:true,format:'iife',target:'es2020',
+    define:{TC_PEARL_SPOON:JSON.stringify(spoon)},
     outfile:'dist/packing.js',legalComments:'none',logLevel:'warning',
     banner:{js:'/*! '+await readFile('node_modules/three/LICENSE','utf8')+'\n'+await readFile('node_modules/fflate/LICENSE','utf8')+' */'}})
   // Bundle shared panel transitions only with the two on-demand drawers.

@@ -39,7 +39,7 @@ a:is(:hover,:focus-visible) .guide-link,a.guide-link:is(:hover,:focus-visible){c
 }
 @media(max-width:810px){
  .guide-head,.guide-grid{grid-template-columns:minmax(0,1fr)}
- .guide-head>div{padding:28px var(--gutter) 34px}
+ .guide-head>div{padding:34px var(--gutter)}
  .guide-head .crumbs{margin-bottom:18px}
  .guide-grid aside{position:static;max-width:none}
  .guide-head p{margin:14px 0 8px;max-width:38em}

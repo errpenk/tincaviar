@@ -4,7 +4,7 @@ import {featured,briefs} from './catalog.mjs'
 export const requests = [
   ...featured,
   {slug:'special-caviar-tins',name:'Altri formati e colori',category:'requestTin'},
-  ...briefs.map(({slug,name,category='requestTin'})=>({slug,name,category})),
+  ...briefs.map(({slug,name,category='requestTin',tailored})=>({slug,name,category,tailored})),
   ...[
     ['caviar-tins-china','Acquisti ed esportazioni dalla Cina'],
     ['wholesale-caviar-tins','Forniture all’ingrosso'],
@@ -17,8 +17,11 @@ export const requests = [
   ].map(([slug,name])=>({slug,name,category:'project'}))
 ]
 
-export function productInquiry(item){
-  return item.category==='accessory'
-    ?'Vorrei conoscere la disponibilità e i formati compatibili e ricevere la documentazione tecnica.'
-    :'Potreste fornirmi campioni, disegni quotati e schede dei materiali?'
+export function productInquiry(item,sampleLabel){
+  if(item.tailored)return {label:'Richiedi una soluzione su misura',note:item.note}
+  if(item.category==='accessory')return {
+    label:'Chiedi informazioni su formati e disponibilità',
+    note:'Vorrei conoscere la disponibilità e i formati compatibili e ricevere la documentazione tecnica.'
+  }
+  return {label:sampleLabel,note:'Potreste fornirmi campioni, disegni quotati e schede dei materiali?'}
 }

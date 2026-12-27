@@ -71,7 +71,7 @@ def gift(obj,eye,project,printed_rim,frame,asset):
         yield quad('case',*[(x,-y,outer) for x,y,_ in square(2.18)])
     elif asset=='campaign/card-gift':
         # Preserve the original third promotional card in the homepage row.
-        yield quad('case',*[(x,y,.116) for x,y,_ in square(2.18)])
+        yield quad('case',*[(x,y,.088) for x,y,_ in square(2.18)])
 
 
 def capture():

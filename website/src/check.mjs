@@ -4,9 +4,10 @@ import surfaces from './scene/surfaces.json' with {type:'json'}
 import {readFileSync,readdirSync,statSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 import {requests} from './content/requests.mjs'
-import {sizes} from './content/formats.mjs'
-import {storeVariants} from './storefront.mjs'
-import {standard,briefs,galleryKeys,productPhotos,galleryTile,studio,withoutPhoto} from './content/catalog.mjs'
+import {sizes,specialFormats} from './content/formats.mjs'
+import {defaults,choices} from './workshop/options.js'
+import {storeVariants,newsletterAction} from './storefront.mjs'
+import {standard,featured,briefs,galleryKeys,productPhotos,galleryTile,studio,withoutPhoto} from './content/catalog.mjs'
 import {families,groups,directories,tinGroups,tinLinks,equipmentLinks} from './content/collections.mjs'
 import {products,trade} from './content/sections.mjs'
 import {news} from './content/resources.mjs'
@@ -75,6 +76,11 @@ for (const [path,html] of pages) {
     const still=image.match(/data-src="([^"]+)-detail\.webp"/)?.[1]
     assert(still && image.includes('data-hover-src="'+still+'-hover.webp"'),path+' '+image)
   }
+  // Browsers can drag either the full animation strip or its enclosing link.
+  for(const [card] of html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)){
+    if(!card.includes('data-hover-src='))continue
+    for(const [tag] of card.matchAll(/<(?:a|img)\b[^>]*>/g))assert(tag.includes('draggable="false"'),path+' '+tag)
+  }
   for(const [,value] of html.matchAll(/\s(?:href|src|srcset|data-src|data-hover-src|data-cover)="([^"]+)"/g)) {
     if (/^(?:[a-z]+:|\/\/)/i.test(value)) continue
     const target = new URL(value,'http://preview/'+path)
@@ -141,6 +147,14 @@ assert.equal(equipment.length,new Set(equipment).size)
 const catalogPage=pages.get('caviar-tins/')
 assert(catalogPage.includes('<header id="all" class="range-header">'))
 assert.match(catalogPage,/<a data-filter="all" href="[^"]+#all" aria-current="page">Tutti<\/a>/)
+for(const row of [...tinLinks.filter(row=>row.id),...directories]){
+  const page=row.id?catalogPage:pages.get(row.slug+'/')
+  const header=page.match(/<header [^>]*class="range-header">(.*?)<\/header>/s)?.[1]
+  assert.equal(row.summary.length,2,row.name)
+  assert(row.summary.every(line=>line.trim() && line.length<=42),row.name)
+  assert(header.includes(row.summary.join('<br>')),row.name)
+  if(row.id)assert(header.includes('data-series="'+row.id+'"'),row.id)
+}
 const chart=catalogPage.match(/<dialog id="format-chart"[\s\S]*?(<table class="size-table"[\s\S]*?<\/table>)/)?.[1]
 assert(chart&&pages.get('empty-caviar-tins/').includes(chart),'Collection and product dimensions must agree')
 for(const category of tinGroups){
@@ -189,6 +203,10 @@ for(const key of Object.keys(surfaces)){
   assert(prints['studio/'+key] && prints['studio/'+key+'-detail'],key)
   if(prints['studio/'+key+'-tile'])assert(prints['studio/'+key+'-hover'],key)
 }
+assert.equal(surfaces.aluminium.length,2)
+for(const suffix of ['','-detail','-tile','-hover']){
+  for(const frame of prints['studio/aluminium'+suffix])assert.equal(frame.length,2,'Both aluminium lids can carry artwork')
+}
 const giftTurn=prints['studio/gift-hover']
 const hasCasePrint=frame=>frame.some(([type])=>type==='case')
 for(const key of ['gift-preview','products/tc-cofanetto','studio/gift','studio/gift-detail','studio/gift-tile']){
@@ -228,7 +246,8 @@ for(const name of studioFiles){
   }
 }
 const search=read('search.js')
-const examples=new Set(['roe','ot-key','station','sealer','scale','sterilizer','cold-table','cooler','ice-packs'])
+const tailoredEquipment=new Set(['station','sealer','scale','sterilizer','cold-table'])
+const examples=new Set(['roe','ot-key',...tailoredEquipment,'cooler','ice-packs'])
 assert.equal([...range].filter(slug=>examples.has(galleryKeys[slug])).length,9)
 const seenMedia=new Set()
 const selectionNotes=new Set()
@@ -246,9 +265,13 @@ for(const slug of range){
   const graph=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph']
   const schema=graph.find(entry=>entry['@type']==='Product')
   const example=examples.has(galleryKeys[slug])
+  const tailored=tailoredEquipment.has(galleryKeys[slug])
   const action=example?'Richiedi una soluzione su misura':'Richiedi foto reali'
   const note=html.match(/class="render-note">([\s\S]+?)<\/span><\/div><\/div>/)?.[1]
-  assert(note?.includes('<strong>'+(example?'Modello di esempio':'Rendering 3D')+'</strong>'),slug)
+  const label=tailored?'Immagini a scopo illustrativo':example?'Modello di esempio':'Rendering 3D'
+  assert(note?.includes('<strong>'+label+'</strong>'),slug)
+  assert.equal(html.includes('class="zoom-reference"'),tailored,slug)
+  assert.equal(html.includes('Richiedi un preventivo su misura'),tailored,slug)
   const guidance=note.match(/<\/strong>\s*([^<]+)<\/div>/)?.[1].trim()
   assert(guidance && !selectionNotes.has(guidance),'Missing or duplicate product guidance on '+slug)
   selectionNotes.add(guidance)
@@ -272,7 +295,7 @@ for(const slug of range){
     assert(html.includes('Richiedi un preventivo')&&(slug==='caviar-gift-boxes'?html.includes('Ti confermeremo')&&html.includes('disponibilità'):html.includes('Disponibilità da confermare')),slug)
   }
   assert.equal(html.includes('id="showroom"'),!!shots.length,'3D coverage on '+slug)
-  const model=briefs.find(p=>p.slug===slug)
+  const model=briefs.find(p=>p.slug===slug) || featured.find(p=>p.slug===slug)
   if(shots.length){
     const viewerId=key==='custom'?'sample-view':'showroom'
     const live=html.match(/<section class="live">([\s\S]*?)<\/section>/)?.[1]
@@ -281,6 +304,13 @@ for(const slug of range){
     assert(html.indexOf('class="live"')>html.indexOf('class="render-note"'),slug)
     assert(html.includes('class="view-3d" href="#'+viewerId+'"'),slug)
     assert(live.includes('Torna alle immagini') && live.includes('data-instructions'),slug)
+    const description=live.match(/<p data-instructions[^>]*>(.*?)<\/p>/s)?.[1].trim()
+    const notice=tailored
+      ?'Il modello 3D è solo un esempio. In base alle tue esigenze, definiremo insieme la configurazione, il prezzo e il piano di personalizzazione del prodotto.'
+      :'Aspetto e dimensioni sono indicativi. In base alle tue esigenze, definiamo insieme una soluzione su misura e il relativo prezzo.'
+    assert.match(model.viewerIntro,/^[^.!?]+\.$/,slug)
+    assert.equal(description,model.viewerIntro+' '+notice,slug)
+    if(tailored)assert(live.includes(action),slug)
     assert(!html.includes('src="../models/'),'Load model on demand '+slug)
     for(const variant of key==='vacuum'?[key,'vacuum-black','vacuum-silver']:[key]){
       const source=read('models/'+variant+'.js')
@@ -289,11 +319,36 @@ for(const slug of range){
       const study=JSON.parse(source.trim().slice(prefix.length,-1))
       assert.equal(study.key,variant)
       assert(study.photo.lens>0 && study.photo.position.length===3 && study.photo.shift.length===2,variant)
-      assert.equal(study.groups.some(g=>g[3]===1),['empty','vacuum','gift','printed','sealer','sterilizer','cold-table'].includes(key),variant)
-      if(['sealer','sterilizer','cold-table'].includes(key)){
-        assert(html.includes('data-lid') && html.includes('data-reset-view'),slug)
+      const movable=tins.includes(slug)||['sealer','sterilizer','cold-table','cooler'].includes(key)
+      const parts=new Set(study.groups.map(g=>g[3]))
+      assert.equal(parts.has(1),movable,variant)
+      assert.equal(live.includes('data-lid'),movable,variant)
+      if(movable && key!=='cold-table')assert(/data-lid[^>]*>(Apri|Chiudi)<\/button>/.test(live),variant)
+      if(tins.includes(slug)){
+        assert(live.includes('aria-expanded="'+['empty','gift','125g','roe'].includes(key)+'"'),variant)
+        if(key==='easy-open'){
+          assert(live.includes('linguetta') && parts.has(2) && parts.has(3),variant)
+        }else if(!['empty','gift','printed','vacuum'].includes(key)){
+          const count=['ot','tinplate','aluminium','custom','traditional'].includes(key)?2:1
+          assert.equal(study.lids.length,count,variant)
+          assert(study.fixed.length && study.fixed.length%3===0,variant)
+          for(const [i,lid] of study.lids.entries()){
+            assert(parts.has(i+1) && lid.pivot.length===3 && lid.radius>0 && lid.depth>=0,variant)
+            assert(lid.moving.length && lid.moving.length%3===0,variant)
+          }
+        }
+      }
+      if(key==='cooler'){
+        assert(live.includes('data-reset-view') && /data-lid[^>]*aria-expanded="true"[^>]*>Chiudi<\/button>/.test(live))
+        assert.equal(study.lids.length,1)
+        const [lid]=study.lids
+        assert(lid.moving.length && study.fixed.length && lid.pivot.length===3)
+        assert(lid.turn>90 && lid.lift>0 && lid.seat>lid.pivot[2])
+      }
+      if(['gift','sealer','sterilizer','cold-table'].includes(key)){
+        assert(html.includes('data-lid') && (key==='gift'||html.includes('data-reset-view')),slug)
         if(key==='sterilizer'){
-          assert(html.includes('data-gallery-door') && html.includes('Chiudi sportello'))
+          assert(/data-gallery-door[^>]*>Chiudi<\/button>/.test(html))
           for(const suffix of ['','-detail'])assert(studioFiles.has('sterilizer-closed'+suffix+'.webp'))
         }
         const twin=key==='cold-table'
@@ -301,7 +356,8 @@ for(const slug of range){
         assert.equal(study.hinges.length,twin?2:1)
         if(twin)assert(study.hinges[0].angle<0 && study.hinges[1].angle>0)
         for(const [index,h] of study.hinges.entries()){
-          assert.equal(h.axis,key==='sealer'?'X':'Z')
+          assert.equal(h.axis,key==='sealer'||key==='gift'?'X':'Z')
+          if(key==='gift')assert(h.angle< -90 && h.pivot[1]>0 && h.pivot[2]>0)
           assert(h.angle && h.pivot.length===3 && study.groups.some(g=>g[3]===index+1))
           assert(h.moving.length && h.moving.length%3===0)
         }
@@ -310,6 +366,20 @@ for(const slug of range){
       }
       if(key==='station'||key==='sealer'){
         assert.equal(study.supports.length,key==='station'?2:1)
+      }
+      if(key==='sealer'){
+        const {screen,buttons,gauge}=study.panel
+        assert(!live.includes('data-framing') && !live.includes('Panoramica'))
+        assert(!study.groups.some(([material])=>material==='LCD white'))
+        assert.equal(screen.length,5)
+        assert.equal(gauge.length,2)
+        for(const id of ['power','program','minus','plus','start','stop']){
+          assert.equal(buttons[id].length,3,id)
+          assert(buttons[id].every(Number.isFinite),id)
+        }
+        for(const name of ['Blue LCD','Status green','Stop red','Gauge needle']){
+          assert(study.groups.some(([material,,,moves])=>material===name && !moves),name)
+        }
       }
       assert(statSync('dist/images/studio/'+variant+'.webp').size>0,variant)
     }
@@ -351,6 +421,9 @@ const covers=directories.filter(p=>p.image).map(p=>p.image)
 assert.equal(new Set(covers).size,covers.length)
 for(const directory of directories){
   const html=pages.get(directory.slug+'/')
+  for(const [,slug,card] of html.matchAll(/<article><a href="\.\.\/([^/]+)\/"[^>]*>([\s\S]*?)<\/a>/g)){
+    assert.equal(card.includes('Immagine indicativa'),tailoredEquipment.has(galleryKeys[slug]),slug)
+  }
   if(directory.image)assert(html.includes(directory.image) && directory.image.includes('/campaign/'),directory.slug)
   else assert(directory.items.every(s=>withoutPhoto.has(s))&&!html.includes('og:image')&&!html.includes('undefined'),directory.slug)
   assert.equal((html.match(/class="still no-photo"/g)||[]).length,directory.items.filter(s=>unavailable.has(galleryKeys[s])).length)
@@ -387,6 +460,7 @@ for(const page of [home,pages.get('contact/')]){
 }
 const quote=read('quote.js')
 const review=quoteDialog(requests)
+assert.deepEqual(new Set([...review.matchAll(/<option value="([^"]+)" [^>]*data-tailored/g)].map(([,slug])=>galleryKeys[slug])),tailoredEquipment)
 for(const file of readdirSync('dist',{recursive:true}).filter(path=>/\.(?:js|css|csv)$/.test(path))){
   assert.doesNotMatch(read(file),/\p{Script=Han}/u,'Untranslated asset '+file)
 }
@@ -411,6 +485,16 @@ for(const key of ['mould','bands','lids','gaskets','inserts',...unavailable]){
   for(const view of ['','-detail','-tile','-hover'])assert(!studioFiles.has(key+view+'.webp'),key)
 }
 assert(home.includes('Spazzolatura del fianco') && home.includes('Colore'))
+const comparisonEnd=home.indexOf('</section>',home.indexOf('id="compare"'))
+assert(home.slice(comparisonEnd).match(/^<\/section>\s*<section id="craft"/))
+const craft=home.slice(comparisonEnd,home.indexOf('</section>',comparisonEnd+10))
+assert.equal((craft.match(/<figure>/g)||[]).length,3)
+for(const name of ['print','lacquer','brush']){
+  const file='images/craft-'+name+'.webp'
+  assert(craft.includes(file))
+  const {width,height}=await sharp('dist/'+file).metadata()
+  assert.equal(width/height,6/5)
+}
 assert(pages.get('caviar-tin-opener/').includes('data-model="opener"'))
 assert.equal((home.match(/class="chapter"/g)||[]).length,products.items.length+trade.items.length)
 for(const page of [home,pages.get('blog/')]){
@@ -466,7 +550,7 @@ for(const slug of ['empty-caviar-tins/','caviar-gift-boxes/','custom-caviar-tins
   assert(!page.includes('data-viewer') && !page.includes('class="product-model"'),slug)
   assert(page.indexOf('class="live"')<page.indexOf('id="specification"'),slug)
   assert(page.includes('href="#gallery" class="text-link">Torna alle immagini'),slug)
-  if(slug!=='caviar-gift-boxes/')assert.equal((page.match(/data-measure="/g)||[]).length,standard.sizes.length)
+  if(slug==='empty-caviar-tins/')assert.equal((page.match(/data-measure="/g)||[]).length,standard.sizes.length)
 }
 assert(pages.get('custom-caviar-tins/').includes('id="assembly"'))
 assert(home.includes('id="faq"') && home.includes('id="dining"'))
@@ -475,6 +559,16 @@ assert(home.includes('Fine Caviar') && home.includes('class="loupe"') && home.in
 assert(home.split('href="'+news+'/').length>=8)
 for(const sheet of ['assembly','dining','network','faq'])assert(statSync('dist/styles/'+sheet+'.css').size>0)
 assert.equal(home.match(/id="assembly"/g)?.length,1)
+assert(!home.match(/<div class="design-info">\s*<small>Linea Prestige<\/small>/))
+const newsletter=home.match(/<section id="newsletter"[\s\S]*?<\/section>/)?.[0]
+assert(newsletter && home.indexOf('id="designer"')<home.indexOf(newsletter) && home.indexOf(newsletter)<home.indexOf('id="compare"'))
+assert(newsletter.includes('method="post" action="'+newsletterAction+'"'))
+assert(newsletter.includes('name="contact[tags]" value="newsletter"'))
+assert(/<input type="email" name="contact\[email\]"[^>]+required/.test(newsletter))
+const guideLinks=[...newsletter.slice(newsletter.indexOf('</form>')).matchAll(/<a href="\.\/(blog\/[^"]+\/)"( inert)?>/g)]
+assert.equal(new Set(guideLinks.map(link=>link[1])).size,3)
+assert.deepEqual(guideLinks.map(link=>!!link[2]),[false,true,true])
+for(const [,path] of guideLinks)assert(pages.has(path),path)
 for(const path of ['', 'caviar-tins/', 'vacuum-caviar-tins/', 'printed-caviar-tins/', 'caviar-tin-opener/', ...['empty-caviar-tins/', 'custom-caviar-tins/', 'caviar-gift-boxes/']]){
   const page=pages.get(path)
   if(path)assert(page.includes('id="showroom"'),path)
@@ -483,7 +577,18 @@ for(const path of ['', 'caviar-tins/', 'vacuum-caviar-tins/', 'printed-caviar-ti
   if(custom){
     for(const metal of ['Aluminium','Tinplate'])assert(page.includes('data-design-option="material" value="'+metal+'"'))
     assert(page.includes('id="designer"')&&page.includes('type="file"')&&page.includes('data-design-option="gift"'))
-    for(const size of standard.sizes)assert(page.includes('value="'+size+'"'))
+    const groups=[...page.matchAll(/class="bare option-head"[^>]+aria-controls="design-([^"]+)"/g)]
+    assert.deepEqual(groups.map(m=>m[1]),['material','size','finish','art','label','gift','extra'])
+    const formats=[...page.matchAll(/data-design-option="size" value="([^"]+)" data-measure="/g)]
+    assert.deepEqual(formats.map(m=>m[1]),[...standard.sizes,...specialFormats.map(f=>f.size)])
+    assert(page.includes('id="box-logo-file"') && page.includes('data-pose="box"'))
+    for(const control of ['data-clear-design','data-seal-view','data-size-note'])assert(page.includes(control),path+control)
+    for(const key of Object.keys(defaults)){
+      if(choices[key]){
+        for(const value of Object.keys(choices[key]))
+          assert(page.includes('data-choice="'+key+'" value="'+value+'"'),path+key+' '+value)
+      }else assert(page.includes('data-field="'+key+'"'),path+key)
+    }
   }
   assert(!/src="[^"]*packing\.js"/.test(page),'Keep WebGL out of the initial page load')
 }

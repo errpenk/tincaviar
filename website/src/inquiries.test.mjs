@@ -6,10 +6,37 @@ import {mkdtemp, readdir, readFile, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import sharp from 'sharp'
+import {decodePDFRawStream,PDFDocument} from 'pdf-lib'
 import {quotationService} from './inquiries.mjs'
+import {defaults} from './workshop/options.js'
+import {keepPart,mergeDesign,quoteParts,quotePayload,quoteText} from './workshop/order.js'
 
 const png=background=>sharp({create:{width:12,height:8,channels:4,background}}).png().toBuffer()
-const logo=await png('gold'), preview=await png('black')
+const fileContent=part=>Buffer.from(part.split(/\r?\n\r?\n/)[1].split(/\r?\n--/)[0],'base64')
+const logo=await png('gold'), preview=await png('black'), boxPreview=await png('purple')
+function messageText(body){
+  const bytes=body.replace(/=\r?\n/g,'').replace(/=([0-9A-F]{2})/g,(_,hex)=>String.fromCharCode(parseInt(hex,16)))
+  return Buffer.from(bytes,'latin1').toString('utf8')
+}
+async function listMail(eml){
+  const [body,...files]=eml.split(/Content-Disposition: attachment; filename=/i)
+  const part=files.pop()
+  assert.match(part,/^TinCaviar-Richiesta\.pdf\r?\n/)
+  assert(!files.some(s=>s.startsWith('TinCaviar-Richiesta.pdf')))
+  const pdf=await PDFDocument.load(fileContent(part))
+  assert(pdf.getPageCount()>0)
+  const text=messageText(body)
+  const plain=text.split(/\r?\n\r?\n/).slice(2).join('\n\n').split(/\r?\n--/)[0].replaceAll('\r\n','\n')
+  // The shared layout emits WinAnsi strings and one header image per page.
+  const commands=pdf.getPages().flatMap(page=>{
+    const streams=page.node.Contents()
+    return Array.from({length:streams.size()},(_,i)=>Buffer.from(decodePDFRawStream(streams.lookup(i)).decode()).toString('latin1'))
+  }).join('\n')
+  const pdfText=Array.from(commands.matchAll(/<([0-9A-F]+)> Tj/g),m=>Buffer.from(m[1],'hex').toString('latin1')).join('\n')
+  const images=(commands.match(/\/Image-\d+ Do/g)||[]).length-pdf.getPageCount()
+  assert.doesNotMatch(plain+'\n'+pdfText,/Shared 3D preview|For tin item|Con cofanetto|Solo lattina|Logo della lattina|Per lattina da|NaN|undefined/)
+  return {text,files,plain,pdfText,images}
+}
 const contact={fullName:'Alex Test',email:'buyer@example.com',destination:'Italy',company:'Atelier',notes:'Sample order'}
 const design={size:'100 g',finish:'Silver',gift:true,ink:'White',scale:85,logo:'atelier.png'}
 const custom=()=>({...contact,id:crypto.randomUUID(),product:'custom-caviar-tins',quantity:2000,design})
@@ -27,8 +54,8 @@ async function setup(t){
   async function send(details,files={},status=200,mode='preview'){
     const body=new FormData()
     body.set('details',JSON.stringify(details))
-    for(const [key,data] of Object.entries(files))
-      body.set(key,new Blob([data],{type:'image/png'}),key+'.png')
+    for(const [key,data] of Array.isArray(files)?files:Object.entries(files))
+      body.append(key,new Blob([data],{type:'image/png'}),key+'.png')
     const headers={origin,'X-TinCaviar-Request':'quote','X-TinCaviar-Mode':mode}
     const response=await fetch(url,{method:'POST',headers,body})
     const result=await response.json()
@@ -55,14 +82,17 @@ test('a custom quote includes both original images and all design choices, once 
   const eml=await mail(ref)
   const parts=eml.split(/Content-Disposition: attachment; filename=/i)
   assert.equal(parts.length,3)
-  for(const [name,data] of [['Customer-logo.png',logo],['TinCaviar-3D.png',preview]]){
+  for(const [name,data] of [['Item-1-Customer-logo.png',logo],['Items-1-2-TinCaviar-3D.png',preview]]){
     const part=parts.find(s=>s.startsWith(name))
     assert.ok(part,name)
-    assert.deepEqual(Buffer.from(part.split(/\r?\n\r?\n/)[1].split(/\r?\n--/)[0],'base64'),data)
+    assert.deepEqual(fileContent(part),data)
   }
-  for(const field of ['buyer@example.com','Delivery country: Italy','Sample order','Quantity: 2000',
-    'Fill weight: 100 g','Tin finish: Silver','Gift box: Yes','Artwork: atelier.png','Logo appearance: White','Logo size: 85%'])
-    assert.ok(parts[0].includes(field),field)
+  const message=messageText(parts[0])
+  for(const field of ['buyer@example.com','Delivery country: Italy','Sample order','1. Lattine personalizzate',
+    'Fill weight: 100 g','Tin finish: Silver','Artwork: atelier.png','Logo appearance: White','Logo size: 85%',
+    '2. Cofanetti regalo','Formato · 100 g','Grafica coordinata','Please quote tins and gift boxes separately.',
+    'Shared 3D preview for items 1 and 2: Items-1-2-TinCaviar-3D.png'])assert.ok(message.includes(field),field)
+  assert.equal(message.match(/Quantity: 2000/g)?.length,2)
 })
 
 test('logo transforms reach the quote and out-of-range values are rejected',async t=>{
@@ -84,6 +114,55 @@ test('only the two preview metals can be requested, independently of colour',asy
     assert.ok(eml.includes('Tin material: '+name))
   }
   await send(request('Other'),{logo,preview},422)
+})
+
+test('a special-size design carries tin and gift box artwork, custom colours and finishing details',async t=>{
+  const {send,mail}=await setup(t)
+  const boxLogo=await png('green')
+  const options={...defaults,closure:'vacuum',color:'#223344',colorRef:'Verde oliva',boxMode:'independent',boxText:'Riserva',
+    brand:'Atelier',showWeight:true,seal:'strip',sealText:'Selezione',trace:'Lotto 12',other:'Due varianti'}
+  const request=size=>({...custom(),boxQuantity:750,boxNotes:'Emboss the cover',
+    design:{...design,size,finish:'Custom',options,boxLogo:'gift.webp'}})
+  for(const size of ['125 g','200 g']){
+    const ref=await send(request(size),{logo,boxLogo,preview})
+    const eml=await mail(ref)
+    const parts=eml.split(/Content-Disposition: attachment; filename=/i)
+    assert.equal(parts.length,4)
+    const art=parts.find(s=>s.startsWith('Item-2-Customer-box-logo.png'))
+    assert.ok(art)
+    assert.deepEqual(fileContent(art),boxLogo)
+    const [tin,carton]=messageText(parts[0]).split('2. Cofanetti regalo')
+    for(const text of ['Fill weight: '+size,'Formato speciale','Sottovuoto','Tin finish: Custom #223344','Verde oliva',
+      'Fascia continua','Selezione','Lotto 12','Due varianti','Quantity: 2000'])assert(tin.includes(text),text)
+    for(const text of ['Formato · '+size,'Riserva','gift.webp','Scala 70%','Quantity: 750','Emboss the cover']){
+      assert(carton.includes(text),text)
+      assert(!tin.includes(text),text)
+    }
+    assert.doesNotMatch(carton,/Sottovuoto|Lotto 12|Quantity: 2000/)
+  }
+  const boxOnly=request('125 g')
+  boxOnly.design.logo=''
+  const eml=await mail(await send(boxOnly,{boxLogo,preview}))
+  assert.match(eml,/filename=Item-2-Customer-box-logo.png/)
+  assert.doesNotMatch(eml,/filename=Item-1-Customer-logo.png/)
+})
+
+test('invalid customization data and inconsistent gift box files are refused before saving',async t=>{
+  const {send,list}=await setup(t)
+  const request=extra=>({...custom(),design:{...design,...extra}})
+  for(const options of [null,[],{unknown:1},{seal:'constructor'},{boxScale:101},{showWeight:'yes'},{color:'#zzzzzz'},
+    {brand:'a'.repeat(31)},{trace:'x\x00'},{accessories:'fork'}]){
+    await send(request({options}),{logo,preview},422)
+  }
+  await send(request({finish:'Custom'}),{logo,preview},422)
+  await send(request({size:'990 g'}),{logo,preview},422)
+  const independent={boxLogo:'case.png',options:{boxMode:'independent'}}
+  await send(request(independent),{logo,preview},422)
+  await send(request(independent),{logo,preview,boxLogo:Buffer.from('bad')},422)
+  await send(request({...independent,gift:false}),{logo,preview,boxLogo:logo},422)
+  await send(request({...independent,options:{boxMode:'match'}}),{logo,preview,boxLogo:logo},422)
+  await send(custom(),{logo,preview,boxLogo:logo},422)
+  assert.deepEqual(await list(),[])
 })
 
 test('stock quotes calculate the total without attachments',async t=>{
@@ -134,8 +213,8 @@ test('a customer can explicitly omit the 3D preview while retaining the logo',as
   const eml=await mail(await send(details,{logo}))
   // Quoted-printable text can have a soft line break even inside a sentence.
   assert.match(eml.replace(/=\r?\n/g,''),/Customer elected to send without it/)
-  assert.match(eml,/filename=Customer-logo.png/)
-  assert.doesNotMatch(eml,/filename=TinCaviar-3D.png/)
+  assert.match(eml,/filename=Item-1-Customer-logo.png/)
+  assert.doesNotMatch(eml,/TinCaviar-3D.png|Shared 3D preview/)
 })
 
 test('a custom tin without uploaded artwork still includes its preview',async t=>{
@@ -143,6 +222,364 @@ test('a custom tin without uploaded artwork still includes its preview',async t=
   const details={...custom(),design:{...design,logo:''}}
   await send(details,{logo,preview},422)
   const eml=await mail(await send(details,{preview}))
+  assert.match(eml,/filename=Items-1-2-TinCaviar-3D.png/)
+  assert.doesNotMatch(eml,/Customer-logo/)
+})
+
+const quotation=items=>({...contact,id:crypto.randomUUID(),items})
+const listPayload=items=>quotePayload(items,items.flatMap(item=>quoteParts(item,{tin:item.preview,box:item.boxPreview})))
+const stock={product:'empty-caviar-tins',size:'30 g',quantity:2}
+const machine={product:'digital-scale',preferred:'500 g',quantity:null}
+const project={product:'custom-caviar-tins',design}
+const boxRow=(options={},extra={})=>({
+  product:'caviar-gift-boxes',part:'box',title:'Gift order',quantity:150,notes:'Packaging note',
+  design:{gift:true,size:'125 g',options:{boxMode:'plain',accessories:'key',insert:'custom',...options},...extra}
+})
+const preservedMark={logo:'winter.png',ink:'Gold foil',scale:64,rotation:-25,x:.13,y:-.04}
+const edited=extra=>({...custom(),design:{...design,options:{boxMode:'match'},...extra}})
+
+test('a stock and equipment list uses the browser text and one server-generated PDF with verified units and totals',async t=>{
+  const {send,mail}=await setup(t)
+  const details=quotation([{...stock,quantity:1},{product:machine.product,quantity:2,name:'Fake name',unit:'Fake unit'}])
+  details.total='Fake total'
+  await send(details,{pdf:Buffer.from('Fake PDF')},422)
+  const ref=await send(details)
+  const {text,plain,files,pdfText,images}=await listMail(await mail(ref))
+  assert(text.includes('['+ref+'] Lista preventivo (2)'))
+  assert.equal(plain,quoteText({buyer:contact,items:[
+    {name:'Lattine vuote per caviale',lines:['30 g','1 cartone × 500 = 500 lattine']},
+    {name:'Bilancia digitale',lines:['Quantità · 2 unità']}
+  ],total:'Formati standard · 1 cartone · 500 lattine'}))
+  assert.equal(files.length,0)
+  assert.equal(images,0)
+  assert.doesNotMatch(pdfText,/Fake/)
+  for(const field of ['Lattine vuote per caviale','Bilancia digitale','Quantità · 2 unità','500 lattine','Alex Test'])assert(pdfText.includes(field),field)
+})
+
+test('editing one component preserves the other from the designer through the numbered email attachments',async t=>{
+  const {send,mail}=await setup(t)
+  const oldLogo=await png('blue')
+  const saved={...design,...preservedMark,size:'200 g',logoFile:new Blob([oldLogo]),options:{...defaults}}
+  const updated={...design,size:'30 g',logoFile:new Blob([logo]),options:{...defaults}}
+  for(const part of ['tin','box']){
+    const merged=mergeDesign(saved,updated,part)
+    const item={slug:project.product,quantity:400,boxQuantity:120,design:merged,preview:new Blob([preview]),boxPreview:new Blob([boxPreview])}
+    const {rows,attachments}=listPayload([{slug:machine.product},item])
+    const uploads=attachments.map(({index,key,file})=>[key+'-'+index,file])
+    const ref=await send(quotation(rows),uploads)
+    const {text,files}=await listMail(await mail(ref))
+    const [tin,box]=text.split('3. Cofanetti regalo')
+    const [a,b]=part==='tin'?[updated,saved]:[saved,updated]
+    for(const text of ['2. Lattine personalizzate','Quantità · 400 lattine','Argento · '+a.size,a.logo])assert(tin.includes(text),text)
+    for(const text of ['Quantità · 120 cofanetti','Formato · '+b.size,'Formati diversi.',b.logo])assert(box.includes(text),text)
+    assert(!tin.includes(b.logo) && !box.includes(a.logo))
+    assert.equal(files.length,4)
+    for(const [index,name,data] of [[0,'Item-2-Customer-logo.png',a.logoFile],[1,'Item-2-TinCaviar-3D.png',item.preview],
+      [2,'Item-3-Customer-box-logo.png',b.logoFile],[3,'Item-3-TinCaviar-3D.png',item.boxPreview]]){
+      assert(files[index].startsWith(name))
+      assert.deepEqual(fileContent(files[index]),Buffer.from(await data.arrayBuffer()))
+    }
+  }
+})
+
+test('a separately edited box on a single quote has its own mark, fit and numbered artwork',async t=>{
+  const {send,mail}=await setup(t)
+  const boxLogo=await png('green')
+  const ref=await send(edited({boxMatch:preservedMark,boxSize:'125 g'}),{logo,boxLogo,preview})
+  const [message,...files]=(await mail(ref)).split(/Content-Disposition: attachment; filename=/i)
+  const [tin,box]=messageText(message).split('2. Cofanetti regalo')
+  assert.match(tin,/Fill weight: 100 g/)
+  assert.match(tin,/Artwork: atelier.png/)
+  assert.doesNotMatch(tin,/winter.png|Scala 64%/)
+  for(const field of ['Formato · 125 g','winter.png','Scala 64%','Rotazione -25','X 13%','Y -4%'])assert(box.includes(field),field)
+  assert.doesNotMatch(box,/atelier.png/)
+  assert.equal(box.match(/compatibil/gi)?.length,1)
+  assert.equal(files.length,3)
+  assert(files[0].startsWith('Item-1-Customer-logo.png'))
+  assert(files[1].startsWith('Item-2-Customer-box-logo.png'))
+  assert(files[2].startsWith('Items-1-2-TinCaviar-3D.png'))
+  assert.deepEqual(fileContent(files[1]),boxLogo)
+})
+
+test('a previously matched box can keep its own brand or stay blank without inheriting the new tin artwork',async t=>{
+  const {send,mail}=await setup(t)
+  for(const brand of ['Old studio','']){
+    const request=edited({boxMatch:{brand},boxSize:design.size,options:{boxMode:'match',brand:'New studio'}})
+    const eml=await mail(await send(request,{logo,preview}))
+    const [tin,box]=messageText(eml).split('2. Cofanetti regalo')
+    assert.match(tin,/New studio/)
+    assert.match(box,/Formato · 100 g/)
+    assert.doesNotMatch(box,/atelier.png|New studio|compatibil|Customer-box-logo/i)
+    if(brand)assert(box.includes(brand))
+    else assert.doesNotMatch(box,/Marchio del cofanetto/)
+  }
+})
+
+test('saved box matches require exactly one valid brand or a complete logo placement',async t=>{
+  const {send,list}=await setup(t)
+  for(const change of [{logo:' '},{logo:'x'.repeat(301)},{logo:'file\nname'},{file:'bad'},
+    {brand:'mixed'},{ink:'blue'},{scale:9},{scale:101},{rotation:undefined},{rotation:181},
+    {x:undefined},{y:null},{x:.9,y:.9}]){
+    await send(edited({boxMatch:{...preservedMark,...change}}),{logo,boxLogo:logo,preview},422)
+  }
+  for(const boxMatch of [null,[],{},{brand:null},{brand:'a'.repeat(31)},{brand:'bad\0text'},{brand:'ok',extra:1}]){
+    await send(edited({boxMatch}),{logo,preview},422)
+  }
+  assert.deepEqual(await list(),[])
+})
+
+test('independent edits reject unexpected sizes, mixed box modes, misplaced settings and invalid uploads',async t=>{
+  const {send,list}=await setup(t)
+  const match={boxMatch:{brand:'Winter'}}
+  for(const change of [{boxSize:null},{boxSize:'3 g'},{boxSize:125},{boxSize:'100 g',gift:false},
+    {...match,gift:false},{...match,options:undefined},{...match,options:{boxMode:'plain'}},
+    {...match,options:{boxMode:'independent'}},{...match,boxLogo:''},{...match,boxPlacement:{}}]){
+    await send(edited(change),{logo,preview},422)
+  }
+  const marked=edited({boxMatch:preservedMark})
+  await send(marked,{logo,preview},422)
+  await send(marked,{logo,boxLogo:Buffer.from('bad file'),preview},422)
+  await send(edited({...marked.design,boxLogo:'duplicate.png'}),{logo,boxLogo:logo,preview},422)
+  await send(edited(match),{logo,boxLogo:logo,preview},422)
+  for(const extra of [match,{boxSize:'50 g'}]){
+    await send(quotation([boxRow({boxMode:'match'},extra)]),{'preview-0':preview},422)
+  }
+  assert.deepEqual(await list(),[])
+})
+
+test('a blank box quantity stays unspecified while the tin quantity and notes remain separate',async t=>{
+  const {send,mail}=await setup(t)
+  const details=quotation([{...project,quantity:400,notes:'Tin note',boxQuantity:null,boxNotes:'Box note'}])
+  const ref=await send(details,{'logo-0':logo,'preview-0':preview,'boxPreview-0':boxPreview})
+  const {text}=await listMail(await mail(ref))
+  const [tin,carton]=text.split('2. Cofanetti regalo')
+  assert.match(tin,/Quantità · 400 lattine/)
+  assert.match(tin,/Tin note/)
+  assert.doesNotMatch(tin,/Box note/)
+  assert.doesNotMatch(carton,/Quantità ·/)
+  assert.match(carton,/Box note/)
+  assert.doesNotMatch(carton,/400 lattine|Tin note/)
+})
+
+test('box fields are bounded, belong only to paired designs, and never affect a standalone tin',async t=>{
+  const {send,mail,list}=await setup(t)
+  for(const extra of [{boxQuantity:0},{boxQuantity:-1},{boxQuantity:1.5},{boxQuantity:1000000000},
+    {boxQuantity:'250'},{boxNotes:'x'.repeat(601)},{boxNotes:'a\0b'}]){
+    await send({...custom(),...extra},{logo,preview},422)
+  }
+  const tin={...custom(),design:{...design,gift:false}}
+  await send({...tin,boxQuantity:1},{logo,preview},422)
+  await send(quotation([{...machine,boxNotes:'Wrong row'}]),{},422)
+  await send(quotation([{...project,boxQuantity:0}]),{'logo-0':logo,'preview-0':preview,'boxPreview-0':boxPreview},422)
+  assert.deepEqual(await list(),[])
+  const eml=await mail(await send(tin,{logo,preview}))
+  assert.match(eml,/filename=Customer-logo.png/)
   assert.match(eml,/filename=TinCaviar-3D.png/)
-  assert.doesNotMatch(eml,/filename=Customer-logo/)
+  assert.doesNotMatch(eml,/Gift box|Cofanett|Shared 3D preview|quote tins and gift boxes separately/)
+  const retained={...project,design:{...tin.design,options:{boxText:'Deleted',boxMode:'independent'}}}
+  const files={'logo-0':logo,'preview-0':preview}
+  await send(quotation([retained]),{...files,'boxLogo-0':logo},422)
+  const saved=await mail(await send(quotation([retained]),files))
+  assert.match(saved,/Lista preventivo \(1\)/)
+  assert.match(saved,/filename=Item-1-Customer-logo.png/)
+  assert.doesNotMatch(saved,/Gift box|Cofanett|Deleted|Shared 3D preview|Customer-box-logo/)
+})
+
+test('removing either component mails only the retained product and its new proof',async t=>{
+  const {send,mail}=await setup(t)
+  const original={slug:project.product,quantity:210,preferred:'',notes:'Tin note',boxQuantity:45,boxNotes:'Box note',
+    design:{...design,logoFile:new Blob([logo]),options:{...defaults,boxMode:'match'}},
+    preview:new Blob([await png('blue')])}
+  for(const part of ['box','tin']){
+    const item=keepPart(original,part,new Blob([preview]))
+    const {rows,attachments}=quotePayload([item])
+    const files=attachments.map(({index,key,file})=>[key+'-'+index,file])
+    const ref=await send(quotation(rows),files)
+    const {text,files:parts}=await listMail(await mail(ref))
+    assert.match(text,/Lista preventivo \(1\)/)
+    assert.doesNotMatch(text,/Shared 3D preview|quote tins and gift boxes separately/)
+    if(part==='box'){
+      assert.match(text,/1\. Cofanetti regalo[\s\S]*Quantità · 45 cofanetti[\s\S]*Box note/)
+      assert.doesNotMatch(text,/Tin note|Tin finish|Lattine personalizzate/)
+    }else{
+      assert.match(text,/1\. Lattine personalizzate[\s\S]*Quantità · 210 lattine[\s\S]*Tin note/)
+      assert.doesNotMatch(text,/Box note|Cofanett|Gift box/)
+    }
+    assert.equal(parts.length,2)
+    assert(parts[0].startsWith(part==='box'?'Item-1-Customer-box-logo.png':'Item-1-Customer-logo.png'))
+    assert(parts[1].startsWith('Item-1-TinCaviar-3D.png'))
+    assert.deepEqual(fileContent(parts[1]),preview)
+  }
+})
+
+test('a retained gift box has one price position, a dedicated proof and no tin artwork or specifications',async t=>{
+  const {send,mail}=await setup(t)
+  const independent=boxRow({boxMode:'independent',boxText:'Selection',boxScale:60,boxColor:'#445566',
+    boxOriginal:false,boxInk:'#334455'},{boxLogo:'selection.png'})
+  const matched=boxRow({boxMode:'match'},{boxLogo:'studio.png',boxPlacement:{ink:'White',scale:72,rotation:-17,x:0.03,y:0.1}})
+  const brand=boxRow({boxMode:'match',brand:'Winter'})
+  const ref=await send(quotation([independent,matched,brand,boxRow(),machine]),{
+    'preview-0':preview,'boxLogo-0':logo,'preview-1':preview,'boxLogo-1':logo,'preview-2':preview,'preview-3':preview
+  })
+  const {text,files}=await listMail(await mail(ref))
+  for(const field of ['Lista preventivo (5)','1. Cofanetti regalo','Progetto · Gift order','Quantità · 150 cofanetti',
+    'Packaging note','Formato · 125 g','Selection','Scala 60%','#445566','selection.png',
+    '2. Cofanetti regalo','studio.png','Scala 72%','Rotazione -17','3. Cofanetti regalo','Winter','4. Cofanetti regalo','Senza grafica',
+    '5. Bilancia digitale'])assert(text.includes(field),field)
+  assert.doesNotMatch(text,/Lattine personalizzate|For tin item|Tin finish|Tin material|Fill weight|Chiusura|Shared 3D|quote tins and gift boxes separately/)
+  assert.deepEqual(files.map(part=>part.split(/\r?\n/)[0]),[
+    'Item-1-Customer-box-logo.png','Item-1-TinCaviar-3D.png','Item-2-Customer-box-logo.png',
+    'Item-2-TinCaviar-3D.png','Item-3-TinCaviar-3D.png','Item-4-TinCaviar-3D.png'
+  ])
+})
+
+test('a retained gift box rejects deleted tin data, unsupported options and ambiguous product identifiers',async t=>{
+  const {send,list}=await setup(t)
+  const box=boxRow()
+  for(const row of [{...box,part:'tin'},{...box,part:undefined},{...box,product:project.product},
+    {...box,design:null},{...box,boxQuantity:1},{...box,boxNotes:'Extra'},boxRow({},{gift:false}),
+    boxRow({},{size:'999 g'}),boxRow({},{logo:'tin.png'}),boxRow({},{finish:'Gold'}),
+    boxRow({},{options:null}),boxRow({boxMode:'unsupported'}),boxRow({accessories:undefined}),
+    boxRow({insert:'invalid'}),boxRow({closure:'vacuum'}),boxRow({boxText:'Hidden'}),
+    boxRow({boxMode:'independent',boxScale:101}),boxRow({boxMode:'match',boxColor:'#112233'})]){
+    await send(quotation([row]),{'preview-0':preview},422)
+  }
+  assert.deepEqual(await list(),[])
+})
+
+test('a retained gift box requires a valid proof and only its active box logo',async t=>{
+  const {send,list}=await setup(t)
+  const placement={ink:'White',scale:72,rotation:0,x:0,y:0}
+  const matched=boxRow({boxMode:'match'},{boxLogo:'studio.png',boxPlacement:placement})
+  const files={'preview-0':preview,'boxLogo-0':logo}
+  for(const change of [{scale:101},{rotation:null},{x:2},{ink:'bad'},{extra:'forbidden'}]){
+    const row=boxRow({boxMode:'match'},{boxLogo:'studio.png',boxPlacement:{...placement,...change}})
+    await send(quotation([row]),files,422)
+  }
+  for(const uploads of [{'preview-0':preview},{'boxLogo-0':logo},{...files,'logo-0':logo},
+    {...files,'boxLogo-0':Buffer.from('bad')},{...files,'preview-0':await sharp(preview).jpeg().toBuffer()}]){
+    await send(quotation([matched]),uploads,422)
+  }
+  await send(quotation([boxRow()]),files,422)
+  await send(quotation([boxRow({},{boxLogo:'hidden.png'})]),files,422)
+  await send(quotation([boxRow({boxMode:'match',brand:'Hidden'},{boxLogo:'studio.png',boxPlacement:placement})]),files,422)
+  assert.deepEqual(await list(),[])
+})
+
+test('one mixed quote keeps list order, blank quantities and each project’s own artwork across retries',async t=>{
+  const {send,mail,list}=await setup(t)
+  const second=await png('blue'),box=await png('green'),secondBox=await png('pink')
+  const gift={...design,size:'125 g',logo:'',boxLogo:'gift.png',boxLogoFile:new Blob([box]),
+    options:{...defaults,closure:'vacuum',boxMode:'independent',boxText:'Selection'}}
+  const {rows,attachments:uploads}=listPayload([
+    {slug:stock.product,size:stock.size,quantity:stock.quantity},
+    {id:'a',slug:project.product,title:'Winter',notes:'Deliver in December',design:{...design,logoFile:new Blob([logo])},
+      preview:new Blob([preview]),boxPreview:new Blob([boxPreview])},
+    {slug:machine.product,preferred:machine.preferred,quantity:null},
+    {id:'b',slug:project.product,title:'Spring',design:gift,quantity:350,boxQuantity:125,boxNotes:'Box only',
+      preview:new Blob([second]),boxPreview:new Blob([secondBox])},
+    {slug:stock.product,size:'500 g',quantity:3}
+  ])
+  const details=quotation(rows)
+  const files=uploads.reverse().map(({index,key,file})=>[key+'-'+index,file])
+  const [ref,retry]=await Promise.all([send(details,files),send(details,files)])
+  assert.equal(ref,retry)
+  assert.deepEqual(await list(),[ref+'.eml'])
+  const {text,files:attachments,pdfText,images}=await listMail(await mail(ref))
+  for(const field of ['['+ref+'] Lista preventivo (7)','1. Lattine vuote','2. Lattine personalizzate','Progetto · Winter',
+    'Deliver in December','3. Cofanetti regalo','4. Bilancia digitale','500 g','5. Lattine personalizzate',
+    'Progetto · Spring','Sottovuoto','Quantità · 350 lattine','Argento · 125 g','6. Cofanetti regalo',
+    'Selection','Grafica coordinata','Quantità · 125 cofanetti','Box only','7. Lattine vuote',
+    'Formati standard · 5 cartoni · 1300 lattine','Paese di destinazione · Italy','buyer@example.com','Sample order'])assert(text.includes(field),field)
+  assert.equal(text.match(/Quantità ·/g)?.length,2)
+  assert.equal(images,4)
+  for(const value of ['7 voci','Winter','Spring','Sottovuoto','Quantità · 125 cofanetti','1300 lattine','buyer@example.com'])assert(pdfText.includes(value),value)
+  assert.equal(attachments.length,6)
+  for(const [name,data] of [['Item-2-Customer-logo.png',logo],['Item-2-TinCaviar-3D.png',preview],
+    ['Item-3-TinCaviar-3D.png',boxPreview],['Item-5-TinCaviar-3D.png',second],
+    ['Item-6-Customer-box-logo.png',box],['Item-6-TinCaviar-3D.png',secondBox]]){
+    const part=attachments.find(s=>s.startsWith(name))
+    assert.ok(part,name)
+    assert.deepEqual(fileContent(part),data)
+  }
+})
+
+test('list uploads cannot be duplicated, shared, misnumbered or sent for a different product',async t=>{
+  const {send,list}=await setup(t)
+  const details=quotation([machine,project,{...project,design:{...design,logo:''}}])
+  const files={'logo-1':logo,'preview-1':preview,'boxPreview-1':boxPreview,'preview-2':preview,'boxPreview-2':boxPreview}
+  for(const key of ['preview','logo','logo-0','preview-0','boxLogo-1','logo-2','preview-3','preview-01','preview--1']){
+    await send(details,{...files,[key]:logo},422)
+  }
+  await send(details,[...Object.entries(files),['preview-1',preview]],422)
+  for(const key of Object.keys(files)){
+    const missing={...files}
+    delete missing[key]
+    await send(details,missing,422)
+  }
+  await send(details,{...files,'preview-2':Buffer.from('bad file')},422)
+  await send(details,{...files,'preview-2':await sharp(preview).jpeg().toBuffer()},422)
+  await send(custom(),{logo,preview,'preview-0':preview},422)
+  assert.deepEqual(await list(),[])
+  await send(details,files)
+})
+
+test('only paired list rows accept a second proof and both proofs must be valid PNGs',async t=>{
+  const {send,list}=await setup(t)
+  const pair=quotation([project])
+  const tin=quotation([{...project,design:{...design,gift:false}}])
+  const files={'logo-0':logo,'preview-0':preview,'boxPreview-0':boxPreview}
+  await send(pair,{'logo-0':logo,'preview-0':preview},422)
+  await send(pair,{'logo-0':logo,'boxPreview-0':boxPreview},422)
+  await send(pair,[...Object.entries(files),['boxPreview-0',boxPreview]],422)
+  for(const invalid of [Buffer.from('bad file'),await sharp(boxPreview).jpeg().toBuffer()]){
+    await send(pair,{...files,'boxPreview-0':invalid},422)
+  }
+  await send(tin,files,422)
+  await send(quotation([boxRow()]),{'preview-0':preview,'boxPreview-0':boxPreview},422)
+  await send(quotation([machine]),{'boxPreview-0':boxPreview},422)
+  await send(custom(),{logo,preview,boxPreview},422)
+  assert.deepEqual(await list(),[])
+})
+
+test('invalid rows or contact details abort the whole quote before it is saved',async t=>{
+  const {send,list}=await setup(t)
+  for(const items of [[],null,{},[null],Array(101).fill(machine),[machine,{product:'unknown'}],
+    [{...stock,size:'125 g'}],[{...stock,quantity:10000000}],[{...machine,quantity:1000000000}],
+    [{...machine,size:'30 g'}],[{...machine,quantity:0}],[{...machine,quantity:1.5}],
+    [{...machine,notes:'x'.repeat(601)}],[{...machine,title:'Test\nHeader'}]]){
+    await send(quotation(items),{},422)
+  }
+  for(const invalid of [{fullName:''},{email:'bad'},{destination:' '},{notes:'x'.repeat(1801)},{product:machine.product}]){
+    await send({...quotation([machine]),...invalid},{},422)
+  }
+  assert.deepEqual(await list(),[])
+})
+
+test('lists retain per-item image and design limits and always require a proof for each design',async t=>{
+  const {send,list}=await setup(t)
+  const submit=(extra,files,status)=>send(quotation([{...project,design:{...design,...extra}}]),files,status)
+  const files={'logo-0':logo,'preview-0':preview,'boxPreview-0':boxPreview}
+  for(const invalid of [{size:'990 g'},{scale:101},{options:{closure:'bad'}},{withoutPreview:true}]){
+    await submit(invalid,files,422)
+  }
+  const large=await sharp(preview).resize(2001,2000).png().toBuffer()
+  await submit({},{...files,'preview-0':large},422)
+  await submit({},{...files,'logo-0':Buffer.alloc(8*1024*1024+1)},413)
+  await submit({withoutPreview:true},{'logo-0':logo,'boxPreview-0':boxPreview},422)
+  assert.deepEqual(await list(),[])
+})
+
+test('a long list can include a full purchasing brief without relaxing single-product limits',async t=>{
+  const {send,mail}=await setup(t)
+  const items=Array(12).fill({...machine,notes:'A'.repeat(600)})
+  const notes='x'.repeat(1796)+'Done'
+  const details={...quotation(items),notes}
+  assert(JSON.stringify(details).length>8192)
+  const {text,files}=await listMail(await mail(await send(details)))
+  assert.equal(files.length,0)
+  assert(text.includes(notes))
+  assert.match(text,/12\. Bilancia digitale/)
+  await send({...contact,...machine,id:crypto.randomUUID(),notes},{},422)
+  await send({...custom(),quantity:null},{logo,preview},422)
 })

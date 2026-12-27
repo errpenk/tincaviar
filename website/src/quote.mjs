@@ -5,8 +5,8 @@ const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&l
 // Delivery is an explicit build choice. Preview builds can only prepare a draft in the visitor’s own email app.
 export function quoteDialog(products, {delivery = false} = {}) {
   const tins = products.find(product => product.category === 'tins')
-  const productOptions = products.map(({ slug, name, category }) =>
-    `<option value="${escape(slug)}" data-category="${escape(category)}"${slug === tins.slug ? ' selected' : ''}>${escape(name)}</option>`
+  const productOptions = products.map(({ slug, name, category, tailored }) =>
+    `<option value="${escape(slug)}" data-category="${escape(category)}"${tailored ? ' data-tailored' : ''}${slug === tins.slug ? ' selected' : ''}>${escape(name)}</option>`
   ).join('')
   const sizes = tins.variants.map(({size,unitsPerCarton}) =>
     `<option value="${escape(size)}" data-pack="${unitsPerCarton}">${escape(size)}</option>`
@@ -23,13 +23,14 @@ export function quoteDialog(products, {delivery = false} = {}) {
         </svg>
       </button>
     </div>
-    <p class="tq-mode" id="tq-mode" role="status"${delivery ? ' hidden' : ''}>${delivery ? '' : 'Controlla la richiesta e aprila nel tuo programma di posta. Il sito non invia messaggi né carica file in automatico.'}</p>
+    <p class="tq-mode" id="tq-mode" role="status"${delivery ? ' hidden' : ''}>${delivery ? '' : 'Controlla la richiesta prima di inviarla dal tuo programma di posta. La bozza include le immagini del progetto e i loghi utilizzati.'}</p>
     <div class="tq-design" hidden>
       <div class="tq-selection">
         <strong class="tq-package"></strong>
-        <span class="tq-art"></span>
+        <details class="tc-specs"><summary>Dettagli del progetto</summary><span class="tq-art"></span></details>
       </div>
       <button type="button" class="tq-save">Scarica l’anteprima</button>
+      <p class="tq-special-size tq-wide tc-special-size" hidden>Formato speciale. Misure e disponibilità da confermare.</p>
       <p class="tq-attachment"></p>
       <p class="tq-error" role="status"></p>
     </div>
@@ -61,6 +62,9 @@ export function quoteDialog(products, {delivery = false} = {}) {
       </label>
       <label hidden><span class="tq-units"></span>
         <input name="quantity" type="number" inputmode="numeric" min="1" step="1" max="${quantityLimits.units}" disabled>
+      </label>
+      <label hidden>Quantità (cofanetti)
+        <input name="boxQuantity" type="number" inputmode="numeric" min="1" step="1" max="${quantityLimits.units}" placeholder="Come le lattine" disabled>
       </label>
       <div class="tq-presets tq-wide" hidden>
         <button type="button" data-intent="125 g">125 g</button>

@@ -12,6 +12,43 @@
   const arrows=hero.querySelectorAll('.campaign-arrows button')
   const play=hero.querySelector('.play-toggle')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  rotateGuides()
+  function rotateGuides(){
+    const issue=document.querySelector('#newsletter .issue')
+    if(!issue)return
+    const links=issue.querySelectorAll('a')
+    if(links.length<2)return
+    let current=0,visible=false,hovered=false,timer
+    function advance(){
+      // Skip a missing or slow thumbnail without interrupting the other guides.
+      for(let offset=1;offset<links.length;offset++){
+        const next=(current+offset)%links.length
+        const img=links[next].querySelector('img')
+        if(!img.complete || !img.naturalWidth)continue
+        links[current].inert=true
+        links[next].inert=false
+        current=next
+        break
+      }
+      schedule()
+    }
+    function schedule(){
+      clearTimeout(timer)
+      if(!visible || document.hidden || hovered || reduced.matches || issue.matches(':focus-within'))return
+      timer=setTimeout(advance,6000)
+    }
+    new IntersectionObserver(([entry])=>{
+      visible=entry.intersectionRatio>=.5
+      schedule()
+    },{threshold:.5}).observe(issue)
+    issue.addEventListener('pointerenter',()=>{hovered=true;schedule()})
+    issue.addEventListener('pointerleave',()=>{hovered=false;schedule()})
+    issue.addEventListener('focusin',()=>clearTimeout(timer))
+    issue.addEventListener('focusout',schedule)
+    document.addEventListener('visibilitychange',schedule)
+    reduced.addEventListener('change',schedule)
+  }
+
   let slide=0,waiting=null,start,visible=false,paused=false,auto
   function schedule(){
     clearTimeout(auto)

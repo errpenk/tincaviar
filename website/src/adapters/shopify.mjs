@@ -4,7 +4,9 @@ export const shop=store+'products/tincaviar-lattine-per-caviale'
 export const cartBase=new URL('/cart/',store).href
 export const cartSeparator=':'
 export const cartQuery='?storefront=true'
-export const newsletter=store+'#shopify-section-sections--34331226669388__footer'
+const footer='sections--34331226669388__footer'
+export const newsletter=store+'#shopify-section-'+footer
+export const newsletterAction=store+'contact#newsletter-form-'+footer
 export const policies={privacy:store+'policies/privacy-policy',terms:store+'policies/terms-of-service',shipping:store+'policies/shipping-policy'}
 export const regionalStore=lang=>store+(lang==='it'?'':lang)
 

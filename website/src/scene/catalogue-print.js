@@ -8,7 +8,7 @@ function panel(x,y,z,width,angle=0,parent=new Matrix4(),flipX=1,flipY=1){
   pose.scale(new Vector3(width*flipX,width*flipY,1))
   return pose.premultiply(parent).invert()
 }
-function layout(key){
+function layout(key,hinge){
   if(key==='labels')return {type:'label'}
   if(key==='empty')return {type:'metal',panels:[panel(1.01,-.88,0,1.41474,0,undefined,1,-1)]}
   if(key==='roe'){
@@ -19,8 +19,9 @@ function layout(key){
   if(!planes)return
   const print={type:planes[0][0],panels:planes.map(([,x,y,z,width,angle])=>panel(x,y,z,width,angle))}
   if(key==='gift'){
-    const lid=new Matrix4().makeRotationX(75*Math.PI/180).setPosition(0,1.26,.496)
-    print.cover={type:'case',panels:[panel(0,1.26,-.16,2.18,0,lid,1,-1)]}
+    // Measure the outer face from the same rear edge used for articulation.
+    const lid=new Matrix4().makeRotationX(hinge.angle*Math.PI/180).setPosition(...hinge.pivot)
+    print.cover={type:'case',panels:[panel(0,-hinge.pivot[1],.282,2.18,0,lid)]}
   }
   return print
 }
@@ -50,8 +51,8 @@ function printMaps(view){
   }
 }
 
-export function cataloguePrint(key,view){
-  const layoutForKey=layout(key)
+export function cataloguePrint(key,view,hinge){
+  const layoutForKey=layout(key,hinge)
   if(!layoutForKey)return
   const texture=view.cataloguePrintMaps??=printMaps(view)
   return (material,finish,moving)=>{

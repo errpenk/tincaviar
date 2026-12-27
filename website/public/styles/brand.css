@@ -59,7 +59,7 @@
  .banner img{position:static;width:100%;height:auto;aspect-ratio:1.12;object-position:center}
  .story-cover img{object-position:89% center}
  .banner:before{content:none}
- .banner .wrap{padding-top:27px}
+ .banner .wrap{padding-top:40px}
  .banner h1{font-size:26px;line-height:1.35;max-width:none}
  .banner h1 br{display:none}
  .banner .wrap>p,.contact>div>p{margin:13px 0 21px;max-width:36em;color:#383838}

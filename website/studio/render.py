@@ -119,11 +119,16 @@ for key in keys.split(','):
         light('Front',(0,-4,2.1),62,4,1.8)
     else:
         light('Window',(-3.7,-3.3,6.6),820,4.2,5.5)
-        light('Knife',(3.6,.6,3.8),290,1.4,5.4)
-        if original:
-            light('Sweep',(3.6,4,5.8),520,3.8,1.8)
+        if key=='aluminium':
+            # Keep the new front lid's silver face visible between the two highlights.
+            light('Knife',(4.1,.6,3.8),130,1.1,5.4)
+            light('Sweep',(-.2,6.1,5.8),245,5,1.6)
         else:
-            light('Sweep',(-.2,4,5.8),660,5,2)
+            light('Knife',(3.6,.6,3.8),290,1.4,5.4)
+            if original:
+                light('Sweep',(3.6,4,5.8),520,3.8,1.8)
+            else:
+                light('Sweep',(-.2,4,5.8),660,5,2)
         light('Bounce',(-4.3,.6,1.95),110,1,2.7)
     for x,y,a in ((-3.7,-1,.3),(2.6,-4.2,.3),(4,2,-.6)):
         o=box('Band',(x,y,1.9),(1.2,.03,4),flag,0,(0,0,a))

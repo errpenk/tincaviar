@@ -2,12 +2,13 @@
 import {read,put,remove} from '../workshop/storage.js'
 import {readLogo} from './read-logo.js'
 import {placement} from './placement.js'
+import {initEditor} from './editor.js'
 import {decorate} from './imprint.js'
 
 const base=document.currentScript.src
 const editor=document.querySelector('#designer')
 const viewer=editor?.querySelector('#showroom')
-const key='tc-print'
+const key='tc-print'+window.tcScope
 const stock=new Image()
 const stamps=new Map()
 let selected=null,version,revision=0,debounce,storedFile,storedId
@@ -172,12 +173,15 @@ async function persist(){
 }
 function start(){
   if(editor){
-    editor.readLogo=readLogo
+    initEditor(editor,readLogo)
+    // A quote line owns its saved image. Neither another tab's current logo
+    // nor opening a box with no tin should replace it or the shared draft.
+    if(viewer.dataset.part)return
     const flush=()=>{if(debounce){clearTimeout(debounce);persist()}}
     addEventListener('pagehide',flush)
     document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
     viewer.addEventListener('design',e=>{
-      if(!['logo','resume','scale','placement','ink'].includes(e.detail))return
+      if(!['logo','resume','clear','scale','placement','ink'].includes(e.detail))return
       clearTimeout(debounce)
       if(['scale','placement'].includes(e.detail))debounce=setTimeout(persist,120)
       else persist()
@@ -187,5 +191,5 @@ function start(){
   addEventListener('pageshow',restore)
   restore()
 }
-if(editor&&!editor.applyLogo)document.addEventListener('DOMContentLoaded',start,{once:true})
+if(editor&&!editor.updateDesign)editor.addEventListener('designer-init',start,{once:true})
 else start()

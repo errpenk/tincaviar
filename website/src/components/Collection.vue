@@ -13,14 +13,18 @@ const custom=featured.find(p=>p.key==='custom')
   <section class="assortment paper" id="range">
     <header id="all" class="range-header">
       <h1>Lattine per caviale e cofanetti</h1>
-      <p>Scegli tra <a class="material-link" href="/tinplate-caviar-tins/">banda stagnata</a> e <a class="material-link" href="/aluminium-caviar-tins/">alluminio</a>. Ti aiutiamo ad abbinare formato, chiusura e finitura alla grafica del tuo marchio.</p>
+      <div aria-live="polite">
+        <p v-for="row in tinLinks.filter(row=>row.summary)" :key="row.id" :id="row.id==='all'?null:row.id" :data-series="row.id" :hidden="row.id!=='all'">
+          {{row.summary[0]}}<br>{{row.summary[1]}}
+        </p>
+      </div>
     </header>
     <TileGrid :items="group" :categories="tinGroups">
       <template #filters>
         <nav aria-label="Categorie di lattine e cofanetti">
           <template v-for="row in tinLinks" :key="row.href">
             <button v-if="row.dialog" type="button" class="bare" aria-haspopup="dialog" :aria-controls="row.dialog">{{row.name}}</button>
-            <a v-else :id="row.id==='all'?null:row.id" :data-filter="row.id" :href="row.href" :aria-current="row.id==='all'?'page':null">{{row.name}}</a>
+            <a v-else :data-filter="row.id" :href="row.href" :aria-current="row.id==='all'?'page':null">{{row.name}}</a>
           </template>
         </nav>
       </template>

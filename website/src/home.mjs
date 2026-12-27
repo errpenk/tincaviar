@@ -5,6 +5,8 @@ import {network} from './network.mjs'
 import {icon,linkArrow} from './icons.mjs'
 import {picture} from './layout.mjs'
 import {featured} from './content/catalog.mjs'
+import {guides} from './content/guides.mjs'
+import {newsletterAction} from './storefront.mjs'
 
 const compare=`<section id="compare" class="comparison paper" aria-labelledby="compare-title">
   <div class="wrap compare-wrap">
@@ -43,6 +45,27 @@ const compare=`<section id="compare" class="comparison paper" aria-labelledby="c
     </div>
   </div>
 </section>`
+const finishes=[
+  ['print','Stampa di precisione','Dettaglio della stampa sul coperchio nero'],
+  ['lacquer','Verniciatura uniforme','Vernice nera e filetti dorati lungo il bordo arrotondato del coperchio'],
+  ['brush','Spazzolatura fine','Sottili striature parallele sul fianco dorato della lattina']
+]
+const craft=`<section id="craft" class="paper" aria-labelledby="craft-title">
+  <div class="wrap">
+    <h2 id="craft-title">La precisione in ogni dettaglio</h2>
+    <p>Dalla superficie del metallo alla nitidezza della stampa, ogni dettaglio contribuisce al risultato finale.</p>
+    <div class="craft-grid">
+      ${finishes.map(([key,title,alt],i)=>`<figure>
+        <div class="craft-view">
+          <img loading="lazy" decoding="async" width="528" height="440" src="/images/craft-${key}.webp" alt="${alt}">
+          <canvas aria-hidden="true"></canvas>
+        </div>
+        <figcaption><span aria-hidden="true">0${i+1}</span>${title}</figcaption>
+      </figure>`).join('')}
+    </div>
+  </div>
+</section>`
+
 const campaign = `<section class="campaign" aria-label="In evidenza su TinCaviar" aria-roledescription="carosello">
   <div class="campaign-photos">
     ${slides.map(({src,alt,portrait,desktop},i)=>portrait?`<picture${i?' aria-hidden="true"':''}>
@@ -79,7 +102,36 @@ const showcase=`<section id="collection" class="showcase paper">
   </nav>
 </section>`
 
-export const home = (designer,assembly,products,trade)=>campaign+showcase+designer+compare+products+assembly+trade+network()+dining()+faq
+const featuredGuides=[
+  'blog/private-label-caviar-packaging',
+  'blog/caviar-tin-sizes',
+  'blog/how-to-open-a-caviar-tin'
+].map(slug=>guides.find(guide=>guide.slug===slug))
+
+const newsletter=`<section id="newsletter" class="paper" aria-labelledby="newsletter-title">
+  <div class="wrap">
+    <div>
+      <h2 id="newsletter-title">Iscriviti alla newsletter</h2>
+      <p>Lascia la tua e-mail per ricevere le novità sui prodotti TinCaviar e idee per personalizzare le tue confezioni.</p>
+    </div>
+    <form method="post" action="${newsletterAction}" accept-charset="UTF-8" aria-labelledby="newsletter-title">
+      <input type="hidden" name="form_type" value="customer">
+      <input type="hidden" name="utf8" value="✓">
+      <input type="hidden" name="contact[tags]" value="newsletter">
+      <input type="email" name="contact[email]" autocomplete="email" enterkeyhint="send" placeholder="Indirizzo e-mail" aria-label="Indirizzo e-mail" required>
+      <button class="btn" type="submit">Iscriviti</button>
+    </form>
+    <div class="issue">
+      ${featuredGuides.map(({slug,name,image},i)=>`<a href="/${slug}/"${i?' inert':''}>
+        <img loading="lazy" src="${image}" alt="">
+        <div><span>Dalle nostre guide</span><strong>${name}</strong></div>
+        ${icon('arrow')}
+      </a>`).join('')}
+    </div>
+  </div>
+</section>`
+
+export const home = (designer,assembly,products,trade)=>campaign+showcase+designer+newsletter+compare+craft+products+assembly+trade+network()+dining()+faq
 
 export const feature = ({heading,body,src,alt,action,style=''})=>`
   <section class="feature ${style}">

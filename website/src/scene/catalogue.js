@@ -5,6 +5,8 @@ import {
 import {pearls} from './tin.js'
 import {proportions} from './formats.js'
 import {cataloguePrint,printShader} from './catalogue-print.js'
+import {covers} from './covers.js'
+import {pullTab} from './pull-tab.js'
 import {unzlibSync} from 'fflate'
 import {constrained} from './display.js'
 
@@ -66,8 +68,15 @@ varying vec2 tint;
 #endif
 uniform mat4 reference;
 uniform vec3 sheetNormal;
+#ifdef CLIP
+uniform float opening;
+#endif
 void main(){
   P=position;
+  #ifdef CLIP
+    // Let the folded fasteners clear the seam before lifting the sleeve.
+    P.xz+=normalize(P.xz)*.055*smoothstep(0.,.12,opening);
+  #endif
   #ifdef SALMON_ROE
     // Measure the surface in radii of the oil droplet inside this egg.
     oilRay=(position-oil.xyz)/oil.w;
@@ -75,9 +84,9 @@ void main(){
   #endif
   sheetEdge=1.-abs(dot(normal,sheetNormal));
   N=mat3(modelMatrix)*normal;
-  V=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;
+  V=cameraPosition-(modelMatrix*vec4(P,1.)).xyz;
   lightSpace=reference*vec4(position,1.);
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
 }`
 
 // Output is calibrated directly to the sRGB gallery images.
@@ -91,13 +100,12 @@ uniform int finish;
 uniform sampler2D studioLight,referenceDepth,ink;
 uniform vec3 eye;
 uniform float fidelity;
+uniform float opening;
 #ifdef WORK_SURFACE
 uniform sampler2D lowerShade,upperShade;
 uniform vec3 levels;
 #endif
-#if defined(COLD_BAYS) || defined(SALMON_ROE) || defined(TC_IMPRINT)
 uniform vec3 origin;
-#endif
 ${printShader}
 #ifdef SALMON_ROE
 // Intersect the reflected ray with the same rectangular lights as the still.
@@ -173,7 +181,7 @@ void main(){
         float taper=max(abs(uv.y-.375)-.31,abs(uv.x)-(.438-.224*uv.y));
         float hole=length(uv*vec2(1.,1.12))-.288;
         float contact=max(min(min(head,nose),taper),-hole);
-        col*=1.-.48*(1.-smoothstep(-.032,.085,contact));
+        col*=1.-.48*(1.-smoothstep(-.032,.085,contact))*(1.-smoothstep(0.,.18,opening));
       }else if(P.y>=.696)col*=.9+.107*soft-.23*beam(soft-.63,.154);
     #endif
     #ifdef AJAR
@@ -181,7 +189,7 @@ void main(){
       float radius=length(P.xz);
       if(P.y<.46 && radius<1.002){
         float occlusion=1.-smoothstep(.63,1.54,length(P.xz+vec2(0.,.66)));
-        col*=vec3(1.,.934,.81)*(1.-.59*occlusion);
+        col*=mix(vec3(1.,.934,.81)*(1.-.59*occlusion),vec3(1.),smoothstep(.5,.8,opening));
       }
     #endif
   }else if(finish==3){
@@ -217,7 +225,7 @@ void main(){
   }else if(finish==16){
     col=vec3(.087,.084,.093)+.063*soft+.019*noise2(floor(P.xy*300.))+.06*rim;
   }else if(finish==17){
-    vec2 d=(P.xz-vec2(-.374,.40015))/.938;
+    vec2 d=((P-origin).xz-vec2(-.374,0.))/.938;
     d=mat2(.9992,.03999,-.03999,.9992)*d;
     vec2 xy=d/.826;
     float w=1.+.00731*xy.x-.054*xy.y;
@@ -313,6 +321,12 @@ void main(){
     col=vec3(.034,.042,.044)+.025*soft+.036*ribbon+.044*strip;
   }else if(finish==32){
     col=vec3(.96,.883,.71);
+  }else if(finish==34){
+    col=vec3(.082,.25,.68)+vec3(.083,.16,.265)*soft+.056*strip+.061*window;
+  }else if(finish==36){
+    col=vec3(.16,.88,.57)+.08*soft;
+  }else if(finish==37){
+    col=vec3(.94,.21,.15)+.09*soft;
   }else if(finish==26){
     col=vec3(.652,.71,.752)*(.8+.24*soft)+.05*strip;
   }else{
@@ -380,6 +394,9 @@ void main(){
   #ifdef TC_IMPRINT
     col=imprint(col,(P-origin).xzy*vec3(1.,-1.,1.),soft);
   #endif
+  #ifdef WRAPPER
+    alpha*=1.-smoothstep(0.,.18,opening);
+  #endif
   gl_FragColor=vec4(clamp(col,0.,1.),alpha);
 }`
 
@@ -392,7 +409,8 @@ const finishes={
   'Roe membrane':19,'Salmon bed':33,'Brushed inox':20,'LCD grey':21,'LCD ink':22,'Expanded polystyrene':23,
   'Frozen pouch':24,'Welded film':25,'Frost emboss':26,
   'Cabinet steel':27,'Midnight enamel':28,'Sturgeon roe':29,'Clear pressure plate':30,
-  'Display glass':31,'Display warm white':32,Gunmetal:15
+  'Display glass':31,'Display warm white':32,Gunmetal:15,
+  'Blue LCD':34,'Status green':36,'Stop red':37,'Gauge needle':37
 }
 
 // Calibrate the lens with the studio sensor width and principal point.
@@ -416,19 +434,21 @@ export function catalogueView(asset,kit,stage,camera,renderer,scene,view){
   const reference=new Matrix4().multiplyMatrices(ref.projectionMatrix,ref.matrixWorldInverse)
   const resolution=constrained?512:768
   const target=asset.supports?null:new WebGLRenderTarget(resolution,resolution,{depthTexture:new DepthTexture(resolution,resolution)})
-  const {key,hinges=[],supports}=asset
-  const imprint=cataloguePrint(key,view)
+  const {key,hinges=[],lids,supports}=asset
   const [hinge]=hinges
-  const joints=hinges.map((h,i)=>({...h,group:i?kit.group(root):moving,points:toPoints(h.moving)}))
+  const imprint=cataloguePrint(key,view,hinge)
+  const joints=(lids||hinges).map((h,i)=>({...h,group:i?kit.group(root):moving,points:toPoints(h.moving)}))
   const sheetNormal=new Vector3(0,1,0)
   if(hinge?.axis==='X')sheetNormal.applyAxisAngle(new Vector3(1,0,0),hinge.angle*Math.PI/180)
   const common={
+    opening:{value:0},
     sheetNormal:{value:sheetNormal},
     reference:{value:reference},eye:{value:ref.position},studioLight:{value:asset.image},
     referenceDepth:{value:target?.depthTexture},ink:{value:asset.art}
   }
   const baseLight={value:1},lidLight={value:1}
   const box=key==='gift',empty=key==='empty',printed=key==='printed',vacuum=key.startsWith('vacuum')
+  const upright=key==='roe'||key==='cooler'
   const origin=new Vector3(-asset.center[0],-asset.center[2],asset.center[1])
   common.origin={value:origin}
   if(supports){
@@ -438,6 +458,7 @@ export function catalogueView(asset,kit,stage,camera,renderer,scene,view){
   }
   const bytes=unzlibSync(Uint8Array.from(atob(asset.data),s=>s.charCodeAt(0)))
   const overlays=[]
+  const display={}
   let cursor=0,oilOffset=0
   for(const [name,count,length,moves] of asset.groups){
     const rows=new Int16Array(bytes.buffer,bytes.byteOffset+cursor,count*6)
@@ -473,14 +494,19 @@ export function catalogueView(asset,kit,stage,camera,renderer,scene,view){
       }
       geometry.setAttribute('oil',oil)
     }
-    const transparent=finish===13 || finish===30
+    const wrapper=key==='sterile' && (finish===13 || finish===14)
+    const transparent=finish===13 || finish===30 || wrapper
     const material=new ShaderMaterial({vertexShader,fragmentShader,uniforms:{...common,finish:{value:finish},fidelity:moves?lidLight:baseLight},
       defines:salmon?{SALMON_ROE:1}:supports?{WORK_SURFACE:1}:key==='cold-table'?{COLD_BAYS:1}:asset.key==='125g'?{AJAR:1}:asset.key==='easy-open'?{PULL_TAB:1}:{},
       side:DoubleSide,transparent,depthWrite:!transparent,forceSinglePass:true})
+    if(wrapper)material.defines.WRAPPER=1
+    if(key==='stapled' && finish===3)material.defines.CLIP=1
     imprint?.(material,finish,moves)
     const mesh=kit.mesh(moves?(joints[moves-1]?.group??moving):fixed,geometry,material)
+    if(asset.panel)display[name]=mesh
+    if(key==='easy-open')mesh.userData.peel=moves
     // Transparent acrylic and the cutout foil decal have no opaque depth.
-    if(transparent || finish===18)overlays.push(mesh)
+    if(finish===13 || finish===30 || finish===18)overlays.push(mesh)
   }
   // Rasterise the actual mesh once for occlusion in the original studio pose.
   // Never reuse a stale depth map after a WebGL context restore.
@@ -528,22 +554,25 @@ export function catalogueView(asset,kit,stage,camera,renderer,scene,view){
     joint.group.position.copy(joint.pivot)
     for(const mesh of joint.group.children)mesh.position.copy(joint.pivot).negate()
   }
-  const pivot=hinge?joints[0].pivot:box?origin.clone().add(new Vector3(0,.496,-1.26)):
+  const pivot=joints.length?joints[0].pivot:
     empty?origin.clone().add(new Vector3(1.01,0,.88)):new Vector3(0,printed?.48:.61,0)
-  if(!hinge){
+  if(!joints.length){
     for(const mesh of moving.children)mesh.position.copy(pivot).negate()
     moving.position.copy(pivot)
   }
+  const peel=key==='easy-open'?pullTab(moving,bed,kit,view):null
+  const liftCovers=lids && covers(key,joints,bed,kit,view,origin)
   function articulate(open,right){
-    if(hinge){
+    common.opening.value=open
+    if(peel){
+      peel.draw(open)
+    }else if(liftCovers){
+      liftCovers(open)
+    }else if(hinge){
       for(const [i,joint] of joints.entries()){
         const amount=i?right:open
         joint.group.rotation[joint.axis==='X'?'x':'y']=(amount-1)*joint.angle*Math.PI/180
       }
-    }else if(box){
-      // Same hinge and gilt rim clearance as the Blender turn sequence.
-      moving.rotation.x=(1-open)*105*Math.PI/180
-      moving.position.y=pivot.y+(1-open)*.1275
     }else if(empty){
       const t=1-open
       const {aspect}=proportions(view.dataset.size)
@@ -568,7 +597,7 @@ export function catalogueView(asset,kit,stage,camera,renderer,scene,view){
       }
       bed.visible=open>.01
     }
-    if(!hinge)lidLight.value=baseLight.value*(box||empty?open:1-open)
+    if(!hinge && !peel && !lids)lidLight.value=baseLight.value*(empty?open:1-open)
   }
   const travel=new Vector3(.84,1.47,-1.32)
   function restore(){
@@ -579,7 +608,12 @@ export function catalogueView(asset,kit,stage,camera,renderer,scene,view){
     fixed.scale.setScalar(1)
     moving.position.copy(pivot)
     moving.rotation.set(0,0,0)
-    for(const joint of joints)joint.group.rotation.set(0,0,0)
+    common.opening.value=0
+    peel?.draw(0)
+    for(const joint of joints){
+      joint.group.position.copy(joint.pivot)
+      joint.group.rotation.set(0,0,0)
+    }
     moving.scale.setScalar(1)
     depthPass()
     shadowRoot.visible=true
@@ -591,7 +625,7 @@ export function catalogueView(asset,kit,stage,camera,renderer,scene,view){
     return points
   }
   const points=toPoints(asset.bounds)
-  const fixedPoints=hinge?toPoints(asset.fixed):points
+  const fixedPoints=asset.fixed?toPoints(asset.fixed):points
   const [x,y,z]=asset.direction
   const yaw=Math.atan2(x,-y),pitch=Math.atan2(z,Math.hypot(x,y))
   const center=new Vector3(0,Math.max(...points.map(p=>p.y))/2,0)
@@ -604,15 +638,18 @@ export function catalogueView(asset,kit,stage,camera,renderer,scene,view){
     articulate(open,rightOpen)
     const a=angle+yaw,el=Math.max(.12,Math.min(1.55,pitch+tilt))
     const offset=1-Math.cos(angle)*Math.cos(tilt)
-    const change=Math.max(hinge?1-Math.min(open,rightOpen):0,Math.min(1,offset*7))
+    const motion=upright?1-open:key==='125g'?Math.abs(2*open-1):lids||peel?open:0
+    const change=Math.max(hinge?1-Math.min(open,rightOpen):0,Math.min(1,offset*7),Math.min(1,motion*4))
     if(hinge){
       // Drop the reference lighting before the moving doors expose new surfaces.
       baseLight.value=Math.max(0,1-change*4)**2
       lidLight.value=baseLight.value
     }
-    // The upright lid is partly hidden behind the roe in the still. Hand
-    // the whole tin over to live shading before that silhouette is exposed.
-    if(key==='roe')baseLight.value=Math.max(0,1-change*6)**2
+    if(lids||peel){
+      // Remove the reference shadows as the hidden surfaces become visible.
+      baseLight.value=upright?Math.max(0,1-change*6)**2:Math.max(0,1-motion*5)
+      lidLight.value=baseLight.value
+    }
     const unfold=box||empty?1-open:printed||vacuum?open:0
     const settle=Math.max(change,unfold)
     look.copy(targetCenter).lerp(center,settle)
@@ -630,14 +667,18 @@ export function catalogueView(asset,kit,stage,camera,renderer,scene,view){
     let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity
     function measure(p,joint){
       projected.copy(p)
-      if(joint)projected.sub(joint.pivot).applyQuaternion(joint.group.quaternion).add(joint.pivot)
+      if(joint)projected.sub(joint.pivot).applyMatrix4(joint.group.matrix)
       projected.applyMatrix4(camera.matrixWorldInverse)
       const u=-projected.x/projected.z,v=-projected.y/projected.z
       left=Math.min(left,u);right=Math.max(right,u)
       bottom=Math.min(bottom,v);top=Math.max(top,v)
     }
     for(const p of fixedPoints)measure(p)
-    for(const joint of joints)for(const p of joint.points)measure(p,joint)
+    for(const joint of joints){
+      joint.group.updateMatrix()
+      for(const p of joint.points)measure(p,joint)
+    }
+    if(peel)for(const p of peel.points)measure(p)
     const original=36/asset.photo.lens
     const minSide=Math.min(camera.aspect,1)
     const free=Math.max((right-left)/camera.aspect,top-bottom,original*.64/minSide)/.8
@@ -655,13 +696,23 @@ export function catalogueView(asset,kit,stage,camera,renderer,scene,view){
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
     renderer.render(scene,camera)
   }
-  // The stationary cabinet also participates in picking, so a hidden
-  // door cannot be toggled by tapping the rear wall.
-  function hitDoor(x,y){
+  // The body and contents occlude the lid when viewed from behind.
+  function pick(x,y){
     const ray=new Raycaster()
     ray.setFromCamera({x,y},camera)
-    const [hit]=ray.intersectObjects([...fixed.children,...moving.children],false)
-    return hit?.object.parent===moving
+    const groups=joints.length?joints.map(j=>j.group):[moving]
+    // The bent sheet may extend outside its closed bounding sphere.
+    if(peel)for(const mesh of moving.children)mesh.geometry.computeBoundingSphere()
+    const [hit]=ray.intersectObjects([fixed,...groups,...(bed.visible?[bed]:[])],true)
+      .filter(({object})=>!object.material.defines?.WRAPPER)
+    if(!hit)return
+    if(groups.includes(hit.object.parent))return 'lid'
+    if(asset.panel){
+      const p=hit.point.sub(origin)
+      for(const [id,[x,y,z]] of Object.entries(asset.panel.buttons)){
+        if(Math.hypot(p.x-x,p.y-z,p.z+y)<.154)return id
+      }
+    }
   }
-  return {draw,root,restore,hitDoor}
+  return {draw,root,restore,pick,display,origin}
 }

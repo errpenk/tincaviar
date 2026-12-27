@@ -23,17 +23,18 @@ const cards=items.map((p,i)=>({p,defer:!!origin || i>=4,photo:p.tile,alternate:p
   </div>
   <div class="tile-grid" :id="origin?'related-products':null">
     <article v-for="({p,defer,photo,alternate,category},i) of cards" :key="p.slug" :data-category="category">
-      <a :href="'/'+p.slug+'/'">
+      <a :href="'/'+p.slug+'/'" :draggable="alternate?'false':null">
         <div v-if="!photo" class="still no-photo">Immagine non disponibile</div>
         <div v-else class="still" :class="{swipe:equipment && alternate}">
-          <noscript v-if="defer"><img :src="photo" :alt="p.name" loading="lazy"></noscript>
-          <img :src="defer?null:photo" :data-cover="defer?photo:null" :alt="p.name" width="1000" height="1000" :loading="!origin && i<2?'eager':'lazy'" decoding="async">
-          <img v-if="alternate" class="alternate" :data-src="alternate" :data-hover-src="galleryTile(p.slug,'hover')" alt="" width="1000" height="1000" decoding="async">
+          <noscript v-if="defer"><img :src="photo" :alt="p.name" loading="lazy" draggable="false"></noscript>
+          <img :src="defer?null:photo" :data-cover="defer?photo:null" :alt="p.name" width="1000" height="1000" :loading="!origin && i<2?'eager':'lazy'" decoding="async" draggable="false">
+          <img v-if="alternate" class="alternate" :data-src="alternate" :data-hover-src="galleryTile(p.slug,'hover')" alt="" width="1000" height="1000" decoding="async" draggable="false">
         </div>
+        <span v-if="photo && p.tailored" class="tile-reference">Immagine indicativa</span>
         <div class="tile-name">
           <h3>{{p.name}}</h3>
-          <p v-if="equipment">{{p.subtitle || p.product.subtitle}}</p>
           <span v-if="p.slug==='empty-caviar-tins'">8 formati standard</span>
+          <span v-else-if="p.tailored">Soluzione su misura · Prezzo su richiesta</span>
           <span v-else-if="origin || equipment">Prezzo su richiesta</span>
           <span v-else-if="p.slug==='custom-caviar-tins'">Con il tuo marchio</span>
           <span v-else-if="p.slug==='caviar-gift-boxes'">Prezzo per cofanetto su richiesta · Disponibilità da confermare</span>

@@ -17,12 +17,15 @@
   addEventListener('keydown',()=>root.classList.remove('using-pointer'),true)
 
   const trigger=document.querySelector('[data-menu]')
-  // Keep the selected category visible in the horizontal mobile navigation.
-  const category=document.querySelector('.equipment .range-bar [aria-current="page"]')
-  if(category){
-    const bar=category.parentElement
-    bar.scrollLeft=category.offsetLeft-(bar.clientWidth-category.offsetWidth)/2
-  }
+  // Logged-in pages receive an opaque, site-specific account key.
+  // Guest keys stay unchanged so existing local projects remain available.
+  const account=window.tcAccount=JSON.parse(document.getElementById('tc-account')?.textContent||'null')
+  const scope=window.tcScope=account?':'+account.scope:''
+  const session='tc-session:'+document.querySelector('link[rel=home]').pathname
+  try{localStorage.setItem(session,scope)}catch{}
+  addEventListener('storage',e=>{
+    if(e.key===session && e.newValue!==scope)location.reload()
+  })
   const menu=document.getElementById('menu')
   let menuStyle
   function prepareMenu(){
@@ -65,10 +68,10 @@
   // Only the artwork module reads local designs. No file data goes in page URLs.
   const print=()=>window.artworkReady??=asset('artwork.js')
   if(document.body.hasAttribute('data-print'))print()
-  function stored(){try{if(localStorage['tc-print'])print()}catch{}}
+  function stored(){try{if(localStorage['tc-print'+scope])print()}catch{}}
   stored()
   addEventListener('pageshow',stored)
-  addEventListener('storage',e=>{if(e.key==='tc-print')print()})
+  addEventListener('storage',e=>{if(e.key==='tc-print'+scope)print()})
   const sections=all(home?'#designer,#compare,#assembly,#network,#dining,#faq':'#delivery.network,#anatomy')
   let workshopStyles
   const near=el=>{
@@ -137,10 +140,16 @@
   },true)
 
   if(document.querySelector('.banner,.feature:not(.portrait) .feature-media'))asset('parallax.js').catch(()=>{})
-  function count(){
-    try{document.getElementById('bag-count').textContent=localStorage.getItem('tc-count')||''}catch{}
-  }
-  count()
-  addEventListener('pageshow',count)
-  addEventListener('storage',count)
+  const countKey='tc-count'+scope
+  const badge=document.getElementById('bag-count')
+  if(account)badge.textContent=account.count||''
+  else try{badge.textContent=localStorage.getItem(countKey)||''}catch{}
+  addEventListener('pageshow',e=>{
+    if(!e.persisted)return
+    try{
+      if(localStorage.getItem(session)!==scope)return location.reload()
+      badge.textContent=localStorage.getItem(countKey)||''
+    }catch{}
+  })
+  addEventListener('storage',e=>{if(e.key===countKey)badge.textContent=e.newValue||''})
 })()

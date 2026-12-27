@@ -11,8 +11,7 @@ const original=item.sourcePhoto
 const finishes={Gold:'Oro',Silver:'Argento',Black:'Nero'}
 const sizes=item.slug==='original-caviar-tins'?originalSizes:null
 const accessory=item.category==='accessory'
-const answers=productInquiry(item)
-const consult=accessory?'Chiedi informazioni su formati e disponibilità':'Richiedi campioni e disegni'
+const inquiry=productInquiry(item,'Richiedi campioni e disegni')
 </script>
 <template>
   <section class="brief paper" :class="{'text-detail':!hasPhotos}">
@@ -36,7 +35,7 @@ const consult=accessory?'Chiedi informazioni su formati e disponibilità':'Richi
           <span aria-live="polite">01 / 02</span>
           <button class="bare" aria-label="Immagine successiva" data-rotate="1" v-html="icon('next')"></button>
         </div>
-        <button v-if="item.mesh==='sterilizer'" class="bare gallery-door" type="button" data-gallery-door aria-expanded="true">Chiudi sportello</button>
+        <button v-if="item.mesh==='sterilizer'" class="bare gallery-door" type="button" data-gallery-door aria-expanded="true" aria-label="Chiudi lo sportello">Chiudi</button>
         <a v-if="item.model" class="view-3d" href="#showroom" aria-label="Esplora il modello 3D"><i v-html="icon('cube')"></i>3D</a>
         <button class="bare expand-view" aria-label="Ingrandisci l’immagine" aria-haspopup="dialog" v-html="icon('zoom')"></button>
       </div>
@@ -57,10 +56,10 @@ const consult=accessory?'Chiedi informazioni su formati e disponibilità':'Richi
       </div>
       <div class="cta-row">
         <a v-if="item.preview" class="btn" :href="'/custom-caviar-tins/'+item.preview">Aggiungi il tuo logo</a>
-        <button type="button" class="btn" :class="{outline:item.preview}" :data-quote="item.slug" :data-notes="item.note">Richiedi un preventivo</button>
+        <button type="button" class="btn" :class="{outline:item.preview}" :data-quote="item.slug" :data-notes="item.note">{{item.tailored?'Richiedi un preventivo su misura':'Richiedi un preventivo'}}</button>
         <a v-if="printed" class="bare text-link" href="/custom-caviar-tins/">Personalizza con il tuo logo</a>
         <a v-if="item.model" class="bare text-link" href="#showroom">Esplora il modello 3D</a>
-        <button v-else-if="hasPhotos && !accessory" type="button" class="bare text-link" :data-quote="item.slug" :data-notes="answers">{{consult}}</button>
+        <button v-else-if="hasPhotos && !accessory" type="button" class="bare text-link" :data-quote="item.slug" :data-notes="inquiry.note">{{inquiry.label}}</button>
       </div>
       <div class="brief-story">
         <a class="match-link" href="#pairings">Prodotti correlati<span v-html="icon('down')"></span></a>
@@ -71,15 +70,17 @@ const consult=accessory?'Chiedi informazioni su formati e disponibilità':'Richi
         <details name="product-information">
           <summary>Cosa indicare nella richiesta?<span v-html="icon('plus')"></span></summary>
           <dl class="specs"><div v-for="[title,value] in item.checks" :key="title"><dt>{{title}}</dt><dd>{{value}}</dd></div></dl>
-          <p v-if="accessory">Descrivici come lavori e quali formati usi. Ti aiutiamo a verificare la compatibilità, la disponibilità e i tempi di consegna.</p>
+          <p v-if="item.tailored">In base alla tua richiesta, ti proponiamo il modello e la configurazione più adatti. Nel preventivo confermiamo le specifiche, la disponibilità e i tempi di consegna.</p>
+          <p v-else-if="accessory">Descrivici come lavori e quali formati usi. Ti aiutiamo a verificare la compatibilità, la disponibilità e i tempi di consegna.</p>
           <p v-else>Per ciascun formato verifichiamo con te le specifiche e le opzioni di personalizzazione. Ti confermiamo l’ordine minimo e i tempi di consegna.</p>
-          <button type="button" class="bare text-link" :data-quote="item.slug" :data-notes="answers">{{consult}}</button>
+          <button type="button" class="bare text-link" :data-quote="item.slug" :data-notes="inquiry.note">{{inquiry.label}}</button>
         </details>
       </div>
     </div>
   </section>
   <dialog v-if="hasPhotos" class="enlarged" aria-label="Immagine del prodotto ingrandita">
     <button class="bare detail-zoom" type="button" aria-label="Ingrandisci il dettaglio" aria-pressed="false"><img alt=""></button>
+    <span v-if="item.tailored" class="zoom-reference">Immagine indicativa</span>
     <button class="bare" aria-label="Chiudi l’immagine" autofocus v-html="icon('close')"></button>
     <button v-if="multiple" class="bare" aria-label="Immagine precedente" data-rotate="-1" v-html="icon('prev')"></button>
     <button v-if="multiple" class="bare" aria-label="Immagine successiva" data-rotate="1" v-html="icon('next')"></button>

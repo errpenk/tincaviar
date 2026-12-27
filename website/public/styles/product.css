@@ -147,7 +147,7 @@
  .editorial{--height:clamp(480px,76svh,890px)}
  .product-info{min-height:0}
  .product-info,.product-main~.live>div+div{width:min(545px,100% - var(--gutter)*2)}
- .product-info>div{padding-block:24px 36px}
+ .product-info>div{padding-block:36px}
  .product-info h1{margin:7px 0 10px;font-size:23px}
  .product-info p{text-wrap:pretty}
  .size-picker,.product-actions{margin-top:22px}

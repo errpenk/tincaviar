@@ -25,7 +25,7 @@
       animation-timeline:view();
       animation-range:entry 0% entry 55%
     }
-    @keyframes story-entry{from{opacity:.5;translate:0 14px}}
+    @keyframes story-entry{from{opacity:.5;translate:0 var(--entry-shift,14px)}}
   }
 }
 @media(max-width:730px){

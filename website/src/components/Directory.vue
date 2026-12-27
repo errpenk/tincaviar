@@ -6,15 +6,10 @@ const cold=item.slug==='cold-chain-packaging'
 const machines=item.slug==='caviar-packaging-machines'
 </script>
 <template>
-  <section class="assortment paper equipment" :class="{'equipment-index':item.slug==='machines-accessories','text-catalog':!item.image}">
+  <section class="assortment paper equipment">
     <header class="range-header">
       <h1>{{item.heading}}</h1>
-      <nav v-if="item.slug==='machines-accessories'" class="equipment-picks" aria-label="Macchinari e utensili per il caviale">
-        <a class="text-link" href="/ot-caviar-tin-opener/">Chiave per OT</a>
-        <a class="text-link" href="/vacuum-sealer-for-caviar-tins/">Macchina sottovuoto</a>
-        <a class="text-link" href="/caviar-repacking-equipment/">Riconfezionamento</a>
-      </nav>
-      <p v-else>{{item.intro}}</p>
+      <p>{{item.summary[0]}}<br>{{item.summary[1]}}</p>
     </header>
     <TileGrid :items="group" equipment>
       <template #filters>
@@ -40,6 +35,11 @@ const machines=item.slug==='caviar-packaging-machines'
         <h2>Come organizzare il riconfezionamento</h2>
         <p>Parti dal peso netto delle Original Tin e dal numero di lattine da riempire per lotto. Elenca gli utensili per il porzionamento e gli accessori per il riempimento, la refrigerazione e l’etichettatura. Nella richiesta di preventivo puoi indicare i modelli e le misure delle lattine in uso.</p>
       </template>
+      <nav v-if="item.slug==='machines-accessories'" class="equipment-picks" aria-label="Macchinari e utensili per il caviale">
+        <a class="text-link" href="/ot-caviar-tin-opener/">Chiave per OT</a>
+        <a class="text-link" href="/vacuum-sealer-for-caviar-tins/">Macchina sottovuoto</a>
+        <a class="text-link" href="/caviar-repacking-equipment/">Riconfezionamento</a>
+      </nav>
       <a class="text-link" href="/blog/repacking-training/">Leggi la guida al riconfezionamento</a>
     </div>
   </section>

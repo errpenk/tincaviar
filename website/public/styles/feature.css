@@ -23,6 +23,6 @@
  .feature.reverse .feature-media{order:0}
  .feature-media{min-height:0;aspect-ratio:1.12}
  .feature.portrait .feature-media{aspect-ratio:1}
- .feature-copy{padding:30px var(--gutter) 42px;width:100%}
+ .feature-copy{padding:42px var(--gutter);width:100%}
  .feature-copy>p{margin:13px 0 10px;max-width:none}
 }

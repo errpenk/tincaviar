@@ -4,11 +4,18 @@ import {mkdir, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {requests} from './content/requests.mjs'
 import {sizes} from './content/formats.mjs'
+import {boxLines,contacts,isPair,isSpecial,optionLines,quantityLimits,quoteEntry,quoteParts,quoteText,quoteUnit,totals} from './workshop/order.js'
+import {validOption} from './workshop/options.js'
+import {quotePdf} from './quote-pdf.mjs'
 
 const products=new Map(requests.map(p=>[p.slug,p]))
+const catalog=Object.fromEntries(products)
 const cartons=new Map(sizes)
 const MiB=1024*1024
-const maximum=16*MiB+32768
+// The whole list shares the original upload budget, including multipart overhead.
+const attachmentLimit=24*MiB
+const maximum=attachmentLimit+32768
+const maxItems=100
 const email=/^[a-zA-Z0-9.!#$%&'*+/=?^_\x60{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 class Problem extends Error {
@@ -35,19 +42,56 @@ async function multipart(req){
     check(length<=maximum,limit,413)
     chunks.push(chunk)
   }
-  let fields,details
+  let fields,details,json
   try{
     fields=await new Response(Buffer.concat(chunks),{headers:{'Content-Type':type}}).formData()
-    const json=fields.get('details')
-    if(typeof json==='string' && json.length<=8192)details=JSON.parse(json)
+    json=fields.get('details')
+    if(typeof json==='string' && json.length<=8192*maxItems)details=JSON.parse(json)
   }catch{throw new Problem(400,'The request is incomplete. Please try again.')}
-  const keys=[...fields.keys()]
-  check(keys.every(k=>['details','logo','preview'].includes(k)) && new Set(keys).size===keys.length)
   check(details && typeof details.id==='string' && uuid.test(details.id))
-  return {details,logo:fields.get('logo'),preview:fields.get('preview')}
+  const list=details.items!==undefined
+  if(list){
+    check(Array.isArray(details.items) && details.items.length>0 && details.items.length<=maxItems)
+    check(!('product' in details || 'design' in details || 'lines' in details ||
+      'boxQuantity' in details || 'boxNotes' in details))
+  }
+  const rows=list?details.items:[details]
+  check(json.length<=8192*rows.length)
+  const entries=rows.map(row=>{
+    const product=products.get(row?.product)
+    check(product)
+    if(row.part!==undefined){
+      check(list && row.part==='box' && product.slug==='caviar-gift-boxes' && row.design?.gift===true)
+      // The product form can retain an empty preferred-format field.
+      check(!field(row.preferred,100))
+      check(Object.keys(row).every(k=>['part','product','quantity','title','notes','preferred','design'].includes(k)))
+    }
+    const pair=isPair(row)
+    if(!pair)check(row.boxQuantity===undefined && row.boxNotes===undefined)
+    return {row,product,pair,files:{}}
+  })
+  // An index is the position in the complete list, including non-design rows.
+  // Only accept the exact field names for this request, in any multipart order.
+  const seen=new Set()
+  let bytes=0
+  for(const [key,file] of fields){
+    check(!seen.has(key))
+    seen.add(key)
+    if(key==='details')continue
+    const match=(list?/^(logo|boxLogo|preview|boxPreview)-(0|[1-9]\d*)$/:/^(logo|boxLogo|preview)$/).exec(key)
+    check(match && file instanceof File)
+    const entry=entries[Number(match[2]||0)]
+    check(entry?.row.design,'Attachments require a custom design.')
+    if(match[1]==='boxPreview')check(entry.pair)
+    bytes+=file.size
+    check(bytes<=attachmentLimit,limit,413)
+    entry.files[match[1]]=file
+  }
+  return {details,entries,list}
 }
 
-async function attachment(file,preview=false){
+async function attachment(file,kind,number,shared=false){
+  const preview=kind==='preview'
   const invalid=preview?'The 3D preview could not be read. Please refresh it.':'Choose a valid PNG, JPEG or WebP logo and try again.'
   check(file instanceof File && file.size>0,invalid)
   check(file.size<=8*MiB,'Please keep each attachment under 8 MB.',413)
@@ -63,75 +107,224 @@ async function attachment(file,preview=false){
     check(meta.format===format && meta.width<=8192 && meta.height<=8192 && !(meta.pages>1),invalid)
     await img.resize(1,1).toBuffer()
   }catch{throw new Problem(422,invalid)}
-  return {filename:preview?'TinCaviar-3D.png':'Customer-logo.'+(format==='jpeg'?'jpg':format),
+  const base=kind==='boxLogo'?'Customer-box-logo.':'Customer-logo.'
+  const prefix=shared?'Items-'+number+'-'+(number+1)+'-':number?'Item-'+number+'-':''
+  return {filename:prefix+(preview?'TinCaviar-3D.png':base+(format==='jpeg'?'jpg':format)),
     contentType:'image/'+format,content}
 }
 
-async function prepare({details:d,logo,preview}){
-  const product=products.get(d.product)
-  check(product)
+function quantity(n,limit=quantityLimits.units){
+  if(n!=null)check(Number.isSafeInteger(n) && n>0 && n<=limit)
+  return n
+}
+
+function singleStock(rows,lines){
+  check(Array.isArray(rows) && rows.length>0 && rows.length<=cartons.size)
+  const seen=new Set()
+  let total=0
+  for(const row of rows){
+    check(row && cartons.has(row.size) && !seen.has(row.size))
+    seen.add(row.size)
+    const count=quantity(row.cartons,quantityLimits.cartons)
+    check(count!=null)
+    const n=cartons.get(row.size)*count
+    total+=n
+    lines.push(row.size+' · '+count+' carton(s) · '+n+' tins')
+  }
+  lines.push('Total tins: '+total)
+}
+
+function checkOptions(options){
+  check(options && typeof options==='object' && !Array.isArray(options))
+  for(const [key,value] of Object.entries(options))check(validOption(key,value))
+}
+
+function checkPlacement({ink,scale,rotation,x,y}){
+  check(['Original','Gold foil','White'].includes(ink))
+  check(Number.isInteger(scale) && scale>=10 && scale<=100)
+  if(rotation!==undefined){
+    check(Number.isInteger(rotation) && Math.abs(rotation)<=180)
+    check(Number.isFinite(x) && Number.isFinite(y) && Math.hypot(x,y)<=1)
+  }
+}
+
+function checkBoxPlacement(place){
+  check(place && typeof place==='object' && place.rotation!==undefined)
+  check(Object.keys(place).every(k=>['ink','scale','rotation','x','y'].includes(k)))
+  checkPlacement(place)
+}
+
+// Editing only the tin can leave a previously matched box with its own
+// artwork. A text-only match (including an empty brand) has no logo file.
+function checkBoxMatch(design){
+  const match=design.boxMatch
+  check(design.gift && design.options?.boxMode==='match' && design.boxLogo===undefined)
+  check(match && typeof match==='object' && !Array.isArray(match))
+  if(Object.hasOwn(match,'brand')){
+    check(Object.keys(match).length===1 && validOption('brand',match.brand))
+  }else{
+    const {logo,...placement}=match
+    field(logo,300,true)
+    checkBoxPlacement(placement)
+  }
+}
+
+// A retained box has its own proof and, even when reusing the original
+// artwork, a box logo only. No tin settings or files belong to this row.
+async function addBox({row:{design},number,files:{logo,boxLogo,preview}},attachments){
+  check(Object.keys(design).every(k=>['size','gift','boxLogo','boxPlacement','options'].includes(k)))
+  check(cartons.has(design.size)||isSpecial(design.size))
+  const artwork=field(design.boxLogo,300)
+  const {options}=design
+  checkOptions(options)
+  const active=['boxMode','accessories','insert']
+  check(active.every(key=>Object.hasOwn(options,key)))
+  if(options.boxMode==='independent')active.push('boxColor','boxText','boxInk','boxScale')
+  if(artwork && options.boxMode==='match'){
+    checkBoxPlacement(design.boxPlacement)
+  }else{
+    check(design.boxPlacement===undefined)
+    if(artwork){
+      check(options.boxMode==='independent')
+      active.push('boxOriginal')
+    }else if(options.boxMode==='match')active.push('brand')
+  }
+  check(Object.keys(options).every(key=>active.includes(key)))
+  check(!logo && preview && Boolean(artwork)===Boolean(boxLogo))
+  if(boxLogo)attachments.push(await attachment(boxLogo,'boxLogo',number))
+  attachments.push(await attachment(preview,'preview',number))
+  return {...design,boxLogo:artwork}
+}
+
+async function addDesign({row,product,number,files:{logo,boxLogo,preview,boxPreview}},list,attachments){
+  const {design}=row
+  check(design.boxPlacement===undefined)
+  check(product.category==='custom' && (cartons.has(design.size)||isSpecial(design.size)))
+  check(['Gold','Silver','Black','Custom'].includes(design.finish) && typeof design.gift==='boolean')
+  const options=design.options
+  if(options!==undefined)checkOptions(options)
+  if(design.boxSize!==undefined)check(design.gift && (cartons.has(design.boxSize)||isSpecial(design.boxSize)))
+  if(design.boxMatch!==undefined)checkBoxMatch(design)
+  if(design.finish==='Custom')check(options?.color)
+  if(design.material!==undefined)check(['Tinplate','Aluminium'].includes(design.material))
+  const artwork=field(design.logo,300)
+  const boxArtwork=field(design.boxLogo,300)
+  check(!boxArtwork || (design.gift && options?.boxMode==='independent'))
+  check(Boolean(artwork)===Boolean(logo),'Your logo is missing. Please reselect it before sending.')
+  check(Boolean(boxArtwork || design.boxMatch?.logo)===Boolean(boxLogo),'Reselect the gift box logo before sending.')
+  // Only the single-product form offers an explicit preview opt-out.
+  const omit=design.withoutPreview===true
+  check(omit?!list && !preview:preview,'Please wait for the design preview and try again.')
+  if(list && design.gift)check(boxPreview,'Please wait for the gift box preview and try again.')
+  if(artwork){
+    checkPlacement(design)
+    attachments.push(await attachment(logo,'logo',number))
+  }
+  if(list)attachments.push(await attachment(preview,'preview',number))
+  if(boxLogo)attachments.push(await attachment(boxLogo,'boxLogo',number+1))
+  if(list && design.gift)attachments.push(await attachment(boxPreview,'preview',number+1))
+  if(!list && preview)attachments.push(await attachment(preview,'preview',number,design.gift))
+  const clean={...design,logo:artwork}
+  if(!design.boxMatch)clean.boxLogo=boxArtwork
+  if(list && design.rotation===undefined)Object.assign(clean,{rotation:0,x:0,y:0})
+  return clean
+}
+
+// Keep the original single-product email, including its optional combined proof.
+async function singleMessage(entry,reference,buyer,attachments){
+  const {row,product,pair,files}=entry
+  entry.number=pair?1:0
+  const lines=['TinCaviar quote request '+reference]
+  if(pair)lines.push('Please quote tins and gift boxes separately.')
+  lines.push('',(pair?'1. ':'')+product.name)
+  if(product.category==='tins')singleStock(row.lines,lines)
+  else{
+    const preferred=field(row.preferred,100)
+    if(preferred && !row.design)lines.push('Requested format: '+preferred)
+    if(row.quantity!=null)lines.push('Quantity: '+quantity(row.quantity))
+    else check(!['custom','accessories'].includes(product.category),'Please enter a quantity.')
+  }
+  if(row.design){
+    const d=await addDesign(entry,false,attachments)
+    if(d.material)lines.push('Tin material: '+d.material)
+    const finish=d.finish==='Custom'?'Custom '+d.options.color:d.finish
+    lines.push('Fill weight: '+d.size,'Tin finish: '+finish)
+    if(isSpecial(d.size))lines.push('Formato speciale. Misure e disponibilità da confermare.')
+    lines.push(...optionLines({...d,gift:false}))
+    if(d.logo){
+      lines.push('Artwork: '+d.logo,'Logo appearance: '+d.ink,'Logo size: '+d.scale+'%')
+      if(d.rotation!==undefined){
+        lines.push('Logo rotation (clockwise): '+d.rotation+'°','Offset from centre (% of print radius, right/down): '+(d.x*100).toFixed(2)+', '+(d.y*100).toFixed(2))
+      }
+    }else lines.push('No tin logo supplied.')
+    if(pair){
+      const [,box]=quoteParts(row)
+      const notes=field(box.notes,600,false,true)
+      lines.push('','2. '+products.get(box.slug).name,'For tin item 1',
+        'Quantity: '+(quantity(box.quantity)??'not specified'),...boxLines(d))
+      if(notes)lines.push('Item notes:',notes)
+      if(files.preview)lines.push('','Shared 3D preview for items 1 and 2: '+attachments.at(-1).filename)
+    }
+    if(!files.preview)lines.push('3D preview unavailable. Customer elected to send without it.')
+    lines.push('Visual reference only. Confirm final specifications and artwork with the customer.')
+  }
+  lines.push('','Delivery country: '+buyer.destination,'Name: '+buyer.fullName,'Email: '+buyer.email)
+  if(buyer.company)lines.push('Company: '+buyer.company)
+  if(buyer.notes)lines.push('','Project details:',buyer.notes)
+  return {title:pair?'Lista preventivo (2)':product.name,text:lines.join('\n')}
+}
+
+// Use only validated fields, server-side catalogue data and decoded proofs
+// for the shared list text and PDF. Multipart indexes always address input
+// rows, while mail filenames follow each expanded product position.
+async function listMessage(entries,buyer,attachments){
+  const rows=[]
+  for(const entry of entries){
+    const {row,product,files,pair}=entry
+    entry.number=rows.length+1
+    check(row.lines===undefined && row.items===undefined)
+    check(row.design==null || typeof row.design==='object' && !Array.isArray(row.design))
+    const item={slug:product.slug,unit:quoteUnit(product),title:field(row.title,84),
+      notes:field(row.notes,600,false,true),preferred:field(row.preferred,100)}
+    if(product.category==='tins'){
+      check(cartons.has(row.size) && !item.preferred)
+      item.size=row.size
+      item.quantity=quantity(row.quantity,quantityLimits.cartons)
+    }else{
+      check(!field(row.size,100))
+      item.quantity=quantity(row.quantity)
+    }
+    if(row.design){
+      item.design=row.part==='box'?await addBox(entry,attachments):await addDesign(entry,true,attachments)
+      if(pair){
+        item.boxQuantity=quantity(row.boxQuantity)
+        item.boxNotes=field(row.boxNotes,600,false,true)
+      }else{
+        item.part=row.part||'tin'
+        item.preview=files.preview
+      }
+    }
+    rows.push(...quoteParts(item,{tin:files.preview,box:files.boxPreview}))
+  }
+  const items=rows.map(item=>quoteEntry(item,catalog))
+  const info={buyer,contacts,items,total:totals(rows.filter(item=>item.quantity!=null))}
+  const content=await quotePdf(info)
+  attachments.push({filename:'TinCaviar-Richiesta.pdf',contentType:'application/pdf',content})
+  return {title:'Lista preventivo ('+items.length+')',text:quoteText(info)}
+}
+
+async function prepare({details:d,entries,list}){
   const name=field(d.fullName,90,true)
   const reply=field(d.email,150,true)
   check(email.test(reply),'Please enter your business email address.')
-  const company=field(d.company,100), destination=field(d.destination,80,true)
-  const notes=field(d.notes,600,false,true)
+  const buyer={fullName:name,email:reply,company:field(d.company,100),
+    destination:field(d.destination,80,true),notes:field(d.notes,list?1800:600,false,true)}
   const reference='TC-'+d.id.replaceAll('-','').slice(0,14).toUpperCase()
-  const lines=['TinCaviar quote request '+reference,'',product.name]
   const attachments=[]
-  if(product.category==='tins'){
-    check(Array.isArray(d.lines) && d.lines.length>0 && d.lines.length<=cartons.size)
-    const seen=new Set()
-    let total=0
-    for(const row of d.lines){
-      check(row && cartons.has(row.size) && !seen.has(row.size))
-      check(Number.isSafeInteger(row.cartons) && row.cartons>=1 && row.cartons<=9999999)
-      seen.add(row.size)
-      const n=cartons.get(row.size)*row.cartons
-      total+=n
-      lines.push(row.size+' · '+row.cartons+' carton(s) · '+n+' tins')
-    }
-    lines.push('Total tins: '+total)
-  }else{
-    const preferred=field(d.preferred,100)
-    if(preferred && !d.design)lines.push('Requested format: '+preferred)
-    if(d.quantity!=null){
-      check(Number.isSafeInteger(d.quantity) && d.quantity>0 && d.quantity<=999999999)
-      lines.push('Quantity: '+d.quantity)
-    }else check(!['custom','accessories'].includes(product.category),'Please enter a quantity.')
-  }
-  const design=d.design
-  if(design){
-    check(product.category==='custom' && cartons.has(design.size))
-    check(['Gold','Silver','Black'].includes(design.finish) && typeof design.gift==='boolean')
-    if(design.material!==undefined){
-      check(['Tinplate','Aluminium'].includes(design.material))
-      lines.push('Tin material: '+design.material)
-    }
-    const artwork=field(design.logo,300)
-    check(Boolean(artwork)===Boolean(logo),'Your logo is missing. Please reselect it before sending.')
-    check(!!preview !== (design.withoutPreview===true),'Please wait for the design preview and try again.')
-    lines.push('Fill weight: '+design.size,'Tin finish: '+design.finish,'Gift box: '+(design.gift?'Yes':'No'))
-    if(artwork){
-      check(['Original','Gold foil','White'].includes(design.ink))
-      check(Number.isInteger(design.scale) && design.scale>=10 && design.scale<=100)
-      lines.push('Artwork: '+artwork,'Logo appearance: '+design.ink,'Logo size: '+design.scale+'%')
-      if(design.rotation!==undefined){
-        const {rotation,x,y}=design
-        check(Number.isInteger(rotation) && Math.abs(rotation)<=180)
-        check(Number.isFinite(x) && Number.isFinite(y) && Math.hypot(x,y)<=1)
-        lines.push('Logo rotation (clockwise): '+rotation+'°','Offset from centre (% of print radius, right/down): '+(x*100).toFixed(2)+', '+(y*100).toFixed(2))
-      }
-      attachments.push(await attachment(logo))
-    }else lines.push('No customer logo supplied.')
-    if(preview)attachments.push(await attachment(preview,true))
-    else lines.push('3D preview unavailable. Customer elected to send without it.')
-    lines.push('Visual reference only. Confirm final specifications and artwork with the customer.')
-  }else check(!logo && !preview,'Attachments require a custom design.')
-  lines.push('','Delivery country: '+destination,'Name: '+name,'Email: '+reply)
-  if(company)lines.push('Company: '+company)
-  if(notes)lines.push('','Project details:',notes)
-  return {reference,message:{subject:'['+reference+'] '+product.name,replyTo:{address:reply,name},
-    text:lines.join('\n'),attachments,disableFileAccess:true,disableUrlAccess:true}}
+  const {title,text}=list?await listMessage(entries,buyer,attachments):
+    await singleMessage(entries[0],reference,buyer,attachments)
+  return {reference,message:{subject:'['+reference+'] '+title,replyTo:{address:reply,name},
+    text,attachments,disableFileAccess:true,disableUrlAccess:true}}
 }
 
 export function quotationService({port,live=false,env=process.env,folder=path.resolve('.local-mail')}){

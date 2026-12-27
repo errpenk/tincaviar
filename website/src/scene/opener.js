@@ -1,22 +1,26 @@
-import {ExtrudeGeometry, Path, ShaderMaterial, Shape, Vector2} from 'three'
+import {ExtrudeGeometry, Path, ShaderMaterial, Shape} from 'three'
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // The tool and the cut in the velvet share the same shoulder and handle profile.
 // In the drawing +Y is the head. It faces the back of the case after rotation.
-function outline(clearance=0){
-  const c=clearance
+function outline(fold){
   const path=new Shape()
-  path.moveTo(-.298,1.14+c)
-  path.lineTo(.298,1.14+c)
-  path.bezierCurveTo(.476+c,1.14+c,.585+c,.995+c,.585+c,.81)
-  path.bezierCurveTo(.585+c,.523,.171+c,.538,.171+c,.115)
-  path.lineTo(.171+c,-1.033-c)
-  path.quadraticCurveTo(.171+c,-1.075-c,.135,-1.075-c)
-  path.lineTo(-.135,-1.075-c)
-  path.quadraticCurveTo(-.171-c,-1.075-c,-.171-c,-1.033-c)
-  path.lineTo(-.171-c,.115)
-  path.bezierCurveTo(-.171-c,.538,-.585-c,.523,-.585-c,.81)
-  path.bezierCurveTo(-.585-c,.995+c,-.476-c,1.14+c,-.298,1.14+c)
+  path.moveTo(-.298,1.14)
+  path.lineTo(.298,1.14)
+  path.bezierCurveTo(.476,1.14,.585,.995,.585,.81)
+  path.bezierCurveTo(.585,.523,.171,.538,.171,.115)
+  if(fold){
+    path.lineTo(.171,fold)
+    path.lineTo(-.171,fold)
+  }else{
+    path.lineTo(.171,-1.033)
+    path.quadraticCurveTo(.171,-1.075,.135,-1.075)
+    path.lineTo(-.135,-1.075)
+    path.quadraticCurveTo(-.171,-1.075,-.171,-1.033)
+  }
+  path.lineTo(-.171,.115)
+  path.bezierCurveTo(-.171,.538,-.585,.523,-.585,.81)
+  path.bezierCurveTo(-.585,.995,-.476,1.14,-.298,1.14)
   return path
 }
 
@@ -72,7 +76,7 @@ void main(){
   gl_FragColor=vec4(clamp(color,0.,1.),1.);
 }`
 
-function opener(kit,parent){
+export function opener(kit,parent){
   const tool=kit.group(parent)
   const gold=new ShaderMaterial({vertexShader,fragmentShader})
   const bevel={bevelThickness:.013,bevelSize:.013,bevelSegments:5,curveSegments:18}
@@ -107,21 +111,8 @@ function opener(kit,parent){
     }
     kit.mesh(tool,finished,gold,0,.013,0).rotation.x=-Math.PI/2
   }
-  return tool
-}
-
-export function fitOpener(kit,body,pad){
-  const angle=.024,size=.637,x=1.69,z=.049
-  const tool=opener(kit,body)
-  tool.scale.setScalar(size)
-  tool.rotation.y=angle
-  tool.position.set(x,.65,z)
-  const origin=new Vector2(),offset=new Vector2(x,-z)
-  const points=outline(.139).getPoints(18).map(p=>p.multiplyScalar(size).rotateAround(origin,angle).add(offset))
-  pad.holes.push(new Path(points))
-  const base=new Shape(points)
-  const felt=kit.material(0,[.01,.009,.012])
-  felt.uniforms.shade.value=.16
-  const backing=kit.mesh(body,new ExtrudeGeometry(base,{depth:.392,bevelEnabled:false}),felt,0,.258,0)
-  backing.rotation.x=-Math.PI/2
+  tool.name='gift-key'
+  // The rolled lip extends beyond the flat blank at the end of the handle.
+  const end=Math.min(...fold.getPoints(bevel.curveSegments).map(p=>p.x))
+  return {tool,contour:outline(end).getPoints(bevel.curveSegments).slice(0,-1),bevel:bevel.bevelSize}
 }

@@ -118,28 +118,122 @@ def gasket(name,loc,w,d,r,thickness,height,material,rot=(0,0,0)):
     return bevel(ob,min(height,thickness)*.29)
 
 
+SEALER_TOP=1.85
+SEALER_BED=SEALER_TOP-.2645
+
+
+# Button face centres and visible LCD area, shared by the model and viewer.
+SEALER_PANEL={
+    'power':(-1.05,-1.233,1.219), 'program':(-1.05,-1.233,.824),
+    'minus':(-.68,-1.233,.824), 'plus':(-.34,-1.233,.824),
+    'start':(0,-1.233,.824), 'stop':(.34,-1.233,.824),
+}
+SEALER_LCD=(-.17,-1.206,1.219,1.28,.388)
+SEALER_GAUGE=(.91,1.098)
+
+
+def sealer_panel():
+    from accessories import mesh
+    from studio import rgb
+
+    def light(name,colour,strength):
+        material=mat(name,colour,.08,.28)
+        shader=material.node_tree.nodes['Principled BSDF'].inputs
+        shader['Emission Color'].default_value=rgb(colour)
+        shader['Emission Strength'].default_value=strength
+        return material
+
+    blue=light('Blue LCD','#0453e5',.64)
+    green=light('Status green','#36dd94',.65)
+    red=light('Stop red','#f23f37',.38)
+
+    mid=1.027
+    # Rolled chrome trim around a matte black, radiused instrument panel.
+    pad((0,-1.156,mid),2.64,.998,.032,chrome,.147,.009,FRONT)
+    pad((0,-1.174,mid),2.596,.954,.024,black,.128,.008,FRONT)
+    x,y,z,w,h=SEALER_LCD
+    pad((x,-1.188,z),w+.069,h+.069,.019,steel,.052,.006,FRONT)
+    pad((x,-1.198,z),w+.043,h+.043,.012,lens,.043,.005,FRONT)
+    pad((x,y+.004,z),w,h,.008,blue,.029,.003,FRONT)
+
+    for name,(x,y,z) in SEALER_PANEL.items():
+        cyl('Button socket',(x,-1.191,z),.148,.019,lens,.007,FRONT,n=48)
+        ring('Button collar',(x,y+.022,z),.136,.116,.040,chrome,.004,FRONT,n=48)
+        cyl('Key '+name,(x,y+.016,z),.119,.032,rubber,.007,FRONT,n=48)
+
+        # Flat, flush legends and a nearly coplanar bezel keep the symbols
+        # centred on the keys even at the steeper angles of the turn.
+        def icon(points,ink=white):
+            verts=[(x+u,y-.0006,z+v) for u,v in points]
+            mesh(name+' symbol',verts,[tuple(range(len(verts)))],ink,False)
+
+        def bar(half_width,half_height,level=0):
+            a,b=half_width,half_height
+            icon([(-a,level-b),(a,level-b),(a,level+b),(-a,level+b)])
+
+        if name=='power':
+            ring('Power lamp',(x,y+.002,z),.13,.122,.003,green,0,FRONT,n=48)
+            angles=[radians(32+296*i/48) for i in range(49)]
+            icon([(-r*sin(a),r*cos(a)) for r,arc in [(.071,angles),(.051,reversed(angles))] for a in arc])
+            bar(.0105,.039,.032)
+        elif name=='program':
+            for level in (-.045,0,.045):bar(.064,.0095,level)
+        elif name=='minus':
+            bar(.068,.011)
+        elif name=='plus':
+            a,b=.068,.011
+            icon([(-b,-a),(b,-a),(b,-b),(a,-b),(a,b),(b,b),
+                  (b,a),(-b,a),(-b,b),(-a,b),(-a,-b),(-b,-b)])
+        elif name=='start':
+            # Balance the visual mass of the triangle against its pointed tip.
+            icon([(-.049,-.067),(.072,0),(-.049,.067)],green)
+        elif name=='stop':
+            icon([(-.055,-.055),(.055,-.055),(.055,.055),(-.055,.055)],red)
+
+    # A relative vacuum gauge reads zero at atmospheric pressure.
+    x,z=SEALER_GAUGE
+    cyl('Dial housing',(x,-1.208,z),.337,.068,steel,.016,FRONT)
+    cyl('Enamel dial',(x,-1.24,z),.301,.023,white,.008,FRONT)
+    ring('Polished bezel',(x,-1.247,z),.333,.295,.032,chrome,.009,FRONT)
+    ring('Dial liner',(x,-1.253,z),.301,.289,.008,rubber,.002,FRONT)
+    for j in range(41):
+        a=radians(-135+270*j/40)
+        size=.052 if j%8==0 else .039 if j%4==0 else .024
+        d=.273-size/2
+        box('Gauge tick',(x+sin(a)*d,-1.254,z+cos(a)*d),
+            (.011 if j%8==0 else .006,.002,size),rubber,0,(0,a,0))
+    a=radians(135)
+    box('Needle',(x+.082*sin(a),-1.259,z+.082*cos(a)),(.013,.005,.300),red,.001,(0,a,0))
+    cyl('Hub',(x,-1.266,z),.037,.014,graphite,.004,FRONT,n=32)
+    cyl('Spindle',(x,-1.274,z),.016,.005,chrome,.002,FRONT,n=24)
+
+
 def sealer():
+    # Raise the chamber as a unit. The cans, insert and clear cover retain
+    # their original clearances while the cabinet below them is taller.
+    bottom,top=.204,SEALER_TOP
+    height=top-bottom
     feet(1.23,.89,.16,.118)
     pad((0,0,.172),2.79,2.095,.079,rubber,.115,.019)
     shell('Vacuum chamber',(0,0,0),[
-        (3.0,2.30,.084,.204),(3.0,2.30,.084,1.19),
-        (2.647,1.936,.121,1.19),(2.62,1.91,.132,.836)
+        (3.0,2.30,.084,bottom),(3.0,2.30,.084,top),
+        (2.647,1.936,.121,top),(2.62,1.91,.132,top-.354)
     ],inox,.029)
-    gasket('Vacuum seal',(0,0,1.212),2.915,2.203,.163,.086,.055,rubber)
-    pad((0,0,.883),2.59,1.88,.085,white,.124,.012)
+    gasket('Vacuum seal',(0,0,top+.022),2.915,2.203,.163,.086,.055,rubber)
+    pad((0,0,SEALER_BED-.0425),2.59,1.88,.085,white,.124,.012)
     for x in (-.812,0,.812):
         for y in (-.439,.439):
-            tin(x,y,.926,.362)
+            tin(x,y,SEALER_BED+.0005,.362)
     # Flat clear pressure lid on twin pins. Tag the hinge in the asset so
     # the interactive viewer can use exactly this opening angle.
     acrylic=mat('Clear pressure plate','#f3f6fa',0,.055)
     bs=acrylic.node_tree.nodes.get('Principled BSDF').inputs
     bs['Transmission Weight'].default_value=1
     bs['IOR'].default_value=1.485
-    pivot=(0,1.155,1.298)
+    pivot=(0,1.155,top+.108)
     for x in (-.985,.985):
-        box('Hinge bracket',(x,1.166,1.117),(.26,.108,.295),graphite,.027)
-        cyl('Pivot',(x,1.155,1.298),.072,.317,chrome,.009,SIDE,n=40)
+        box('Hinge bracket',(x,1.166,top-.073),(.26,.108,.295),graphite,.027)
+        cyl('Pivot',(x,pivot[1],pivot[2]),.072,.317,chrome,.009,SIDE,n=40)
     def lid():
         pad((0,-1.155,0),3.015,2.298,.115,acrylic,.104,.027)
         gasket('Milled return',(0,-1.155,.054),2.93,2.218,.128,.037,.026,acrylic)
@@ -148,32 +242,11 @@ def sealer():
             for dx in (-.069,.069):
                 cyl('Lid screw',(x+dx,-.138,.061),.024,.018,chrome,.004,n=24)
     hinged(lid,pivot,'X',-68)
-    vents(1.498,.206,.508,14,.082,.362)
+    vents(1.498,.206,bottom+.31*height,14,.082,.37*height)
     for y in (-.874,.864):
-        for z in (.353,1.036):
+        for z in (.353,top-.154):
             cyl('Rivet',(1.503,y,z),.026,.018,chrome,.004,SIDE,n=24)
-    # Analogue dial with recessed enamel scale, pointer and stop.
-    pad((0,-1.155,.692),2.225,.74,.032,chrome,.058,.009,FRONT)
-    pad((0,-1.174,.692),2.193,.703,.023,black,.046,.006,FRONT)
-    x,z=-.603,.689
-    cyl('Dial housing',(x,-1.206,z),.287,.064,steel,.016,FRONT)
-    cyl('Enamel dial',(x,-1.238,z),.258,.023,white,.008,FRONT)
-    ring('Polished bezel',(x,-1.248,z),.281,.253,.03,chrome,.008,FRONT)
-    for j in range(29):
-        a=(j-14)*.157
-        box('Gauge tick',(x+sin(a)*.215,-1.252,z+cos(a)*.215),
-            (.009,.004,.046 if j%4==0 else .024),black,0,(0,a,0))
-    box('Needle',(x-.057,-1.258,z+.047),(.237,.008,.014),black,.003,(0,.694,0))
-    cyl('Hub',(x,-1.265,z),.026,.012,graphite,.004,FRONT,n=32)
-    pad((.401,-1.189,.829),.805,.221,.023,lens,.029,.005,FRONT)
-    for i in range(3):
-        x=.067+i*.332
-        pad((x,-1.197,.534),.223,.202,.03,steel,.032,.006,FRONT)
-        pad((x,-1.212,.534),.206,.184,.023,rubber,.026,.004,FRONT)
-        if i==1:
-            box('Stop',(x,-1.226,.534),(.072,.009,.072),white,.004)
-        else:
-            cyl('Button icon',(x,-1.226,.534),.058,.009,white,.002,FRONT,n=3).rotation_euler.y=pi/2 if i==0 else 0
+    sealer_panel()
 
 
 def scale():
@@ -456,11 +529,17 @@ def cooler():
         (2.627,1.817,.063,1.21),(2.627,1.817,.063,1.146),
         (2.42,1.61,.062,1.146),(2.401,1.591,.068,.173)
     ],foam,.019)
-    shell('Plug lid',(.12,1.39,.989),[
+    lid=shell('Plug lid',(.12,1.39,.989),[
         (2.8,1.99,.084,-.085),(2.8,1.99,.084,.085),
         (2.614,1.804,.06,.085),(2.614,1.804,.06,.145),
         (2.40,1.59,.05,.145),(2.40,1.59,.05,.179)
     ],foam,.016,(radians(77),0,0))
+    # Share the loose cover's travel between the catalogue turn and live 3D.
+    lid['lid_id']=1
+    lid['lid_pivot']=tuple(lid.location)
+    lid['lid_seat']=1.21+.085
+    lid['lid_turn']=180-77
+    lid['lid_lift']=.94
 
 
 def ice_packs():

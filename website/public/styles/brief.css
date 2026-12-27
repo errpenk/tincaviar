@@ -23,6 +23,7 @@
 .detail-zoom[aria-pressed=true]{cursor:zoom-out}
 .enlarged img{height:100%;object-fit:contain;pointer-events:none;transition:scale .38s var(--ease)}
 .enlarged img.zoomed{scale:2}
+.zoom-reference{position:absolute;top:14px;left:2%;padding:0 12px;color:#333;background:#fffc;font:500 12px/44px var(--sans);pointer-events:none}
 .enlarged button:not(.detail-zoom){position:absolute;top:14px;right:2%;background:#fffc}
 .enlarged button[data-rotate]{top:calc(50% - 22px)}
 .enlarged button[data-rotate="-1"]{right:auto;left:2%}
@@ -70,7 +71,7 @@
   .angle-tools,.frames figcaption,.expand-view{bottom:6px;font-size:11px}
   .angle-tools{gap:0}
   .angles button{width:30px}
-  .brief-copy{width:min(100% - 32px,560px);padding:24px 0 38px}
+  .brief-copy{width:min(100% - 32px,560px);padding-block:38px}
   .brief .crumbs{margin-bottom:14px;font-size:11px}
   .brief h1{font-size:16px;line-height:20px}
   .brief-copy>p{margin-top:15px}

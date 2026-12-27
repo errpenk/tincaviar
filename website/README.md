@@ -6,7 +6,7 @@
 
 ## 本地预览
 
-在这个目录使用 Node.js 22.15+ 或 24 LTS。新环境先执行 `npm ci`，再用 `npm start` 构建并启动 [本地预览](http://127.0.0.1:4177/)。已有服务运行时，只需执行 `npm run build && node src/check.mjs`，然后刷新浏览器。每次更新同一个 `dist/`。请编辑源码，不要直接修改构建结果。
+在这个目录使用 Node.js 22.15+ 或 24 LTS。新环境先执行 `npm ci`，再用 `npm start` 构建并启动 [本地预览](http://127.0.0.1:4177/)。已有服务运行时，修改前端后执行 `npm run build && node src/check.mjs` 并刷新浏览器。更改邮件服务或服务端 PDF 模板后请重启服务。每次更新同一个 `dist/`。请编辑源码，不要直接修改构建结果。
 
 `npm test` 检查询价邮件、附件与重试，并检查已生成的标题、描述、H1、规范网址、JSON-LD、图片替代文本、站内链接和锚点、站点地图、规格与 CSV，并检查首页 HTML 直接引用的 CSS 与 JS 是否合计低于 32,000 字节。图片、字体和动态加载的资源另计。人工复查时请在手机及桌面测试导航、搜索、按箱换算、多规格询价、样品询价和中国服务入口。
 
@@ -18,12 +18,12 @@
 - `src/content/formats.mjs` 定义标准规格和箱数，`src/adapters/shopify.mjs` 记录商城变体编号。规格、每箱数量、Shopify 变体须同步核对。规格表、询价、批发计算器与 CSV 共用这些数量。`estimateCents` 以欧分记录[商城](https://tincaviar.com/products/tincaviar-lattine-per-caviale)的参考箱价。空罐页与批发页根据箱价估算单罐成本与合计，结算和运费以原商城为准。
 - `src/content/collections.mjs` 和 `src/content/briefs.mjs` 管理专业罐型、设备与配件。31 个产品详情页各有独立的产品编号，礼盒同时出现在两个目录。[设备与配件](http://127.0.0.1:4177/machines-accessories/) 包含 5 组 15 项。在源码中新增初始询价产品时，同步核对目录、相册、询价编号、相关推荐和 `src/check.mjs` 中的产品总数。125 g 和 200 g 仅接受询价。取得供应商文件前，保留特殊型号、颜色、内涂层、尺寸、定制起订量和交期的询价状态。不要把参考图、品牌概念图或渲染图当成型号实拍。图片出处见 [ASSETS.md](ASSETS.md)。
 - `src/content/trade.mjs`、`src/components/Trade.vue` 和 `src/content/guides.mjs` 管理中国服务、出口、批发和采购指南。当前整站使用意大利语，保留原路由和同一个 `dist/`。目录入口 `/caviar-tins/` 与旧链接 `/caviar-tins/#all` 均从顶部开始，默认选中 Tutti。旧入口 `/zh/` 指向首页，中国服务页为 `/caviar-tins-china/`。
-- `src/content/sections.mjs` 定义首页产品系列与批发服务的顺序、图片和文字。`Shell.vue` 与 `Series.vue` 共用相同的锚点。桌面和手机共用左侧菜单。点击“罐型与礼盒”“设备与配件”“批发服务”的标题可直达各组的“全部”，批发服务指向首页的 `#wholesale` 概览。点击右侧加号或用键盘聚焦后按空格可展开子菜单，当前分类和展开的主菜单会高亮。前两组分别读取 `src/content/collections.mjs` 的 `tinLinks` 和 `equipmentLinks`，同时生成目录页的六组罐型筛选、五个设备与配件分类页。罐型目录中的“规格表”从分类栏和抽屉打开同一弹窗，关闭时保留分类和滚动位置。空罐页的规格表与弹窗均读取 `src/pages.mjs` 的 `formatChart`。`public/menu.js` 在首次展开时加载，桌面端悬停或用键盘聚焦菜单项即可浏览配图。首页首屏由 `src/home.mjs` 与 `public/styles/home.css` 管理，按屏幕比例切换横竖构图，四张图每 4.2 秒切换一次，图片解码完成后同步切换标题与链接，支持暂停、箭头、键盘与触屏滑动。切出标签页、开启对话框或离开首屏时暂停计时。系统启用减少动态效果或浏览器开启省流量时默认暂停轮播。
+- `src/content/sections.mjs` 定义首页产品系列与批发服务的顺序、图片和文字。`Shell.vue` 与 `Series.vue` 共用相同的锚点。桌面和手机共用左侧菜单。点击“罐型与礼盒”“设备与配件”“批发服务”的标题可直达各组的“全部”，批发服务指向首页的 `#wholesale` 概览。点击右侧加号或用键盘聚焦后按空格可展开子菜单，当前分类和展开的主菜单会高亮。前两组分别读取 `src/content/collections.mjs` 的 `tinLinks` 和 `equipmentLinks`，同时生成目录页的六组罐型筛选、五个设备与配件分类页。两版目录共用正方形商品图、分类导航和页头排版。各类别的 `summary` 包含两行意大利语用途介绍。点击分类或直达分类链接会从页顶显示，只有「Scegli la confezione」定位到下方 3D 区块。首页「La precisione in ogni dettaglio」的三图在手机上也保持同一行。罐型目录中的“规格表”从分类栏和抽屉打开同一弹窗，关闭时保留分类和滚动位置。空罐页的规格表与弹窗均读取 `src/pages.mjs` 的 `formatChart`。`public/menu.js` 在首次展开时加载，桌面端悬停或用键盘聚焦菜单项即可浏览配图。首页首屏由 `src/home.mjs` 与 `public/styles/home.css` 管理，按屏幕比例切换横竖构图，四张图每 4.2 秒切换一次，图片解码完成后同步切换标题与链接，支持暂停、箭头、键盘与触屏滑动。切出标签页、开启对话框或离开首屏时暂停计时。系统启用减少动态效果或浏览器开启省流量时默认暂停轮播。
 - `public/stories.js` 依据原生滚动位置同步首屏视差、系列大图、介绍和分段进度条。开启减少动态效果后，系列恢复普通图文流。
 - `public/site.js` 在内容接近视窗时加载样式。跳转到页内锚点时，会先排好前面的章节。搜索与询价面板首次使用时加载。
 - `src/network.mjs` 在首页和配送页复用原站世界地图。城市定位以原图的 1500 × 844 像素为基准，纽约和罗马提供备货咨询，上海入口跳转中国采购。`public/network.js` 处理光斑、路线、焦点和各地服务说明。
 - `src/dining.mjs` 为首页和指南页提供 7 篇原站文章的封面图、意大利语导读及意大利语原文入口。`public/dining.js` 匀速循环滚动，鼠标移入或键盘聚焦文章时暂停，离开后从原位置续播，也可手动暂停、滑动或按箭头翻页。两处轮播离开可视区域时自动暂停，启用减少动态效果时可手动播放。首页的常见问题与联系页共用 `src/content/sections.mjs` 中的 FAQ。
-- `src/quote.mjs` 与 `public/quote.js` 负责本机复核。当前构建关闭服务器投递，联系方式选填。可以下载效果图、复制询价单并返回修改。「用邮箱询价」通过 mailto 打开已填写的本机邮件草稿，附件需手动添加，发送由用户确认。
+- `src/quote.mjs` 与 `public/quote.js` 负责本机复核。本地预览中联系方式选填，可以下载效果图、复制询价单并返回修改。带设计的单品询价可下载包含效果图和有效 Logo 的 .eml 草稿。其他单品直接打开本机邮件草稿。
 - `src/content/dimensions.js` 的 Prestige Line 尺寸来自折页第 4 页，仅供确认选型。折页的 10 g 列为每箱 1,000 套，网站沿用商城 10 g 变体的每箱 500 罐。规格表、常见问题、指南、计算器、询价单和 CSV 均沿用此数量。折页的 200 g 与 250 g 列为相同尺寸，制作标签、内托、模具前请核对图纸。
 
 ## 产品与宣传图片
@@ -44,24 +44,45 @@
 
 ## 在线定制
 
-首页和 [Logo 定制页](http://127.0.0.1:4177/custom-caviar-tins/) 共用 `src/components/Designer.vue`、`public/designer.js` 和 `src/scene/branding.js`。可切换[马口铁罐](http://127.0.0.1:4177/custom-caviar-tins/?material=tinplate)、[铝罐](http://127.0.0.1:4177/custom-caviar-tins/?material=aluminium)与[礼盒全貌](http://127.0.0.1:4177/custom-caviar-tins/?gift=1)，选择意向罐色与八种规格。选择材质时默认搭配金色或银色，手动选色后保留所选颜色。材质、意向罐色和规格分别计入询价。`src/content/dimensions.js` 记录 Prestige 折页第 4 页的直径和总高。`src/scene/formats.js` 以 30 g 为基准，按所选毫米尺寸计算模型直径与高度。取景随画面调整。10、20、30 和 50 g 的外径均为 63.7 mm。定制预览、空罐选型、装箱和询价效果图共用闭盖比例。`npm test` 测量马口铁、铝罐和礼盒示例金属外壳的三轴包围盒，核对全部十种尺寸。印刷工艺和起订量以报价确认为准。
+[首页定制区](http://127.0.0.1:4177/#designer) 和 [定制页](http://127.0.0.1:4177/custom-caviar-tins/) 共用七组折叠选项。页面由 `src/components/Designer.vue` 生成，`public/designer.js` 负责加载场景，`src/scene/editor.js` 处理输入。编辑器、保存项目和询价服务共用 `src/workshop/options.js` 中的选项、默认值和长度限制。
 
-选择「360°」可拖动观察模型和开合盖子。「Dall’alto」与「Profilo」分别显示俯视和侧视正交投影。右上角进入全屏，按 Esc 或点关闭可回到原位。上传后自动俯视，拖动或按方向键移动 Logo，Shift 加方向键可加大步长，Home 居中。使用滑杆调整大小和旋转角度。「Centra」保留尺寸和角度，「Ripristina」恢复初始布局。自定义图案会替换示例克重和商标。礼盒模式编辑时单独显示罐盖，切回「360°」可查看整体。询价记录相对印刷半径的水平和垂直偏移，向右、向下为正，旋转角度顺时针为正。
+| 选项 | 预览和询价范围 |
+| --- | --- |
+| Materiale | [马口铁](http://127.0.0.1:4177/custom-caviar-tins/?material=tinplate)和[铝](http://127.0.0.1:4177/custom-caviar-tins/?material=aluminium)可切换。传统卷边、真空压槽和易开拉环保持同一图样尺寸和中心位置，拉环会遮住下方图案。实际封口方案按需求确认 |
+| Formato | 八种标准规格及按需提供的 125 g 和 200 g。特殊规格不按标准整箱计算 |
+| Colore e finitura | 金、银、黑及自选色可预览，品牌色号写入询价 |
+| Logo e grafica | 选择罐盖、罐身或两处同时印刷时，分别切换到俯视、侧视或同时可见两面的视角。罐身可另加文字 |
+| Testi ed etichette | 直接印刷或圆形贴标，支持底色、边框、品牌、品种、环形文字、净重、整条封条和双侧封条。封条可印文字和罐身 Logo，按贴合路径的实际弧长拆下，移至罐旁后开盖，合盖后沿相反路径贴回 |
+| Cofanetto e accessori | [礼盒](http://127.0.0.1:4177/custom-caviar-tins/?gift=1)可沿用罐装标识、独立设计或留白。独立设计可另外上传 Logo，选择原色或单色、添加文字、调整大小和盒面颜色。标准内托以黑色绒面示意，定制内托以象牙白配金边示意。钥匙和贝母勺并列平放，定制开槽按配件下沉部分轮廓收紧。贝母勺复用 `public/models/pearl-spoon.js` 的模型 |
+| Altre personalizzazioni | 批次、日期、CITES 预留区及其他要求写入询价 |
 
-Logo 由 `src/scene/read-logo.js` 在浏览器中读取。支持 PNG、JPEG、WebP 及静态 SVG，最大 8 MiB。当前 Logo 文件保存在浏览器 IndexedDB 中。颜色、比例、旋转和位置通过 localStorage 同步，拖动时无需重写图片。首页和定制页共用这份设计，产品卡片、展开大图、礼盒与罐盖的 3D 预览会同步显示。点击「Rimuovi il logo」恢复默认样式，其他标签页也会更新。已单独保存的项目和询价记录保留各自的设计。点击复核时，Three.js 以正对 Logo 的机位输出 PNG，罐装为 1680 × 1140，礼盒为 1320 × 1480。Logo 和渲染图仅供本机查看与下载。PNG、JPEG 和 WebP 保留原始文件内容，静态 SVG 转为透明 PNG。浏览器不支持 WebGL 时，页面说明无法生成 3D 图片，其他选项仍可复核。
+选中礼盒后，编辑罐子会单独显示罐子。返回「Cofanetto e accessori」可查看整套包装。整套包装可在定制器和高清导出中查看。询价清单、PDF 和邮件逐项展示单罐与空礼盒。已定制条目显示可放大的专属预览，示例商标不会印在定制罐上。默认方案保留原始示意图。点击「Azzera tutto」可重置当前草稿和跨页共用的罐装 Logo，在下一次编辑前点击「Annulla」可恢复。已保存的项目和询价条目不受影响。
+
+[首页订阅区](http://127.0.0.1:4177/#newsletter) 紧接定制区，邮箱表单提交到 `src/adapters/shopify.mjs` 配置的 Shopify 订阅入口。本地检查时可验证邮箱格式和表单字段，无需实际订阅。
+
+规格数据来自 Prestige 折页第 4 页，记录在 `src/content/dimensions.js`。`src/scene/formats.js` 以 30 g 为基准，按所选毫米尺寸计算模型直径与高度。取景随画面调整。定制预览、空罐选型、装箱和询价效果图共用闭盖比例。`npm test` 测量马口铁、铝罐和礼盒示例金属外壳的三轴包围盒，核对全部十种尺寸。工艺、颜色、起订量和价格以报价为准。
+
+「360°」可拖动观察模型和开合盖子。「Dall’alto」与「Profilo」分别显示罐盖和罐身的正交投影。「Esterno」显示礼盒外盖。右上角进入全屏，按 Esc 或点关闭可回到原位。俯视罐盖时，拖动或按方向键移动 Logo，Shift 加方向键可加大步长，Home 居中。使用滑杆调整大小和旋转角度。「Centra」保留尺寸和角度，「Ripristina」恢复初始布局。询价记录相对印刷半径的水平和垂直偏移，向右、向下为正，旋转角度顺时针为正。
+
+`src/scene/read-logo.js` 在浏览器中读取 PNG、JPEG、WebP 及静态 SVG，每份上限 8 MiB。前三类保留原始文件内容，静态 SVG 转为透明 PNG。罐装 Logo 存在 IndexedDB 中，位置、比例、角度和印色通过 localStorage 同步到其他页面。独立礼盒图案仅跟随当前设计、保存项目及对应的询价条目。取消礼盒或改回共用标识后，独立图案可在本地恢复，询价内容会排除未启用的图案与文字。浏览器不支持 WebGL 时，可以按文字规格询价。
 
 ### 保存、高清图片与询价袋
 
+- 选择礼盒时，「Lista preventivo」、PDF 和邮件分别列出罐子和礼盒，注明需分别报价。两项共用一个可编辑项目，数量和备注可以不同。礼盒数量默认跟随罐子，手动修改后单独保存。罐子一行展示罐盖与罐身，礼盒一行只展示空盒内托、选配件和盒盖外观。邮件中的效果图和 Logo 按各自的清单项编号。
+- 两行都有「Personalizza」。罐子行打开单罐，礼盒行打开带配件的空盒，点击「Esterno」查看盒盖。「Ripristina」恢复该行上一次保存的内容。「Aggiorna la lattina」或「Aggiorna il cofanetto」仅更新当前行并重绘组合效果。礼盒沿用罐装标识时会保留原来的图案或文字，若要改用新标识，在礼盒编辑器中再次点击「Logo della lattina」。罐子克重与礼盒适用规格分别保存，若两者不一致，礼盒规格会提示核对适配性。
+- 每行的「Rimuovi」只删除该行。「Annulla」可以撤销最近一次删除。保留项可继续定制，数量和备注随该项保存。PDF 和邮件仅列出保留项，配独立效果图。若只保留礼盒，图中展示空盒内托和外盖，沿用罐装 Logo 的礼盒会保留该图案作为礼盒附件。单独保存的项目不受清单删除影响。
+
 - 「Salva progetto」保存独立项目。保存后刷新当前链接可恢复，或从「Progetti salvati」重新打开、下载 PNG、加入清单或删除。更新项目不会覆盖先前加入清单的副本。用清单内的「Personalizza」修改原条目并保留数量和备注。
-- 「Esporta in HD」支持当前视角、开盖、合盖、俯视和侧视。单张 PNG，多个视角 ZIP。罐体为 2560 × 1920，礼盒为 2048 × 2560。所有项目成图、下载及询价效果图均由 `src/scene/showroom.js` 在右下角合成独立的 TinCaviar 标志。客户原稿仅作为编辑素材保留，不提供独立下载入口。
+- 「Esporta in HD」可分别选择「Solo lattina」单罐、「Solo cofanetto」带内托和所选配件的空礼盒与「Cofanetto con lattina」整套包装。另有当前视角、开盖、合盖、俯视、侧视及礼盒外盖。单张 PNG，多个视角 ZIP。罐体为 2560 × 1920，礼盒为 2048 × 2560。罐身印刷或带定制图案的礼盒会在询价图中同时展示多个视角。所有项目成图、下载及询价效果图均由 `src/scene/showroom.js` 在右下角合成独立的 TinCaviar 标志。导出视图不包含独立原稿。
 - 页眉的「Preventivo」显示询价条目数。定制器可直接加入清单，其他商品从「Richiedi un preventivo」选择规格和数量，按「Aggiungi alla lista preventivo」。只有标准空罐按整箱换算，定制和特殊规格按需询价。箱数上限为 9,999,999，件数上限为 999,999,999。选填数量可以留空。已改名的产品自动使用新编号，未识别的旧条目保留原编号并可单独移除。定制预览等待 8 秒后可先按文字规格加入清单，高清导出等待上限为 20 秒。
-- `src/workshop/storage.js` 使用 IndexedDB 在本浏览器保存项目、询价条目和选填联系人。使用相同地址和浏览器访问才可恢复。移除清单条目、删除项目、清空联系人或清除站点数据可移除相应记录。请优先使用 HTTP 本地预览，浏览器对离线文件的存储支持有所不同。
-- `src/workshop/panel.js` 管理抽屉和编辑，`order.js` 计算数量。`files.js` 在 PDF 或 ZIP 下载时加载。PDF 包含统一的联系信息、采购要求、逐项规格、定制效果图和标准罐装箱汇总。可选邮件草稿需手动添加 PDF。没有自动发送。
+- 访客清单由 `src/workshop/storage.js` 存在当前浏览器的 IndexedDB。换设备、浏览器或访问地址后，访客清单相互独立。清除对应站点数据会删除本机清单。已有访客条目继续沿用原存储位置。
+- WordPress 版的「Lista preventivo」提供登录和退出入口。登录后，`src/workshop/account.js` 通过同源接口同步当前账户的清单、数量、备注、定制规格、效果图和使用中的 Logo。重新打开清单会读取最新版。访客清单留在原浏览器，退出后恢复，不与账户清单自动合并。联系人、「Progetti salvati」和编辑器上次使用的 Logo 按账户分开保存在本机，不随清单跨设备同步。同步需要联网，版本冲突时请重新打开清单。部署和数据备份见 [WordPress 说明](MIGRATION.md)。
+- `src/workshop/panel.js` 管理抽屉和编辑，`order.js` 计算数量。`files.js` 在 PDF 或 ZIP 下载时加载。PDF 包含统一的联系信息、采购要求、逐项规格、定制效果图和标准罐装箱汇总。点击「Anteprima e-mail」可在网页直接阅读邮件正文，或下载 UTF-8 的 .txt 正文和 .eml 草稿。草稿含清单 PDF、每项定制商品的 3D 效果图和实际启用的 Logo。请用 Mail 或 Outlook 等邮件客户端打开 .eml 查看附件。直接用文本编辑器查看时，附件部分仍是 Base64 编码。
 
 ### 本地测试与正式发信
 
-- `npm start` 运行 [本地预览](http://127.0.0.1:4177/)，预览服务不加载邮件模块，`/api/quote` 不接受 POST 请求。表单只在浏览器内工作，不产生 `.eml`。如需只核对静态站点，可用 `npm run build && node src/check.mjs`。
-- 已保留将来的正式询价功能。要启用时须在 `src/assets.mjs` 显式使用 `quoteDialog(requests, {delivery:true})`，并按以下说明单独部署邮件服务。当前不启用。
+- `npm start` 运行 [本地预览](http://127.0.0.1:4177/)，预览服务以 `preview` 模式响应 `/api/quote`。点击「Invia richiesta con PDF」后，邮件只保存到本机的 `.local-mail/<询价编号>.eml`，不会连接 SMTP 或对外发送。测试请用虚构联系人，按需清理本地文件。如需只核对静态站点，可用 `npm run build && node src/check.mjs`。
+- 「Lista preventivo」通过同源 `api/quote` 检查投递模式。用户填完姓名、邮箱和国家，点击「Invia richiesta con PDF」才会提交整单规格、效果图及 Logo。加入清单不发信。服务端校验各项数据和图片后自行生成 PDF 附件，与网页「Scarica PDF」共用 `src/workshop/pdf-layout.js` 模板。请保留 `public/images/tincaviar-pdf26.png`，并在服务器安装所需语言的字体，如 Noto Sans CJK。静态站点或离线版使用「Prepara e-mail con PDF」生成草稿，由用户在邮件客户端确认发送。单品表单要直接投递还需在 `src/assets.mjs` 使用 `quoteDialog(requests, {delivery:true})`。
 - 正式收件使用独立的 `npm run mail` 服务。只在服务器环境变量或项目根目录的私有 `.env` 配置下表参数。该文件不进入构建目录。发件地址须为服务商允许使用的地址。发送失败时页面保留草稿，收件服务器接受后才返回成功。同一进程内相同请求标识防重复 1 小时。
 
 | 参数 | 用途 |
@@ -73,11 +94,11 @@ Logo 由 `src/scene/read-logo.js` 在浏览器中读取。支持 PNG、JPEG、We
 | `QUOTE_TO` | 业务收件邮箱，默认 `info@tincaviar.com` |
 | `PORT` | 邮件服务监听的本机端口，默认 4178 |
 
-正式站继续由 Web 服务器托管 `dist/`。同源转发 `/api/quote` 的 GET 和 POST 到本机邮件服务。若部署在子目录，转发该目录下的 `api/quote` 到同一后端路径。保留 Origin，覆盖 X-Real-IP，关闭请求缓存，允许 17 MiB 的表单请求。SMTP 服务商需要能接收含 MIME 编码的完整邮件。缺失配置时发信服务拒绝启动，单独上传静态文件只能复核。示例 Nginx 配置如下。
+正式站继续由 Web 服务器托管 `dist/`。同源转发 `/api/quote` 的 GET 和 POST 到本机邮件服务。若部署在子目录，转发该目录下的 `api/quote` 到同一后端路径。保留 Origin，覆盖 X-Real-IP，关闭请求缓存，反向代理的请求上限设为 25 MiB。整单最多 100 条，单张图不超过 8 MiB，全部附件合计最多 24 MiB，另留 32 KiB 给表单字段和分隔符。已定制项目缺少预览图时须重新生成并更新清单。SMTP 服务商需要能接收含 MIME 编码的完整邮件。缺失配置时发信服务拒绝启动，单独上传静态文件可复核并下载草稿。示例 Nginx 配置如下。
 
 ```nginx
 location = /api/quote {
-    client_max_body_size 17m;
+    client_max_body_size 25m;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header Origin $http_origin;
     proxy_pass http://127.0.0.1:4178/api/quote;

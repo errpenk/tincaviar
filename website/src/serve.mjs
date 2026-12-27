@@ -3,10 +3,13 @@ import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 import path from 'node:path'
 import {gzipSync} from 'node:zlib'
+import {quotationService} from './inquiries.mjs'
 
 const live=process.argv.includes('--mail-only')
 const port=Number(process.env.PORT)||(live?4178:4177)
-const quote=live ? (await import('./inquiries.mjs')).quotationService({port,live}) : null
+// The local site exercises the same PDF and MIME generation as delivery.
+// Only the explicit mail-only service can create a network mail transport.
+const quote=quotationService({port,live})
 const root=path.resolve('dist')
 const mime={
   '.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8',
@@ -16,10 +19,7 @@ const mime={
 const server=http.createServer(async (req,res)=>{
   res.setHeader('X-Robots-Tag','noindex')
   res.setHeader('X-Content-Type-Options','nosniff')
-  if(req.url==='/api/quote'){
-    if(quote)return quote(req,res)
-    return res.writeHead(req.method==='GET'?200:405,{'Content-Type':'application/json','Allow':'GET','Cache-Control':'no-store'}).end('{"mode":"review"}')
-  }
+  if(req.url==='/api/quote')return quote(req,res)
   if(live)return res.writeHead(404).end()
   if(!['GET','HEAD'].includes(req.method)) return res.writeHead(405,{Allow:'GET, HEAD'}).end()
   try {

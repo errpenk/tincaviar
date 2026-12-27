@@ -41,9 +41,10 @@ def contact(points,indices,span):
 
 def moving_part(key,source):
     # Split the evaluated geometry on the actual lid/case hinge, before batching.
+    if 'peel_id' in source: return source['peel_id']
+    if 'lid_id' in source: return source['lid_id']
     if 'hinge_id' in source: return source['hinge_id']
     name=source.name.split('.')[0]
-    if key=='gift': return name in ('Hard cover','Velvet lining','Upper rim','Gilt piping')
     if key=='empty': return name in ('Lid','Lid skirt','Gasket')
     if key=='printed': return name in ('Stamped metal lid','Foil rule','TinCaviar lid imprint')
     if key.startswith('vacuum'):
@@ -72,6 +73,7 @@ def export(key):
     deps=bpy.context.evaluated_depsgraph_get()
     parts={}
     hinges={}
+    lids={}
     oil=None
     for source in bpy.context.scene.objects:
         if source.hide_render or source.type not in ('MESH','FONT'): continue
@@ -83,6 +85,9 @@ def export(key):
             roe_faces=source['roe_faces']
         if 'hinge_id' in source:
             hinges[source['hinge_id']]=dict(pivot=list(source['hinge_pivot']),axis=source['hinge_axis'],angle=source['hinge_angle'])
+        if 'lid_id' in source:
+            fields=('seat','turn','lift') if 'lid_seat' in source else ('radius','depth')
+            lids[source['lid_id']]=dict(pivot=list(source['lid_pivot']),**{k:source['lid_'+k] for k in fields})
         obj=source.evaluated_get(deps)
         mesh=obj.to_mesh()
         mesh.calc_loop_triangles()
@@ -101,6 +106,7 @@ def export(key):
         name=source.active_material.name.split('.')[0]
         if key=='station' and name=='Roe membrane': name='Sturgeon roe'
         if source.name.startswith('Rolled end'): name='Polished fold'
+        if key=='sealer' and source.name=='Needle': name='Gauge needle'
         if key=='gift' and source.name.startswith('Opening key'): name='Key satin'
         parts.setdefault((name,moving_part(key,source)),[]).append((xyz[loops],normals,triangles))
         obj.to_mesh_clear()
@@ -144,11 +150,11 @@ def export(key):
             faces.append(triangles+offset)
             offset+=len(vertices)
     points=np.concatenate(verts)
-    shadow_faces=np.concatenate([f for f,g in zip(faces,groups) if not (hinges and g[3])])
+    shadow_faces=np.concatenate([f for f,g in zip(faces,groups) if not ((hinges or lids) and g[3])])
     data.extend(contact(points,shadow_faces,span))
     # Bake shadows onto each support surface in object space. Faces belonging
     # to the support itself must not cast a shadow across the entire plane.
-    supports={'station':[.044,.044+.8475*.515],'sealer':[.9255]}.get(key,[])
+    supports=[machines.SEALER_BED] if key=='sealer' else [.044,.044+.8475*.515] if key=='station' else []
     for level in supports:
         upper=shadow_faces[points[shadow_faces,2].min(axis=1)>=level-.00015]
         upper=upper[points[upper,2].max(axis=1)>level+.00015]
@@ -181,11 +187,15 @@ def export(key):
         oil[:,:3]-=center
         payload.update(roeFaces=roe_faces,roeOil=oil.round(4).ravel().tolist())
     if supports: payload['supports']=supports
-    if hinges:
+    if key=='sealer':
+        payload['panel']=dict(buttons=machines.SEALER_PANEL,screen=machines.SEALER_LCD,gauge=machines.SEALER_GAUGE)
+    if hinges or lids:
         def part_bounds(i):
             return bounds(np.concatenate([v for v,g in zip(verts,groups) if g[3]==i]))
         payload['fixed']=part_bounds(0)
-        payload['hinges']=[dict(hinges[i],moving=part_bounds(i)) for i in range(1,len(hinges)+1)]
+        for label,components in [('hinges',hinges),('lids',lids)]:
+            if components:
+                payload[label]=[dict(components[i],moving=part_bounds(i)) for i in range(1,len(components)+1)]
     # A classic script can also deliver the binary payload from an offline file:// preview.
     target=destination/(key+'.js')
     target.write_text('document.currentScript.viewer.catalogue='+json.dumps(payload,separators=(',',':'))+';\n')
