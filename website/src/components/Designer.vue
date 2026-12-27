@@ -47,7 +47,7 @@ const rows=[
         <div class="intro" v-if="home">
           <p>Scegli il formato e abbina alla lattina un cofanetto regalo.</p>
           <div class="design-actions">
-            <button type="button" class="btn" data-quote="custom-caviar-tins">Richiedi un preventivo</button>
+            <button type="button" class="btn" data-quote="custom-caviar-tins" data-work="request">Richiedi un preventivo</button>
             <button type="button" class="bare text-link" data-edit>Modifica il progetto</button>
           </div>
           <noscript><a class="text-link" href="/custom-caviar-tins/">Scopri le lattine personalizzate</a></noscript>
@@ -160,13 +160,13 @@ const rows=[
             <button type="button" class="bare" data-quote="" data-work="export"><i v-html="icon('download')"></i>Esporta in HD</button>
           </div>
           <div class="design-actions">
-            <button class="btn" type="button" data-quote="custom-caviar-tins" data-work="add">Aggiungi alla lista preventivo</button>
+            <button id="designer-request" class="btn" type="button" data-quote="custom-caviar-tins" data-work="add">Richiedi un preventivo</button>
             <button v-if="home" class="btn outline" type="button" data-done>Anteprima</button>
           </div>
           <div class="project-links">
             <button type="button" class="bare text-link" data-work="library" data-quote="">Progetti salvati</button>
             <a v-if="!home" class="text-link" href="#gallery">Guarda le foto</a>
-            <button type="button" class="bare text-link" data-quote="custom-caviar-tins">Preventivo singolo</button>
+            <button type="button" class="bare text-link" data-quote="custom-caviar-tins" data-work="bag">Vedi la richiesta</button>
           </div>
           <button type="button" hidden data-work="resume" data-quote=""></button>
         </div>

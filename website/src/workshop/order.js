@@ -309,6 +309,16 @@ export function partDesign(design,part){
   }
   return {...tin,gift:false}
 }
+export function quantityText(item,packs=formats){
+  const n=number(item.quantity)
+  if(packs.has(item.size)){
+    const pack=packs.get(item.size)
+    return n+(item.quantity===1?' cartone':' cartoni')+' × '+number(pack)+' = '+number(item.quantity*pack)+' lattine'
+  }
+  const singular={lattine:'lattina',cofanetti:'cofanetto',pezzi:'pezzo'}
+  const unit=(item.quantity===1&&singular[item.unit])||item.unit||''
+  return (n+' '+unit).trim()
+}
 export function lineDetails(item,packs=formats){
   const d=item.design
   const lines=[]
@@ -317,17 +327,7 @@ export function lineDetails(item,packs=formats){
     lines.push(...designLines(d,item.part))
   }else if(item.size)lines.push(item.size)
   else if(item.preferred)lines.push(item.preferred)
-  if(item.quantity!=null){
-    const n=number(item.quantity)
-    if(packs.has(item.size)){
-      const pack=packs.get(item.size)
-      lines.push(n+(item.quantity===1?' cartone':' cartoni')+' × '+number(pack)+' = '+number(item.quantity*pack)+' lattine')
-    }else{
-      const singular={lattine:'lattina',cofanetti:'cofanetto',pezzi:'pezzo'}
-      const unit=(item.quantity===1&&singular[item.unit])||item.unit||''
-      lines.push(('Quantità · '+n+' '+unit).trim())
-    }
-  }
+  if(item.quantity!=null)lines.push((packs.has(item.size)?'':'Quantità · ')+quantityText(item,packs))
   if(item.notes)lines.push(item.notes)
   return lines
 }

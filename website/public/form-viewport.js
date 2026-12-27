@@ -10,6 +10,7 @@ function fitFormViewport(panel) {
     const covered=panel.open && innerWidth<=1024 && view.scale===1 && innerHeight-view.height>80
     panel.style.height=covered?view.height+'px':''
     panel.style.top=covered?view.offsetTop+'px':''
+    panel.toggleAttribute('data-short-view',covered && view.height<420)
     if(body){
       // The bottom sheet's auto margin would push it back behind the keyboard.
       panel.style.marginTop=covered?'0':''

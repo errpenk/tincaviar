@@ -95,3 +95,21 @@ test('slow and failed image reads cannot reorder or block later edits',async()=>
   assert.equal(await db.read('bag','broken'),undefined)
   assert.equal((await db.read('contact','buyer'))?.email,undefined)
 })
+
+test('a guest quote can be edited with images in memory without persisting products or contacts',async()=>{
+  const temp=db.temporaryQuote()
+  const item={id:'temporary',revision:4,...artwork()}
+  await temp.addToBag([item])
+  await temp.patch('contact','buyer',{email:'guest@example.invalid'})
+  await temp.patch('bag',item.id,{quantity:300})
+  assert.equal(await temp.updateDesign(item.id,3,{revision:5}),false)
+  assert.equal(await temp.updateDesign(item.id,4,{revision:5}),true)
+  const [saved]=await temp.list('bag')
+  assert.equal(saved.quantity,300)
+  await verify(saved)
+  assert.equal(await db.read('bag',item.id),undefined)
+  assert.equal(await db.temporaryQuote().read('contact','buyer'),undefined)
+  assert.equal((await temp.read('contact','buyer')).email,'guest@example.invalid')
+  await temp.remove('bag',item.id)
+  assert.deepEqual(await temp.list('bag'),[])
+})

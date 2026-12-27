@@ -107,3 +107,39 @@ export function addToBag(items,contact){
     merge(tx.objectStore('contact'),'buyer',contact)
   },items)
 }
+
+// A guest may still request a quote when the browser blocks IndexedDB.
+// Keep that request within this page. Never pretend a project was saved.
+export function temporaryQuote(){
+  const stores={bag:new Map(),contact:new Map()}
+  return {
+    temporary:true,
+    list(key){
+      return key==='projects'?list(key):structuredClone([...stores[key].values()])
+    },
+    read(key,id){
+      return key==='projects'?read(key,id):structuredClone(stores[key].get(id))
+    },
+    put(key,row){
+      if(key==='projects')return put(key,row)
+      stores[key].set(row.id,structuredClone(row))
+    },
+    remove(key,id){
+      if(key==='projects')return remove(key,id)
+      stores[key].delete(id)
+    },
+    patch(key,id,changes){
+      const row=stores[key].get(id)
+      if(row || key==='contact')this.put(key,{...row,...changes,id})
+    },
+    addToBag(items){
+      for(const row of items)this.put('bag',row)
+    },
+    updateDesign(id,revision,changes){
+      const row=stores.bag.get(id)
+      if(!row || revision!==row.revision)return false
+      this.patch('bag',id,changes)
+      return true
+    }
+  }
+}

@@ -23,7 +23,7 @@
 - `public/site.js` 在内容接近视窗时加载样式。跳转到页内锚点时，会先排好前面的章节。搜索与询价面板首次使用时加载。
 - `src/network.mjs` 在首页和配送页复用原站世界地图。城市定位以原图的 1500 × 844 像素为基准，纽约和罗马提供备货咨询，上海入口跳转中国采购。`public/network.js` 处理光斑、路线、焦点和各地服务说明。
 - `src/dining.mjs` 为首页和指南页提供 7 篇原站文章的封面图、意大利语导读及意大利语原文入口。`public/dining.js` 匀速循环滚动，鼠标移入或键盘聚焦文章时暂停，离开后从原位置续播，也可手动暂停、滑动或按箭头翻页。两处轮播离开可视区域时自动暂停，启用减少动态效果时可手动播放。首页的常见问题与联系页共用 `src/content/sections.mjs` 中的 FAQ。
-- `src/quote.mjs` 与 `public/quote.js` 负责本机复核。本地预览中联系方式选填，可以下载效果图、复制询价单并返回修改。带设计附件的单品询价可分享或下载 PDF、效果图和有效 Logo。无附件的单品直接打开本机邮件草稿。
+- `src/quote.mjs` 与 `public/quote.js` 负责选择商品、规格、数量和产品备注。定制器从「Richiedi un preventivo」直接进入产品清单。单品和多品共用「Prodotti → Contatti → Conferma」三个步骤。确认页可返回修改产品或联系人，点缩略图可核对完整效果图。
 - `src/content/dimensions.js` 的 Prestige Line 尺寸来自折页第 4 页，仅供确认选型。折页的 10 g 列为每箱 1,000 套，网站沿用商城 10 g 变体的每箱 500 罐。规格表、常见问题、指南、计算器、询价单和 CSV 均沿用此数量。折页的 200 g 与 250 g 列为相同尺寸，制作标签、内托、模具前请核对图纸。
 
 ## 产品与宣传图片
@@ -74,16 +74,16 @@
 
 - 「Salva progetto」保存独立项目。保存后刷新当前链接可恢复，或从「Progetti salvati」重新打开、下载 PNG、加入清单或删除。更新项目不会覆盖先前加入清单的副本。用清单内的「Personalizza」修改原条目并保留数量和备注。
 - 「Esporta in HD」可分别选择「Solo lattina」单罐、「Solo cofanetto」带内托和所选配件的空礼盒与「Cofanetto con lattina」整套包装。另有当前视角、开盖、合盖、俯视、侧视及礼盒外盖。单张 PNG，多个视角 ZIP。罐体为 2560 × 1920，礼盒为 2048 × 2560。罐身印刷或带定制图案的礼盒会在询价图中同时展示多个视角。所有项目成图、下载及询价效果图均由 `src/scene/showroom.js` 在右下角合成独立的 TinCaviar 标志。导出视图不包含独立原稿。
-- 页眉的「Preventivo」显示询价条目数。定制器可直接加入清单，其他商品从「Richiedi un preventivo」选择规格和数量，按「Aggiungi alla lista preventivo」。只有标准空罐按整箱换算，定制和特殊规格按需询价。箱数上限为 9,999,999，件数上限为 999,999,999。选填数量可以留空。已改名的产品自动使用新编号，未识别的旧条目保留原编号并可单独移除。定制预览等待 8 秒后可先按文字规格加入清单，高清导出等待上限为 20 秒。
+- 页眉的「Preventivo」显示询价条目数。定制器可直接加入清单，其他商品从「Richiedi un preventivo」选择规格和数量，按「Aggiungi alla richiesta」。只有标准空罐按整箱换算，定制和特殊规格按需询价。箱数上限为 9,999,999，件数上限为 999,999,999。选填数量可以留空。已改名的产品自动使用新编号，未识别的旧条目保留原编号并可单独移除。定制预览等待 8 秒后可先按文字规格加入清单，高清导出等待上限为 20 秒。
 - 访客清单由 `src/workshop/storage.js` 存在当前浏览器的 IndexedDB。换设备、浏览器或访问地址后，访客清单相互独立。清除对应站点数据会删除本机清单。清单和项目的预览图及 Logo 以 ArrayBuffer 和文件信息存入原数据库，读取时还原，兼容旧版直接保存的 Blob 和 File。
 - WordPress 版的「Lista preventivo」提供登录和退出入口。登录后，`src/workshop/account.js` 通过同源接口同步当前账户的清单、数量、备注、定制规格、效果图和使用中的 Logo。重新打开清单会读取最新版。访客清单留在原浏览器，退出后恢复，不与账户清单自动合并。联系人、「Progetti salvati」和编辑器上次使用的 Logo 按账户分开保存在本机，不随清单跨设备同步。同步需要联网，版本冲突时请重新打开清单。部署和数据备份见 [WordPress 说明](MIGRATION.md)。
-- `src/workshop/panel.js` 管理抽屉和编辑，`order.js` 计算数量。`files.js` 在 PDF 或 ZIP 下载时加载。PDF 包含统一的联系信息、采购要求、逐项规格、定制效果图和标准罐装箱汇总。点击「Rivedi la richiesta」或「Anteprima e-mail」可查看邮件正文、逐个下载附件，或下载 UTF-8 的 .txt 正文和 .eml 草稿。草稿含清单 PDF、每项定制商品的 3D 效果图和实际启用的 Logo。请用 Mail 或 Outlook 等邮件客户端打开 .eml 查看附件。直接用文本编辑器查看时，附件部分仍是 Base64 编码。
+- `src/workshop/panel.js` 管理抽屉和编辑，`order.js` 计算数量。`files.js` 在 PDF 或 ZIP 下载时加载。PDF 包含统一的联系信息、采购要求、逐项规格、定制效果图和标准罐装箱汇总。点「Rivedi la richiesta」进入确认页，展开「Altre opzioni」可查看邮件正文、逐个下载附件，或下载 UTF-8 的 .txt 正文和 .eml 草稿。草稿含清单 PDF、每项定制商品的 3D 效果图和实际启用的 Logo。请用 Mail 或 Outlook 等邮件客户端打开 .eml 查看附件。直接用文本编辑器查看时，附件部分仍是 Base64 编码。
 
 ### 本地测试与正式发信
 
-- `npm start` 运行 [本地预览](http://127.0.0.1:4177/)，预览服务以 `preview` 模式响应 `/api/quote`。点击「Salva richiesta di prova」后，邮件只保存到本机的 `.local-mail/<询价编号>.eml`，不会连接 SMTP 或对外发送。测试请用虚构联系人，按需清理本地文件。如需只核对静态站点，可用 `npm run build && node src/check.mjs`。
-- GitHub Pages 和离线版不访问发信接口。在「Lista preventivo」中点「Completa la richiesta」填写资料，点「Rivedi la richiesta」核对附件。支持分享所选文件的设备可点「Copia indirizzo」复制收件地址，再点「Condividi richiesta」，选择邮件应用并填写收件地址、确认发送。系统分享会提供正文、PDF、效果图和实际使用的 Logo，各应用对正文和附件的处理可能不同。分享完成无法证明对方收到邮件。不支持文件分享时可下载完整 .eml，或逐项下载文件后手动添加到邮件。「Apri e-mail senza allegati」只会预填收件人和文字。
-- 其他部署的「Lista preventivo」在后台通过同源 `api/quote` 检查投递模式。用户填完姓名、邮箱和国家，点击「Invia richiesta con PDF」才会提交整单规格、效果图及 Logo。加入清单不发信。服务端校验各项数据和图片后自行生成 PDF 附件，与网页「Scarica PDF」共用 `src/workshop/pdf-layout.js` 模板。请保留 `public/images/tincaviar-pdf26.png`，并在服务器安装所需语言的字体，如 Noto Sans CJK。接口不可用时提供与静态预览相同的操作。单品表单要直接投递还需在 `src/assets.mjs` 使用 `quoteDialog(requests, {delivery:true})`。
+- `npm start` 运行 [本地预览](http://127.0.0.1:4177/)，预览服务以 `preview` 模式响应 `/api/quote`。填写姓名、邮箱和目的地，在确认页点击「Simula invio」后，邮件只保存到本机的 `.local-mail/<询价编号>.eml`，不会连接 SMTP 或对外发送。测试请用虚构联系人，按需清理本地文件。如需只核对静态站点，可用 `npm run build && node src/check.mjs`。
+- GitHub Pages 和离线版不访问发信接口。点「Continua ai contatti」选填资料，点「Rivedi la richiesta」核对附件。支持分享所选文件的设备可点「Copia indirizzo」复制收件地址，再点「Condividi richiesta」，选择邮件应用并填写收件地址、确认发送。系统分享会提供正文、PDF、效果图和实际使用的 Logo，各应用对正文和附件的处理可能不同。分享完成无法证明对方收到邮件。不支持文件分享时可下载完整 .eml，或逐项下载文件后手动添加到邮件。「Apri e-mail senza allegati」只会预填收件人和文字。
+- 其他部署的「Lista preventivo」在后台通过同源 `api/quote` 检查投递模式。用户填完姓名、邮箱和国家，在确认页点击「Invia richiesta」才会提交整单规格、效果图及 Logo。加入清单不发信。服务端校验各项数据和图片后自行生成 PDF 附件，与网页「Scarica PDF」共用 `src/workshop/pdf-layout.js` 模板。请保留 `public/images/tincaviar-pdf26.png`，并在服务器安装所需语言的字体，如 Noto Sans CJK。接口不可用时提供与静态预览相同的操作。
 - 正式收件使用独立的 `npm run mail` 服务。只在服务器环境变量或项目根目录的私有 `.env` 配置下表参数。该文件不进入构建目录。发件地址须为服务商允许使用的地址。发送失败时页面保留草稿，收件服务器接受后才返回成功。同一进程内相同请求标识防重复 1 小时。
 
 | 参数 | 用途 |

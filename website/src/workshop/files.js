@@ -75,24 +75,16 @@ export async function prepareQuote(recipient,text,attachments,info){
     const target=element('div')
     target.className='tc-recipient'
     target.append(address,copy)
-    const details=element('details')
-    const previews=attachments.filter(a=>a.key==='preview'||a.key==='boxPreview').length
-    const logos=attachments.length-previews
-    const labels=['PDF']
-    if(previews)labels.push(previews===1?'1 anteprima':previews+' anteprime')
-    if(logos)labels.push(logos===1?'1 logo':logos+' loghi')
-    details.append(element('summary','Allegati · '+labels.join(' · ')))
-    for(const file of files)details.append(download(file,file.name,file.name))
     const instructions=element('p',share
-      ? 'Scegli l’app di posta, inserisci l’indirizzo qui sopra e conferma l’invio.'
-      : 'Apri la bozza .eml con Mail o Outlook e conferma l’invio. Puoi anche scaricare i singoli allegati.')
+      ? 'Scegli l’app di posta e invia la richiesta a'
+      : 'Apri la bozza con Mail o Outlook e conferma l’invio.')
+    const downloads=element('div')
+    for(const file of files)downloads.append(download(file,file.name,file.name))
     const mail=element('a','Apri e-mail senza allegati')
     mail.href='mailto:'+recipient+'?subject='+encodeURIComponent(data.title)+'&body='+encodeURIComponent(text)
     const options=element('div')
     options.className='tc-alternatives'
-    summary.replaceChildren(target)
-    if(primary)summary.append(instructions)
-    summary.append(details,options)
+    summary.replaceChildren(downloads,options)
     if(primary)options.append(mail)
     if(share){
       const button=element('button','Condividi richiesta')
@@ -108,21 +100,23 @@ export async function prepareQuote(recipient,text,attachments,info){
             'Condivisione non disponibile. Scarica la bozza o i singoli allegati.'
         }finally{button.disabled=false}
       }
-      primary.replaceChildren(button)
+      primary.replaceChildren(instructions,target,button)
     }
     // A desktop draft is a separate fallback. Its MIME encoding must not
     // delay or break native sharing or the individual download links.
     const main=primary && !share
     if(main)primary.textContent='Preparazione della bozza…'
     emailDraft(recipient,text,attachments,pdfBlob).then(draft=>{
-      if(!target.isConnected)return
+      if(!summary.isConnected || !summary.closest("dialog").open)return
       const eml=download(draft,'TinCaviar-Richiesta.eml',main?'Scarica e-mail con allegati (.eml)':'Scarica bozza (.eml)')
-      if(main)primary.replaceChildren(eml)
+      if(main)primary.replaceChildren(instructions,eml)
       else options.prepend(eml)
     }).catch(()=>{
-      if(!target.isConnected)return
-      if(main)primary.replaceChildren()
-      instructions.textContent='Bozza non disponibile. Scarica gli allegati e aggiungili alla tua e-mail.'
+      if(!summary.isConnected || !summary.closest("dialog").open)return
+      if(main){
+        instructions.textContent='Bozza non disponibile. Scarica i file in «Altre opzioni» e allegali alla tua e-mail.'
+        primary.replaceChildren(instructions,target)
+      }
     })
   }
 }

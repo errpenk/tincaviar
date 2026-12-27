@@ -531,7 +531,10 @@ for(const page of [home,pages.get('distribution/')]){
 }
 assert(statSync('dist/styles/network.css').size>0)
 assert(!/class="tq-send|mailto:/.test(review))
-assert(review.includes('Chiudi l’anteprima'))
+assert(review.includes('Aggiungi alla richiesta'))
+assert(!/name="(?:email|company|fullName|destination)"/.test(review),'Collect contacts only in the shared quote drawer')
+assert.equal((review.match(/type="submit"/g)||[]).length,1)
+for(const label of ['Prodotti','Contatti','Conferma','Continua ai contatti','Rivedi la richiesta','Invia richiesta'])assert(quote.includes(label),label)
 assert(!/class="(?:pack-jump|hero-controls|benefits|quote-strip)"/.test(home))
 for(const slug of ['empty-caviar-tins/','caviar-gift-boxes/','custom-caviar-tins/']){
   const page=pages.get(slug)

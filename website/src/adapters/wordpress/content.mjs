@@ -4,7 +4,7 @@ import {pages} from '../../content/site.mjs'
 import {groups,tinGroups} from '../../content/collections.mjs'
 import {requests} from '../../content/requests.mjs'
 import {storeVariants} from '../../storefront.mjs'
-import {quoteDialog} from '../../quote.mjs'
+import {quoteDialog,inquiryLabels} from '../../quote.mjs'
 import {salesEmail,salesWhatsApp,phone,whatsapp} from '../../layout.mjs'
 
 const phoneText=phone.match(/>([^<]+)</)[1]
@@ -214,6 +214,7 @@ export function editorData(views){
     for(const child of node.children||[])dialog(child,group)
   }
   dialog(parse(quoteDialog(requests)),'询价表单')
+  for(const content of Object.values(inquiryLabels))dialog({type:2,content},'询价表单')
   dialog(parse('<div>Cerca su TinCaviar<input placeholder="Cerca prodotti, formati o servizi"><span>Prova con «30 g», «sottovuoto» o «spedizioni».</span></div>'),'站内搜索')
   const records={'@global':global},bindingsBySlug={}
   for(const item of pages)records[productKey(item.slug)]=seed(item)

@@ -1,9 +1,10 @@
 import * as local from './storage.js'
 import {accountStorage} from './account.js'
 import {newId as id,canEdit,nextRevision} from './revision.js'
-import {formats,number,specifications,quoteEntry,quoteParts,isPair,keepPart,partDesign,editorDesign,mergeDesign,totals,quantityLimits,readQuantity,restoreItem,designPreview,snapshotDesign,designLines,requestDesign,isSpecial,isCustomized,quotePayload,quoteText,contacts} from './order.js'
+import {formats,number,quantityText,specifications,quoteEntry,quoteParts,isPair,keepPart,partDesign,editorDesign,mergeDesign,totals,quantityLimits,readQuantity,restoreItem,designPreview,snapshotDesign,designLines,requestDesign,isSpecial,isCustomized,quotePayload,quoteText,contacts} from './order.js'
 import {splitProof,mergeProof} from './proof.js'
 import {icon} from '../icons.mjs'
+import {inquiryLabels} from '../quote.mjs'
 
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const subjects={tin:'Solo lattina',case:'Solo cofanetto',set:'Cofanetto con lattina'}
@@ -18,7 +19,20 @@ const file=(blob,name)=>{
 }
 export function init(base,catalog,fit){
   window.tcCatalog?.quote(document.getElementById('tq-dialog'),catalog,formats)
-  const db=window.tcAccount?accountStorage(local,window.tcAccount):local
+  const copy=Object.fromEntries(Object.entries(inquiryLabels).map(([key,value])=>[key,window.tcCatalog?.text(value)??value]))
+  const label=key=>escape(copy[key])
+  let db=window.tcAccount?accountStorage(local,window.tcAccount):local
+  // Only an empty, unsynced guest request can fall back to page memory.
+  // Never replace an account list or a list the buyer is editing.
+  async function guestRequest(operation){
+    try{return await operation()}
+    catch(error){
+      if(db!==local || items.length || editingRow() ||
+         !['SecurityError','NotAllowedError','InvalidStateError'].includes(error?.name))throw error
+      db=local.temporaryQuote()
+      return operation()
+    }
+  }
   const panel=document.querySelector('#designer')
   const counter=document.querySelector('#bag-count')
   const url=path=>new URL(path,base)
@@ -38,8 +52,9 @@ export function init(base,catalog,fit){
   const dialog=document.createElement('dialog')
   dialog.className='tc-work'
   dialog.setAttribute('aria-labelledby','tc-title')
-  dialog.innerHTML=`<header class="tq-head"><button class="bare" data-act="back" aria-label="Indietro" hidden>${icon('prev')}</button>
-    <h2 tabindex="-1" autofocus id="tc-title"></h2><button class="bare" data-act="close" aria-label="Chiudi">${icon('close')}</button></header>
+  dialog.innerHTML=`<header class="tq-head"><div class="tc-toolbar"><button class="bare" data-act="back" aria-label="Indietro" hidden>${icon('prev')}</button>
+    <h2 tabindex="-1" autofocus id="tc-title"></h2><button class="bare" data-act="close" aria-label="Chiudi">${icon('close')}</button></div>
+    <nav class="tc-steps" aria-label="Passaggi della richiesta"></nav></header>
     <div class="tc-body"></div><footer><div class="tc-status" role="status"></div><div class="tc-foot"></div></footer>`
   document.body.append(dialog)
   fit(dialog)
@@ -51,12 +66,12 @@ export function init(base,catalog,fit){
     if(['SecurityError','InvalidStateError','NotAllowedError'].includes(error?.name))
       return 'Il browser non consente il salvataggio. Apri il sito in una finestra normale e consenti i dati del sito.'
     if(['UnknownError','DataCloneError','NotReadableError'].includes(error?.name))
-      return 'Impossibile salvare il progetto con le immagini. Riprova o usa «Preventivo singolo» senza salvare.'
+      return 'Impossibile salvare il progetto con le immagini. Controlla i file del logo e riprova.'
     return 'Operazione non riuscita. Riprova senza chiudere la pagina.'
   }
-  let urls=[],items=[],entries=[],projects=[],busy=false,files,back,editing,undo,projectDraft,lastRequest,defaultRow
+  let urls=[],items=[],entries=[],projects=[],busy=false,files,back,editing,undo,projectDraft,lastRequest,defaultRow,lastDirect
   panel?.querySelector('#showroom').addEventListener('design',event=>{
-    if(event.detail==='clear'||event.detail==='resume')defaultRow=null
+    if(event.detail==='clear'||event.detail==='resume')defaultRow=lastDirect=null
   })
   const imageURL=blob=>{
     const src=URL.createObjectURL(blob)
@@ -64,8 +79,19 @@ export function init(base,catalog,fit){
     return src
   }
   function clean(){urls.forEach(src=>URL.revokeObjectURL(src));urls=[]}
-  function show(title,html,actions='',parent=null){
+  function steps(current){
+    if(!current)return ''
+    return ['Prodotti','Contatti','Conferma'].map((name,i)=>{
+      const step=i+1
+      const content=`<b>0${step}</b>${name}`
+      if(step<current)return `<button type="button" class="bare" data-act="${i?'contact':'bag'}">${content}</button>`
+      return `<span${step===current?' aria-current="step"':''}>${content}</span>`
+    }).join('')
+  }
+  function show(title,html,actions='',parent=null,step=0){
     clearReview()
+    dialog.dataset.step=step
+    el('.tc-steps').innerHTML=steps(step)
     el('#tc-title').textContent=title
     el('[data-act=back]').hidden=!parent
     back=parent
@@ -73,7 +99,7 @@ export function init(base,catalog,fit){
     foot.innerHTML=actions
     status.textContent=''
     if(!dialog.open)dialog.showModal()
-    body.scrollTop=0
+    dialog.scrollTop=body.scrollTop=0
     el('#tc-title').focus({preventScroll:true})
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
       body.animate([{opacity:.25,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-in-out'})
@@ -82,7 +108,7 @@ export function init(base,catalog,fit){
     if(busy)return
     busy=true
     dialog.setAttribute('aria-busy','true')
-    try{await task()}catch(error){
+    try{return await task()}catch(error){
       if(!error?.userMessage)console.error(error)
       if(!dialog.open)show('TinCaviar','')
       el('.tc-wait')?.remove()
@@ -114,6 +140,7 @@ export function init(base,catalog,fit){
   }
   function syncCount(){
     counter.textContent=entries.length||''
+    if(db.temporary)return
     try{localStorage.setItem('tc-count'+window.tcScope,counter.textContent)}catch{}
   }
   async function proof(mode='studio',hd=false,optional=false){
@@ -128,24 +155,31 @@ export function init(base,catalog,fit){
     if(differentSizes(design))preview=await mergeProof(null,preview,null,true)
     return {design,preview}
   }
-  function projectInfo(design,part){
+  function projectInfo(design,part,extra=''){
     const lines=designLines(design,part).slice(1)
-    if(!lines.length)return ''
+    if(!lines.length && !extra)return ''
     const note=part!=='box'&&isSpecial(design.size)?'<p class="tc-special-size">Formato speciale. Misure e disponibilità da confermare.</p>':''
-    return note+`<details class="tc-specs"><summary>Dettagli del progetto</summary><p class="tc-hint">${escape(lines.join('\n'))}</p></details>`
+    return `<details class="tc-specs"><summary>Dettagli del progetto</summary>${note}<p class="tc-hint">${escape(lines.join('\n'))}</p>${extra}</details>`
   }
   function rowImage(item){
     const preview=item.preview instanceof Blob && item.preview.size
-    const customized=item.part || isCustomized(item.design)
-    if(customized){
+    if(item.design){
       if(!preview)return '<div class="tc-none">Anteprima non disponibile</div>'
-      const label=item.part==='box'?'Il tuo cofanetto':isPair(item)?'Lattina, cofanetto e confezione completa':'La tua lattina'
-      return `<button type="button" class="bare tc-render" data-act="magnify" aria-expanded="false">
-        <img alt="${label}" src="${imageURL(item.preview)}"><span>Ingrandisci</span></button>`
+      const label=item.part==='box'?'Il tuo cofanetto':!item.part&&isPair(item)?'Lattina, cofanetto e confezione completa':'La tua lattina'
+      return `<button type="button" class="bare tc-render" data-act="magnify" aria-label="Ingrandisci · ${label}" aria-expanded="false">
+        <span class="tc-image"><img alt="${label}" src="${imageURL(item.preview)}"></span>${icon('expand')}</button>`
     }
     const src=preview?imageURL(item.preview):catalog[item.slug]?.image
     return src?`<img alt="" loading="lazy" src="${preview?src:escape(url(src.replace(/^\//,'')).href)}">`:'<div class="tc-none">Immagine non disponibile</div>'
   }
+  // The split proofs contain multiple views plus a footer. The thumbnail
+  // frames the main view. Expanding it always reveals the full original.
+  body.addEventListener('load',event=>{
+    const img=event.target
+    if(!img.matches('.tc-products .tc-image img') || img.naturalHeight!==840)return
+    if(img.naturalWidth===1260)img.parentNode.dataset.sheet='tin'
+    if(img.naturalWidth===1680)img.parentNode.dataset.sheet='box'
+  },true)
   function editorURL(key,value,part){
     const target=page(custom)
     target.searchParams.set(key,value)
@@ -153,7 +187,7 @@ export function init(base,catalog,fit){
     return target
   }
   function customizeLink(item,label,style=''){
-    if(!item.design || unavailable(item.design,item.part))return ''
+    if(!item.design || db.temporary || unavailable(item.design,item.part))return ''
     return `<a${style?` class="${style}"`:''} href="${editorURL('voce',item.id,item.part)}">${label}</a>`
   }
   function switchURL(value){
@@ -281,6 +315,7 @@ export function init(base,catalog,fit){
     // Keep our own token rather than adopting a concurrent edit that could
     // already be present in the list fetched just after the write.
     if(editingRow()===saved.id)opened={id:saved.id,revision}
+    return revision
   }
   async function updateLine(saved,part){
     if(!isPair(saved) && saved.part!==part)fail('Questa voce è stata rimossa dalla lista preventivo.')
@@ -307,7 +342,7 @@ export function init(base,catalog,fit){
     status.textContent=part==='box'?'Cofanetto aggiornato.':'Lattina aggiornata.'
     if(!preview)status.textContent+=' Specifiche salvate senza anteprima 3D.'
   }
-  async function add(records,customized,contact={}){
+  async function add(records,customized){
     if(customized && unavailable(panel.tinDesign,editingPart()))fail(discontinued)
     loading('Lista preventivo')
     const stamp=Date.now()
@@ -320,10 +355,22 @@ export function init(base,catalog,fit){
     if(saved && !canEdit(opened,saved,editingPart()))fail(conflict)
     if(saved && editingPart())return updateLine(saved,editingPart())
     if(saved?.part==='box' && !panel.tinDesign.gift)fail('Seleziona «Con cofanetto» per aggiornare il cofanetto.')
+    // Reopening the same design from the main button must not add another
+    // copy. Check file identity too, since different artwork can share a name.
+    const fromDesigner=customized && records[0].direct && !editId
+    if(fromDesigner && lastDirect){
+      const current=snapshotDesign(panel.tinDesign)
+      const previous=lastDirect.design
+      if(current.logoFile===previous.logoFile && current.boxLogoFile===previous.boxLogoFile &&
+         current.boxMatch?.logoFile===previous.boxMatch?.logoFile && JSON.stringify(current)===JSON.stringify(previous)){
+        const row=await db.read('bag',lastDirect.id)
+        if(row?.preview?.size && canEdit(lastDirect,row))return bag()
+      }
+    }
     const project=customized?await snapshot(true):{}
     // Replace this editor's untouched example on the first customization.
     // Never merge saved projects, other products or separately specified rows.
-    const direct=customized && records[0].direct && !editId && !projectId()
+    const direct=fromDesigner && !projectId()
     if(direct && defaultRow){
       const prior=await db.read('bag',defaultRow)
       if(prior?.direct && prior.slug===custom && prior.quantity==null && !prior.notes &&
@@ -337,34 +384,36 @@ export function init(base,catalog,fit){
         project.boxQuantity=project.boxNotes=undefined
       }else if(saved.part==='tin')project.part=undefined
       if(!project.preview && saved.preview)fail('Anteprima non disponibile. Riprova per aggiornare la voce. La lista è invariata.')
-      await writeDesign(saved,project)
+      const revision=await writeDesign(saved,project)
+      if(fromDesigner)lastDirect={id:saved.id,revision,design:project.design}
     }else{
       const additions=records.map((item,i)=>({...item,id:id(),created:stamp+i,revision:stamp,...project}))
-      await db.addToBag(additions,contact)
+      await guestRequest(()=>db.addToBag(additions,{}))
+      if(fromDesigner)lastDirect={id:additions[0].id,revision:stamp,design:project.design}
       if(direct)defaultRow=additions[0].id
     }
     if(direct && isCustomized(project.design))defaultRow=null
     undo=null
     await bag()
-    status.textContent=saved?'Progetto aggiornato.':'Aggiunto alla lista preventivo.'
-    if(customized&&!project.preview)status.textContent+=' Specifiche salvate senza anteprima 3D.'
+    if(saved)status.textContent='Progetto aggiornato.'
   }
   function quantityAttrs(item){
     const stock=formats.has(item.size)
-    return `type="number" inputmode="numeric" min="1" step="1" max="${stock?quantityLimits.cartons:quantityLimits.units}" ${stock?'required':'placeholder="—"'} value="${escape(item.quantity)}"`
+    return `type="number" inputmode="numeric" min="1" step="1" max="${stock?quantityLimits.cartons:quantityLimits.units}" ${stock?'required':'placeholder="Quantità"'} value="${escape(item.quantity)}"`
   }
   function controls(item){
     if(item.quantity===null)return ''
     const unit=formats.has(item.size)?'Cartoni':escape(item.unit)
     const button=(key,label)=>`<button type="button" class="bare tc-step" data-act="${key}" aria-label="${label}">${icon(key)}</button>`
-    return `<div class="tc-qty">${button('minus','Riduci la quantità')}<input ${quantityAttrs(item)} aria-label="Quantità · ${unit}">${button('plus','Aumenta la quantità')}<span>${unit}</span></div>`
+    return `<div class="tc-qty">${item.design?'':`<span>${unit}</span>`}
+      <div>${button('minus','Riduci la quantità')}<input ${quantityAttrs(item)} aria-label="Quantità · ${unit}">${button('plus','Aumenta la quantità')}</div></div>`
   }
   function cartonText(item){
     return formats.has(item.size)?number(formats.get(item.size)*item.quantity)+' lattine · '+number(formats.get(item.size))+' per cartone':''
   }
   async function bag(){
     if(window.tcAccount && !dialog.open)loading('Lista preventivo')
-    items=(await db.list('bag')).map(item=>restoreItem(item,catalog)).sort((a,b)=>b.created-a.created)
+    items=(await guestRequest(()=>db.list('bag'))).map(item=>restoreItem(item,catalog)).sort((a,b)=>b.created-a.created)
     clean()
     entries=[]
     for(const item of items){
@@ -377,23 +426,29 @@ export function init(base,catalog,fit){
       const customize=customizeLink(item,'Personalizza')
       const remove=item.part?`<button type="button" class="bare tc-link" data-act="remove" aria-label="Rimuovi ${item.part==='tin'?'la lattina':'il cofanetto'}">Rimuovi</button>`:link('remove','Rimuovi')
       return `<article data-index="${i}" data-part="${item.part||''}">${rowImage(item)}
-        <div><h3>${escape(quoteEntry(item,catalog).name)}</h3>
+        <div class="tc-item"><h3>${escape(quoteEntry(item,catalog).name)}</h3>
         ${!Object.hasOwn(catalog,item.slug)&&item.slug?`<p>Codice · ${escape(item.slug)}</p>`:''}
         ${item.design&&item.title?`<p>Progetto · ${escape(item.title)}</p>`:''}
         ${details?`<p>${escape(details)}</p>`:''}
-        ${item.design?projectInfo(item.design,item.part):''}
+        ${item.design?projectInfo(item.design,item.part,link('edit',item.notes?'Modifica la nota':'Aggiungi una nota')):''}
         ${item.notes?`<p class="tc-summary">${escape(item.notes)}</p>`:''}
         ${controls(item)}<p class="tc-pack">${cartonText(item)}</p>
-        <div class="tc-links">${link('edit','Modifica')}${customize}${remove}</div>
+        <div class="tc-links">${customize||link('edit',label('edit'))}${remove}</div>
         </div></article>`
     }).join('')
     const empty=`<div class="tc-empty">${icon('bag')}<h3>La tua lista è vuota</h3><p>Aggiungi una lattina, un cofanetto o un accessorio per richiedere un preventivo.</p></div>`
     const login=document.querySelector('meta[name="tc-login"]')?.content
-    const scope=window.tcAccount?'Lista sincronizzata con il tuo account. <a href="'+escape(window.tcAccount.logout)+'">Esci</a>':
+    const scope=db.temporary?'Il browser blocca il salvataggio. La richiesta resta disponibile solo finché tieni aperta questa pagina.':
+      window.tcAccount?'Lista sincronizzata con il tuo account. <a href="'+escape(window.tcAccount.logout)+'">Esci</a>':
       'Questa lista resta nel browser.'+(login?' <a href="'+escape(login)+'">Accedi alla lista del tuo account</a>':'')
-    show('Lista preventivo ('+entries.length+')',(rows||empty)+'<p class="tc-scope">'+scope+'</p>',
-      (items.length?`<p class="tc-total">${totals(items)}</p>`+action('contact','Completa la richiesta')+link('pdf','Scarica PDF'):'')+
-      `<a class="${items.length?'tc-link':'tc-main'}" href="${page('caviar-tins')}">Esplora le lattine</a><a class="tc-link" href="${page('machines-accessories')}">Macchinari e accessori</a>`)
+    const another=`<button type="button" class="bare tc-another" data-quote="" aria-haspopup="dialog">${icon('plus')}Aggiungi un prodotto</button>`
+    const missing=entries.some(item=>item.design&&!item.preview?.size)
+    const hint=items.some(isPair)?'Puoi indicare quantità diverse per lattine e cofanetti.':
+      entries.some(item=>item.quantity===undefined)?'Se conosci già la quantità, puoi indicarla qui.':''
+    const problem=missing?'<p class="tc-missing">Manca un’anteprima. Apri «Personalizza» e aggiorna il progetto per allegare l’immagine.</p>':''
+    const content=items.length?`${problem}${hint?`<p class="tc-intro">${hint}</p>`:''}<div class="tc-products">${rows}</div>${another}`:empty
+    show(copy.products,content+'<p class="tc-scope">'+scope+'</p>',
+      !items.length?another:`<p class="tc-total">${totals(items)}</p>`+action('contact','Continua ai contatti'),null,1)
     if(undo){
       const message=undo.part==='tin'?'Lattina rimossa.':undo.part==='box'?'Cofanetto rimosso.':'Rimosso dalla lista.'
       status.innerHTML=message+' '+link('undo','Annulla')
@@ -471,109 +526,152 @@ export function init(base,catalog,fit){
     return 'draft'
   }
   const exportError='Impossibile preparare gli allegati. Riprova o scarica il PDF. La lista è ancora disponibile.'
-  let reviewURLs=[],checking
+  let reviewURLs=[],confirmation,receipt
   function clearReview(){
-    el('.tc-share')?.remove()
-    el('.tc-transfer')?.replaceChildren()
+    confirmation=receipt=null
     reviewURLs.forEach(src=>URL.revokeObjectURL(src))
     reviewURLs=[]
   }
   async function contact(){
     await db.check?.()
+    if(dialog.dataset.step==='1')payload()
     const buyer=await db.read('contact','buyer')||{}
     const limits={company:100,fullName:90,email:150,destination:80}
     const autocomplete={company:'organization',fullName:'name',email:'email',destination:'country-name'}
-    const html=Object.entries(contacts).map(([key,title])=>`<label class="tc-field">${title}${key==='notes'?
-      `<textarea maxlength="1800" name="notes" placeholder="Tempi, consegna o altre esigenze">${escape(buyer.notes)}</textarea>`:
-      `<input maxlength="${limits[key]}" autocomplete="${autocomplete[key]}" type="${key==='email'?'email':'text'}" name="${key}" value="${escape(buyer[key])}">`}</label>`).join('')
-    const hint=items.some(item=>item.design)?'La richiesta include le specifiche, il PDF, le anteprime 3D e i loghi utilizzati.':'La richiesta include le specifiche e il PDF.'
-    show('Dati per il preventivo',`<div class="tc-contact"><p class="tc-hint">${hint} <span data-delivery></span></p>
-        <div class="tc-buyer">${html}</div>${link('clear','Cancella i recapiti')}</div>
-      <div class="tc-mail" hidden><div class="tc-transfer"></div>
-        <p class="tc-message" dir="auto"></p>
-        <div class="tc-links">${link('text','Scarica testo (.txt)')}</div></div>`,
-      '<button type="button" class="bare tc-main" data-act="send" disabled>Verifica dell’invio…</button>'+
-      link('review','Anteprima e-mail')+link('pdf','Scarica PDF')+link('bag','Rivedi la lista'),bag)
+    const field=key=>{
+      const title=key==='notes'?'Note per il preventivo':label(key)
+      const input=key==='notes'?
+        `<textarea maxlength="1800" name="notes" rows="3" placeholder="Tempi di consegna o altre esigenze">${escape(buyer.notes)}</textarea>`:
+        `<input maxlength="${limits[key]}" autocomplete="${autocomplete[key]}" type="${key==='email'?'email':'text'}" name="${key}" value="${escape(buyer[key])}">`
+      return `<label class="tc-field"><span>${title} <small></small></span>${input}<span class="tc-error" id="tc-error-${key}"></span></label>`
+    }
+    clean()
+    show('I tuoi contatti',`<p class="tc-intro" data-delivery></p>
+      <div class="tc-buyer">${['fullName','email','destination','company','notes'].map(field).join('')}</div>
+      ${link('clear','Cancella i recapiti')}`,action('review',label('review')),bag,2)
     const form=el('.tc-buyer')
-    // Do not hold perform()'s drawer-wide lock during the network check.
-    checking=deliveryMode()
-    checking.then(mode=>{
+    const button=el('[data-act=review]')
+    // Keep the drawer usable and ignore stale results if the buyer navigated back.
+    button.disabled=true
+    el('[data-delivery]').textContent='Verifica delle modalità di invio…'
+    deliveryMode().then(mode=>{
       if(!form.isConnected || !dialog.open)return
-      const send=el('[data-act=send]')
-      send.dataset.mode=mode
-      const delivery=el('[data-delivery]')
-      if(mode==='draft'){
-        delivery.textContent=(staticPreview?'':'Invio dal sito non disponibile. ')+'Verifica gli allegati e invia la richiesta dalla tua app di posta.'
-        send.hidden=true
-        if(el('.tc-mail').hidden){
-          const button=el('[data-act=review]')
-          button.className='bare tc-main'
-          button.textContent='Rivedi la richiesta'
-        }
-        return
+      button.dataset.mode=mode
+      el('[data-delivery]').textContent=mode==='draft'?copy.optional+' '+copy.draftHint:
+        'A quale indirizzo possiamo inviare il preventivo?'
+      for(const field of form.querySelectorAll('input,textarea')){
+        field.required=mode!=='draft' && ['fullName','email','destination'].includes(field.name)
+        if(mode!=='draft' && !field.required)field.closest('label').querySelector('small').textContent=field.name==='company'?'Facoltativa':'Facoltative'
       }
-      send.disabled=false
-      send.textContent=mode==='preview'?'Salva richiesta di prova':'Invia richiesta con PDF'
-      for(const key of ['fullName','email','destination'])el('[name='+key+']').setAttribute('aria-required','true')
-      delivery.textContent='Indica nome, e-mail e paese di destinazione.'
-      if(mode==='preview'){
-        const note=document.createElement('p')
-        note.className='tc-trial'
-        note.textContent='Prova locale. Nessuna e-mail verrà inviata.'
-        foot.prepend(note)
-      }
+      button.disabled=false
     })
+  }
+  function checkContact(field){
+    const value=field.value.trim()
+    let message=''
+    if(field.required && !value)message='Compila questo campo.'
+    else if(field.name==='email' && value && (!field.validity.valid || !/@[^@]+\.[^.]+$/.test(value)))
+      message='Inserisci un indirizzo e-mail valido.'
+    const error=field.closest('label').querySelector('.tc-error')
+    error.textContent=message
+    if(message){
+      field.setAttribute('aria-invalid','true')
+      field.setAttribute('aria-describedby',error.id)
+    }else{
+      field.removeAttribute('aria-invalid')
+      field.removeAttribute('aria-describedby')
+    }
+    return !message
   }
   async function prepareQuote(text,attachments,info){
     const exporter=await tools()
     try{return await exporter.prepareQuote(recipient,text,attachments,info)}
     catch{fail(exportError)}
   }
-  async function prepareReview(info){
+  async function prepareReview(){
+    const {info,attachments}=confirmation
     const summary=el('.tc-transfer')
-    const primary=document.createElement('div')
-    primary.className='tc-share'
-    foot.prepend(primary)
+    const primary=el('.tc-share')
     summary.textContent='Preparazione degli allegati…'
+    if(primary)primary.textContent=summary.textContent
     try{
-      const [mode,mount]=await Promise.all([checking,prepareQuote(quoteText(info),payload().attachments,info)])
-      if(!dialog.open || !primary.isConnected)return
-      mount(summary,mode==='draft'?primary:null,status,reviewURLs)
+      const mount=await prepareQuote(quoteText(info),attachments,info)
+      if(!dialog.open || !summary.isConnected)return
+      mount(summary,primary,status,reviewURLs)
     }catch(error){
-      if(primary.isConnected)summary.textContent=error.userMessage||exportError
+      if(!summary.isConnected)return
+      summary.textContent=error.userMessage||exportError
+      if(primary)primary.innerHTML=action('retry','Riprova')
     }
+  }
+  function reviewProduct(item,entry){
+    const spec=item.design?specifications(item.design,item.part):item.size||item.preferred
+    const quantity=item.quantity==null?'Quantità da definire':quantityText(item)
+    return `<article data-part="${item.part||''}">${rowImage(item)}
+      <div class="tc-item"><h3>${escape(entry.name)}</h3>
+      ${item.design&&item.title?`<p>Progetto · ${escape(item.title)}</p>`:''}
+      ${spec?`<p>${escape(spec)}</p>`:''}
+      ${item.quantity===null?'':`<p class="tc-amount">${escape(quantity)}</p>`}
+      ${item.design?projectInfo(item.design,item.part):''}
+      ${item.notes?`<p>${escape(item.notes)}</p>`:''}</div></article>`
+  }
+  function reviewFiles(attachments){
+    const logos=attachments.filter(({key})=>key==='logo'||key==='boxLogo')
+    const previews=attachments.length-logos.length
+    const labels=['PDF con le specifiche']
+    if(previews)labels.push(previews===1?'1 anteprima 3D':previews+' anteprime 3D')
+    if(logos.length)labels.push(logos.length===1?'1 logo':logos.length+' loghi')
+    const marks=logos.map(({file,key,position})=>{
+      const d=entries[position].design
+      const box=key==='boxLogo'
+      const name=(box?(d.boxMatch?.logo||d.boxLogo):d.logo)||file.name
+      return `<div><img src="${imageURL(file)}" alt="Logo ${box?'cofanetto':'lattina'}"><span>${escape(name)}</span></div>`
+    }).join('')
+    return `<section class="tc-attachments"><div class="tc-section"><h3>Allegati</h3>${link('pdf',label('download'))}</div>
+      <p>${labels.join(' · ')}</p>${marks?`<div class="tc-marks">${marks}</div>`:''}</section>`
   }
   async function review(){
-    const opening=el('.tc-mail').hidden
-    if(opening){
-      const info=await details()
-      if(!info)return
-      prepareReview(info)
-      el('.tc-message').innerHTML=escape(quoteText(info)).replace(/^(\d+\. .+)$/gm,'<strong>$1</strong>')
-    }else clearReview()
-    el('.tc-contact').hidden=opening
-    el('.tc-mail').hidden=!opening
-    const button=el('[data-act=review]')
-    const offline=el('[data-act=send]').dataset.mode==='draft'
-    button.textContent=opening?'Modifica dati':offline?'Rivedi la richiesta':'Anteprima e-mail'
-    button.className=offline && !opening?'bare tc-main':'bare tc-link'
-    el('#tc-title').textContent=opening?'Riepilogo della richiesta':'Dati per il preventivo'
-    back=opening?review:bag
-    body.scrollTop=0
-    status.textContent=''
-    el('#tc-title').focus({preventScroll:true})
+    const mode=el('[data-act=review]').dataset.mode
+    if(!mode)return
+    const invalid=[...el('.tc-buyer').querySelectorAll('input,textarea')].filter(input=>!checkContact(input))
+    if(invalid.length){invalid[0].focus();return}
+    const info=await details()
+    if(!info)return
+    const {rows,attachments}=payload()
+    const {fullName,company,email,destination,notes}=info.buyer
+    const lines=[[fullName,company].filter(Boolean).join(' · '),[email,destination].filter(Boolean).join(' · '),notes].filter(Boolean)
+    const sections=(title,key)=>`<div class="tc-section"><h3>${title}</h3>${link(key,label('edit'))}</div>`
+    clean()
+    const products=entries.map((item,i)=>reviewProduct(item,info.items[i])).join('')
+    const draft=mode==='draft'
+    const options=`<details class="tc-options"><summary>${label('options')}</summary>
+      <div class="tc-transfer"></div>
+      <div class="tc-links">${link('copy',label('copy'))}${link('text','Scarica testo (.txt)')}</div>
+      <p class="tc-message" dir="auto">${escape(quoteText(info))}</p></details>`
+    const content=`<section>${sections('Prodotti ('+entries.length+')','bag')}<div class="tc-products">${products}</div></section>
+      <section class="tc-address">${sections('Contatti','contact')}<p dir="auto">${escape(lines.join('\n')||'Nessun recapito inserito')}</p></section>
+      ${reviewFiles(attachments)}${options}`
+    const actions=draft?'<div class="tc-share" role="status"></div>':
+      (mode==='preview'?'<p class="tc-trial">Prova locale. Nessuna e-mail verrà inviata.</p>':'')+
+      action('send',mode==='preview'?'Simula invio':'Invia richiesta')
+    show('Conferma la richiesta',content,actions,contact,3)
+    // The preview, downloads and POST must all refer to the same reviewed data.
+    confirmation={info,rows,attachments,mode}
+    if(draft)prepareReview()
+    else el('.tc-options').addEventListener('toggle',event=>{
+      if(event.target.open && event.target.isConnected)prepareReview()
+    },{once:true})
+    track('review')
+  }
+  function track(action){
+    document.dispatchEvent(new CustomEvent('tc:quote',{detail:{action,product:items[0]?.slug}}))
   }
   async function details(){
+    if(receipt)return receipt
+    if(confirmation)return confirmation.info
     await db.check?.()
     if(!valid())return
-    const form=el('.tc-buyer')
-    const buyer=form?fields():await db.read('contact','buyer')||{}
-    if(buyer.email && !form){
-      const test=document.createElement('input')
-      test.type='email'
-      test.value=buyer.email
-      if(!test.validity.valid){await contact();el('[name=email]').reportValidity();return}
-    }
+    const buyer=Object.fromEntries(Object.entries(fields()).map(([key,value])=>[key,value.trim()]))
     return {buyer,contacts,items:entries.map(item=>quoteEntry(item,catalog)),total:totals(items)}
   }
   async function pdf(){
@@ -590,23 +688,10 @@ export function init(base,catalog,fit){
     catch{fail('Manca un’immagine. Riapri il progetto e aggiorna la lista prima di inviare la richiesta.')}
   }
   async function send(){
-    const mode=el('[data-act=send]').dataset.mode
+    const {mode,info,rows,attachments}=confirmation
     if(!['preview','smtp'].includes(mode))return
     await db.check?.()
-    for(const key of ['fullName','email','destination']){
-      const field=el('[name='+key+']')
-      field.value=field.value.trim()
-      if(!field.value || !field.validity.valid){
-        if(!el('.tc-mail').hidden)await review()
-        field.focus()
-        if(!field.value)fail('Completa il campo '+contacts[key]+'.')
-        field.reportValidity()
-        return
-      }
-    }
-    if(!valid())return
-    const {rows,attachments}=payload()
-    const data={...fields(),items:rows}
+    const data={...info.buyer,items:rows}
     const signature=JSON.stringify([mode,data,items.map(item=>[item.id,item.created,item.revision])])
     if(lastRequest?.signature!==signature)lastRequest={signature,id:id()}
     const body=new FormData()
@@ -621,7 +706,16 @@ export function init(base,catalog,fit){
     }catch{fail('Invio non confermato. Riprova o scarica la bozza.')}
     if(response.status===413)fail('Allegati troppo grandi. Riduci i loghi o scarica la bozza.')
     if(!response.ok || !result?.ok || !result.reference || result.mode!==mode)fail('Controlla i dati e gli allegati e riprova. La lista è ancora disponibile.')
-    show(mode==='smtp'?'Richiesta inviata':'Prova salvata',`<p>${mode==='smtp'?'Richiesta inviata a TinCaviar con il PDF allegato.':'E-mail con PDF salvata in locale. Nessuna e-mail inviata.'} Riferimento · ${escape(result.reference)}</p>`,action('close','Chiudi')+link('pdf','Scarica PDF')+link('bag','Rivedi la lista'))
+    const trial=mode==='preview'
+    clean()
+    show('Preventivo',`<div class="tc-receipt">
+      ${icon('check')}<h3>${trial?'Prova completata':'Richiesta inviata'}</h3>
+      <p>${trial?'La richiesta e gli allegati sono stati salvati in locale. Nessuna e-mail inviata.':
+        'Grazie per la richiesta. Ti risponderemo all’indirizzo '+escape(info.buyer.email)+'.'}</p>
+      <small>Numero della richiesta</small><strong>${escape(result.reference)}</strong>
+      ${link('pdf',label('download'))}</div>`,action('close',label('close')))
+    receipt=info
+    track(trial?'preview':'sent')
   }
   async function quantity(row,value){
     const i=+row.dataset.index
@@ -644,13 +738,20 @@ export function init(base,catalog,fit){
   body.addEventListener('input',async event=>{
     const input=event.target
     try{
-      if(input.closest('.tc-buyer'))await db.patch('contact','buyer',{[input.name]:input.value})
+      if(input.closest('.tc-buyer')){
+        if(input.hasAttribute('aria-invalid'))checkContact(input)
+        await db.patch('contact','buyer',{[input.name]:input.value})
+      }
       else if(input.closest('.tc-qty'))await quantity(input.closest('article'))
       else if(input.closest('.tc-views'))updateViews()
       else if(el('[name=size]'))el('.tc-pack').textContent=valid()?cartonText(fields()):''
     }catch(error){status.textContent=errorMessage(error)}
   })
   dialog.addEventListener('keydown',e=>{
+    if(e.key==='Enter' && !e.isComposing && e.target.matches('.tc-buyer input')){
+      e.preventDefault()
+      el('[data-act=review]').click()
+    }
     if(e.key==='Enter'&&e.target.matches('[name=title]')){
       e.preventDefault()
       el('.tc-main').click()
@@ -666,11 +767,24 @@ export function init(base,catalog,fit){
     const i=Number(row?.dataset.index)
     const actions={
       close:()=>dialog.close(),back,bag,library,contact,review,pdf,send,download,saveScreen,
+      retry:()=>{prepareReview()},
+      copy:async()=>{
+        const message=el('.tc-message')
+        try{
+          await navigator.clipboard.writeText(message.textContent)
+          status.textContent='Testo copiato.'
+          track('copy')
+        }catch{
+          window.getSelection()?.selectAllChildren(message)
+          status.textContent='Testo selezionato. Usa il comando Copia del dispositivo.'
+        }
+      },
       text:()=>file(new Blob(['\ufeff',el('.tc-message').textContent],{type:'text/plain;charset=utf-8'}),'Richiesta.txt'),
       magnify:()=>{
         const zoom=button.getAttribute('aria-expanded')!=='true'
         button.setAttribute('aria-expanded',zoom)
-        button.querySelector('span').textContent=zoom?'Riduci':'Ingrandisci'
+        button.setAttribute('aria-label',(zoom?'Riduci':'Ingrandisci')+' · '+button.querySelector('img').alt)
+        button.querySelector('svg').outerHTML=icon(zoom?'minus':'expand')
         button.scrollIntoView({block:'nearest'})
       },
       save:()=>save(false),update:()=>save(true),
@@ -727,13 +841,12 @@ export function init(base,catalog,fit){
       restoring=perform(resume).finally(()=>{restoring=null})
       return
     }
-    const actions={bag,library,save:saveScreen,export:exportScreen,
-      add:()=>add([{direct:true,slug:custom,unit:'lattine'}],true)}
+    const request=async()=>{
+      await add([{direct:true,slug:custom,unit:'lattine'}],true)
+      track('open')
+    }
+    const actions={bag,library,save:saveScreen,export:exportScreen,request,add:request}
     perform(actions[button.dataset.work])
   })
-  async function quotePreview(d){
-    const preview=await designPreview(d)
-    return differentSizes(d)?mergeProof(null,preview,null,true):preview
-  }
-  return {readQuantity,designPreview:quotePreview,designLines,requestDesign,isSpecial,prepareQuote,contacts,id,add:(...args)=>perform(()=>add(...args))}
+  return {readQuantity,designLines,requestDesign,isSpecial,add:(...args)=>perform(async()=>{await add(...args);return true})}
 }
