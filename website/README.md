@@ -2,6 +2,8 @@
 
 网站采用 Vue 3 组件和 Node.js 预渲染。浏览器直接读取 HTML，无需加载 Vue 运行时。esbuild 按页面压缩样式和交互，搜索与询价在首次打开时加载。
 
+[迁移与验收说明](MIGRATION.md) 包含 WordPress 插件安装、Shopify 商城地址配置、打包和回滚步骤。
+
 ## 本地预览
 
 在这个目录使用 Node.js 22.15+ 或 24 LTS。新环境先执行 `npm ci`，再用 `npm start` 构建并启动 [本地预览](http://127.0.0.1:4177/)。已有服务运行时，只需执行 `npm run build && node src/check.mjs`，然后刷新浏览器。每次更新同一个 `dist/`。请编辑源码，不要直接修改构建结果。
