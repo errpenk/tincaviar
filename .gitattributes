@@ -1,0 +1,2 @@
+# Only the compiled website is generated. Detect source languages normally.
+website/dist/** linguist-generated=true
