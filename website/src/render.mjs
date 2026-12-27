@@ -84,6 +84,7 @@ async function page(item) {
 <title>${escape(item.title)}</title>
 <meta name="description" content="${escape(item.description)}">
 <meta name="theme-color" content="#070707">
+<link rel="home" href="/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preload" href="/fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dmsans.woff2" as="font" type="font/woff2" crossorigin>

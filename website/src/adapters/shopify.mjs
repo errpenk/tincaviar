@@ -1,5 +1,5 @@
 // This store sells whole cartons. Keep its IDs out of the portable catalogue.
-const store='https://tincaviar.com/'
+import {storeURL as store} from '../config.mjs'
 export const shop=store+'products/tincaviar-lattine-per-caviale'
 export const cartBase=new URL('/cart/',store).href
 export const cartSeparator=':'

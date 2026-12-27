@@ -2,7 +2,8 @@
   const dialog = document.getElementById('tq-dialog')
   if (!dialog) return
   fitFormViewport(dialog)
-  const endpoint = new URL('api/quote', document.currentScript.src)
+  const home = document.querySelector('link[rel=home]').href
+  const endpoint = new URL('api/quote', home)
 
   const find = name => dialog.querySelector('.tq-' + name)
   const heading = dialog.querySelector('#tq-title')
@@ -54,7 +55,7 @@
   let review, lastSend, sending = false
   let design
   const customize=find('customize')
-  customize.href = new URL('custom-caviar-tins/', document.currentScript.src)
+  customize.href = new URL('custom-caviar-tins/', home)
   customize.addEventListener('click', event => {
     if (!design) return
     event.preventDefault()

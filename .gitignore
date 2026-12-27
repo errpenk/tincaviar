@@ -9,3 +9,15 @@ __pycache__/
 node_modules/
 dist/
 TinCaviar-*.zip
+
+# Local review exports. Keep the website and editable scenes under version control.
+/TinCaviar-*.mp4
+/TinCaviar-*.jpg
+/TinCaviar-*.png
+/TinCaviar-*.html
+/TinCaviar-Phase*/
+/TinCaviar-Gallery-Preview/
+/output/
+/TinCaviar-Scenes/*.jpg
+/TinCaviar-Scenes/*.webp
+/TinCaviar-Scenes/预览/

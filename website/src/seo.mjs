@@ -1,11 +1,8 @@
 import {writeFile} from 'node:fs/promises'
+import {siteURL} from './config.mjs'
 
 // The public origin is configured at build time, never inferred from the preview server.
-const base = new URL(process.env.SITE_URL || 'https://tincaviar.com/')
-if (!['https:', 'http:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
-  throw new Error('SITE_URL must be an HTTP(S) site URL with no credentials, query or fragment.')
-}
-if (!base.pathname.endsWith('/')) base.pathname += '/'
+const base = new URL(siteURL)
 const verification = process.env.GOOGLE_SITE_VERIFICATION?.trim()
 const measurementId = process.env.GA_MEASUREMENT_ID?.trim()
 if (measurementId && !/^G-[A-Z0-9]+$/.test(measurementId)) throw new Error('Expected GA_MEASUREMENT_ID in G-… format.')

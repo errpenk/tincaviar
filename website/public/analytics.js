@@ -26,7 +26,7 @@
   document.addEventListener('click',e=>{
     const link = e.target.closest('a[href]')
     if (!link || link.closest('#tq-dialog')) return
-    if (link.hostname==='tincaviar.com' && /^\/(en\/)?(products|collections)\//.test(link.pathname)) {
+    if (link.hostname===STORE_HOST && /^\/(en\/)?(products|collections)\//.test(link.pathname)) {
       track('shop_click')
     } else if (['mailto:','tel:'].includes(link.protocol) || link.hostname==='wa.me') {
       track('contact_click',{channel:link.protocol==='mailto:'?'email':link.protocol==='tel:'?'phone':'whatsapp'})

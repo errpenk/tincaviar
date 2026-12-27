@@ -17,7 +17,8 @@ export function init(base,catalog,fit){
   const panel=document.querySelector('#designer')
   const counter=document.querySelector('#bag-count')
   const url=path=>new URL(path,base)
-  const page=slug=>url(slug+'/'+(location.protocol==='file:'?'index.html':''))
+  const home=document.querySelector('link[rel=home]').href
+  const page=slug=>new URL(slug+'/'+(location.protocol==='file:'?'index.html':''),home)
   const custom='custom-caviar-tins'
   const editId=new URL(location.href).searchParams.get('voce')
   const projectId=()=>new URL(location.href).searchParams.get('progetto')

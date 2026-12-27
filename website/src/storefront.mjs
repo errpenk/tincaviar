@@ -11,6 +11,7 @@ export const storeVariants=standard.variants.map(variant=>{
 
 // The two client scripts receive the cart link format at build time.
 export const cartDefines={
+  STORE_HOST:JSON.stringify(new URL(shop).hostname),
   CART_BASE_URL:JSON.stringify(cartBase),
   CART_SEPARATOR:JSON.stringify(store.cartSeparator),
   CART_QUERY:JSON.stringify(store.cartQuery)

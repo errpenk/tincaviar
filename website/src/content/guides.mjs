@@ -1,4 +1,4 @@
-import {certificates} from './resources.mjs'
+import {certificates,labelling} from './resources.mjs'
 
 export const guides = [
   {
@@ -101,7 +101,7 @@ export const guides = [
     body: `
       <h2>Controlla il lotto sull’Original Tin</h2>
       <p>Il manuale di riconfezionamento usa come riferimenti per la tracciabilità il numero di lotto e il codice CITES dell’Original Tin. Per verificare l’etichetta destinata alla vendita, confronta entrambi i dati con quelli registrati all’apertura della confezione di origine.</p>
-      <p>Chi si occupa del riconfezionamento e della vendita verifica i contenuti dell’etichetta in base al mercato di destinazione. Per approfondire, consulta la pagina di TinCaviar sull’<a href="https://tincaviar.com/pages/etichettatura-del-caviale-1" hreflang="it">etichettatura del caviale</a>.</p>
+      <p>Chi si occupa del riconfezionamento e della vendita verifica i contenuti dell’etichetta in base al mercato di destinazione. Per approfondire, consulta la pagina di TinCaviar sull’<a href="${labelling}" hreflang="it">etichettatura del caviale</a>.</p>
       <h2>Collega l’etichetta al registro di riconfezionamento</h2>
       <p>Se suddividi uno stesso lotto in più formati, registra il numero di lattine e la destinazione per ciascun formato. Dal lotto riportato sulla singola lattina deve essere possibile risalire all’Original Tin di provenienza.</p>
       <h2>Le voci dell’etichetta indicate nel manuale</h2>

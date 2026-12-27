@@ -1,5 +1,6 @@
 import {icon} from './icons.mjs'
-import {news,stories} from './content/sections.mjs'
+import {stories} from './content/sections.mjs'
+import {news} from './content/resources.mjs'
 
 export function dining(){
   return `<section class="dining paper" id="dining" aria-labelledby="dining-title" aria-roledescription="carosello">

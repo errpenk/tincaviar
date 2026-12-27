@@ -9,6 +9,8 @@ import {storeVariants} from './storefront.mjs'
 import {standard,briefs,galleryKeys,productPhotos,galleryTile,studio,withoutPhoto} from './content/catalog.mjs'
 import {families,groups,directories,tinGroups,tinLinks,equipmentLinks} from './content/collections.mjs'
 import {products,trade} from './content/sections.mjs'
+import {news} from './content/resources.mjs'
+import {siteURL} from './config.mjs'
 import {dimensions} from './content/dimensions.js'
 import {proportions,closedDiameter,closedHeight} from './scene/formats.js'
 import {quoteDialog} from './quote.mjs'
@@ -18,8 +20,7 @@ const read = file=>readFileSync('dist/'+file,'utf8')
 const files = readdirSync('dist',{recursive:true}).filter(p=>p.endsWith('index.html'))
 const pages = new Map(files.map(file=>[file.slice(0,-10),read(file)]))
 const titles = new Set(), descriptions = new Set(), urls = new Set()
-const origin = new URL(process.env.SITE_URL || 'https://tincaviar.com/')
-if (!origin.pathname.endsWith('/')) origin.pathname+='/'
+const origin = new URL(siteURL)
 const internal = new Set()
 let initialBytes = 0
 
@@ -58,6 +59,8 @@ for (const [path,html] of pages) {
   descriptions.add(one(/<meta name="description" content="([^"]+)"/g))
   const url = one(/<link rel="canonical" href="([^"]+)"/g)
   assert.equal(url,new URL(path,origin).href)
+  const homeURL = one(/<link rel="home" href="([^"]+)"/g)
+  assert.equal(new URL(homeURL,url).href,origin.href)
   urls.add(url)
   const graph = JSON.parse(one(/<script type="application\/ld\+json">(.+?)<\/script>/g))['@graph']
   assert(graph.some(n=>n.url===url && n['@id']===url+'#webpage'),path)
@@ -469,7 +472,7 @@ assert(pages.get('custom-caviar-tins/').includes('id="assembly"'))
 assert(home.includes('id="faq"') && home.includes('id="dining"'))
 assert(home.includes('class="compare-turn"') && home.includes('class="wipe"'))
 assert(home.includes('Fine Caviar') && home.includes('class="loupe"') && home.includes('Ruota entrambe le lattine di 360°'))
-assert(home.match(/href="https:\/\/tincaviar\.com\/blogs\/news\//g)?.length>=7)
+assert(home.split('href="'+news+'/').length>=8)
 for(const sheet of ['assembly','dining','network','faq'])assert(statSync('dist/styles/'+sheet+'.css').size>0)
 assert.equal(home.match(/id="assembly"/g)?.length,1)
 for(const path of ['', 'caviar-tins/', 'vacuum-caviar-tins/', 'printed-caviar-tins/', 'caviar-tin-opener/', ...['empty-caviar-tins/', 'custom-caviar-tins/', 'caviar-gift-boxes/']]){

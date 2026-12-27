@@ -4,8 +4,10 @@
 
   const search = one('.search-panel')
   fitFormViewport(search)
+  // Pages and assets can live in different directories on the same host.
+  const home = one('link[rel=home]').href
   for(const node of all('[data-path]',search)) {
-    const path = new URL(node.dataset.path,document.currentScript.src)
+    const path = new URL(node.dataset.path,node.tagName==='IMG'?document.currentScript.src:home)
     if(node.tagName==='IMG') node.src=path.href
     else {
       if(path.protocol==='file:') path.pathname+='index.html'

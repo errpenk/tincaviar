@@ -1,3 +1,5 @@
+import {news} from './resources.mjs'
+
 // Navigation and scroll scenes use the same anchors.
 function group(id,title,rows){
   return {id,title,items:rows.map(([name,slug,heading,body,image,alt,action,contain=image.startsWith('campaign/')],i)=>({
@@ -35,7 +37,6 @@ export const faqItems = [
 ]
 
 // TinCaviar's seven Italian articles and corresponding covers, from https://tincaviar.com/blogs/news.
-export const news='https://tincaviar.com/blogs/news'
 export const stories=[
   ['Come scegliere e gustare il caviale','Il colore e la grana delle uova, il servizio sul ghiaccio e la scelta del cucchiaino.','tasting','Dettaglio delle uova di caviale nero','come-scegliere-e-gustare-il-caviale-una-guida-per-i-connaisseur','brochure-spoon.webp'],
   ['Gli abbinamenti del caviale','Dai classici blini con panna acida al risotto guarnito con un cucchiaino di caviale.','pairings','Caviale e accompagnamenti a tavola','il-caviale-e-i-suoi-abbinamenti-perfetti-guida-al-matrimonio-di-sapori','brochure-blini.webp'],

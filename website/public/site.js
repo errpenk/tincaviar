@@ -129,7 +129,7 @@
       loaded.set(name,true)
       button.click()
     } catch {
-      location.href=new URL('contact/',base)
+      location.href=new URL('contact/',document.querySelector('link[rel=home]').href)
     } finally {
       button.removeAttribute('aria-busy')
       pending=false
