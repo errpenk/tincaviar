@@ -30,6 +30,20 @@ async function encode(blob){
   return chunks.join('\r\n')
 }
 
+// Share the actual PDF and images with mobile apps. The same names and
+// ordering identify the matching products in the desktop mail draft.
+export function quoteFiles(attachments,document){
+  const files=[]
+  if(document)files.push(new File([document],'TinCaviar-Richiesta.pdf',{type:'application/pdf'}))
+  for(const {file,key,index,position=index,pair} of attachments){
+    const ext=types.get(file.type)
+    if(!ext || !Object.hasOwn(names,key))throw new Error('Invalid artwork')
+    const number=String(position+1).padStart(2,'0')+(pair?'-'+String(position+2).padStart(2,'0'):'')
+    files.push(new File([file],number+'-'+names[key]+'.'+ext,{type:file.type}))
+  }
+  return files
+}
+
 export async function emailDraft(recipient,text,attachments,document){
   if(!/^[^\s<>@,;]+@[^\s<>@,;]+$/.test(recipient))throw new Error('Invalid recipient')
   const boundary='TinCaviar_'+crypto.getRandomValues(new Uint32Array(4)).join('_')
@@ -39,16 +53,10 @@ export async function emailDraft(recipient,text,attachments,document){
     '--'+boundary,'Content-Type: text/plain; charset=utf-8','Content-Transfer-Encoding: 8bit','',
     plainBody(text)
   ]
-  async function attach(file,name){
+  for(const file of quoteFiles(attachments,document)){
+    const name=file.name
     lines.push('--'+boundary,'Content-Type: '+file.type+'; name="'+name+'"',
       'Content-Disposition: attachment; filename="'+name+'"','Content-Transfer-Encoding: base64','',await encode(file))
-  }
-  if(document)await attach(document,'TinCaviar-Richiesta.pdf')
-  for(const {file,key,index,position=index,pair} of attachments){
-    const ext=types.get(file.type)
-    if(!ext || !Object.hasOwn(names,key))throw new Error('Invalid artwork')
-    const number=String(position+1).padStart(2,'0')+(pair?'-'+String(position+2).padStart(2,'0'):'')
-    await attach(file,number+'-'+names[key]+'.'+ext)
   }
   lines.push('--'+boundary+'--','')
   return new Blob([lines.join('\r\n')],{type:'message/rfc822'})

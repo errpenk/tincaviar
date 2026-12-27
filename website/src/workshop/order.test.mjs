@@ -2,9 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {lineDetails,totals,quantityLimits,readQuantity,restoreItem,quoteEntry,designPreview,snapshotDesign,requestDesign,designLines,isCustomized,quotePayload,quoteParts,keepPart,editorDesign,mergeDesign} from './order.js'
 import {defaults,normalizeOptions,validOption} from './options.js'
-import {emailDraft} from './mail.js'
+import {emailDraft,quoteFiles} from './mail.js'
+import {newId} from './revision.js'
 import {quoteDialog} from '../quote.mjs'
 import {requests} from '../content/requests.mjs'
+
+test('quote IDs remain UUIDv4 without crypto.randomUUID',t=>{
+  let value=0
+  t.mock.getter(globalThis,'crypto',()=>({getRandomValues:bytes=>bytes.fill(value)}))
+  assert.equal(newId(),'00000000-0000-4000-8000-000000000000')
+  value=255
+  assert.equal(newId(),'ffffffff-ffff-4fff-bfff-ffffffffffff')
+})
 
 test('carton totals exclude customized and request-only products, including same nominal weights',()=>{
   const stock=[{size:'50 g',quantity:6},{size:'10 g',quantity:2}]
@@ -171,6 +180,13 @@ test('the offline email embeds exact previews, active artwork and the quote PDF 
   assert.match(raw,/filename="04-logo-lattina.jpg"/)
   assert.doesNotMatch(raw,/filename="02-03-|filename="04-logo-cofanetto/)
   const encoded=[...raw.matchAll(/Encoding: base64\r\n\r\n([\s\S]*?)\r\n--/g)].map(m=>Buffer.from(m[1],'base64'))
+  const shared=quoteFiles(attachments,doc)
+  assert.deepEqual(shared.map(f=>f.name),Array.from(raw.matchAll(/filename="([^"]+)"/g),m=>m[1]))
+  assert.equal(shared[0].type,'application/pdf')
+  for(const [i,file] of shared.entries()){
+    assert(file instanceof File)
+    assert.deepEqual(Buffer.from(await file.arrayBuffer()),encoded[i])
+  }
   assert.equal(encoded[0].toString(),'%PDF')
   assert.equal(encoded.length,7)
   assert.deepEqual(encoded[1],Buffer.from(await png.arrayBuffer()))

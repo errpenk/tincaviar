@@ -45,7 +45,15 @@ export function init(base,catalog,fit){
   fit(dialog)
   const el=sel=>dialog.querySelector(sel)
   const body=el('.tc-body'),foot=el('.tc-foot'),status=el('.tc-status')
-  const errors='Operazione non riuscita. Controlla lo spazio disponibile e i permessi di archiviazione del browser.'
+  function errorMessage(error){
+    if(error?.userMessage)return error.userMessage
+    if(error?.name==='QuotaExceededError')return 'Spazio esaurito. Libera spazio sul dispositivo e riprova.'
+    if(['SecurityError','InvalidStateError','NotAllowedError'].includes(error?.name))
+      return 'Il browser non consente il salvataggio. Apri il sito in una finestra normale e consenti i dati del sito.'
+    if(['UnknownError','DataCloneError','NotReadableError'].includes(error?.name))
+      return 'Impossibile salvare il progetto con le immagini. Riprova o usa «Preventivo singolo» senza salvare.'
+    return 'Operazione non riuscita. Riprova senza chiudere la pagina.'
+  }
   let urls=[],items=[],entries=[],projects=[],busy=false,files,back,editing,undo,projectDraft,lastRequest,defaultRow
   panel?.querySelector('#showroom').addEventListener('design',event=>{
     if(event.detail==='clear'||event.detail==='resume')defaultRow=null
@@ -57,6 +65,7 @@ export function init(base,catalog,fit){
   }
   function clean(){urls.forEach(src=>URL.revokeObjectURL(src));urls=[]}
   function show(title,html,actions='',parent=null){
+    clearReview()
     el('#tc-title').textContent=title
     el('[data-act=back]').hidden=!parent
     back=parent
@@ -74,10 +83,10 @@ export function init(base,catalog,fit){
     busy=true
     dialog.setAttribute('aria-busy','true')
     try{await task()}catch(error){
-      if(!error.userMessage)console.error(error)
+      if(!error?.userMessage)console.error(error)
       if(!dialog.open)show('TinCaviar','')
       el('.tc-wait')?.remove()
-      status.textContent=error.userMessage||errors
+      status.textContent=errorMessage(error)
     }finally{
       busy=false
       dialog.removeAttribute('aria-busy')
@@ -450,55 +459,105 @@ export function init(base,catalog,fit){
   function valid(){
     return [...body.querySelectorAll('input,textarea')].every(input=>input.reportValidity())
   }
+  // GitHub Pages and the extracted ZIP have no server-side mail endpoint.
+  const staticPreview=endpoint.protocol==='file:' || endpoint.hostname.endsWith('.github.io')
+  async function deliveryMode(){
+    if(staticPreview)return 'draft'
+    try{
+      const response=await fetch(endpoint,{cache:'no-store',mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(4000)})
+      const mode=response.ok && (await response.json()).mode
+      if(mode==='smtp' || mode==='preview')return mode
+    }catch{ /* Local export still works when the service is unreachable. */ }
+    return 'draft'
+  }
+  const exportError='Impossibile preparare gli allegati. Riprova o scarica il PDF. La lista è ancora disponibile.'
+  let reviewURLs=[],checking
+  function clearReview(){
+    el('.tc-share')?.remove()
+    el('.tc-transfer')?.replaceChildren()
+    reviewURLs.forEach(src=>URL.revokeObjectURL(src))
+    reviewURLs=[]
+  }
   async function contact(){
     await db.check?.()
     const buyer=await db.read('contact','buyer')||{}
     const limits={company:100,fullName:90,email:150,destination:80}
+    const autocomplete={company:'organization',fullName:'name',email:'email',destination:'country-name'}
     const html=Object.entries(contacts).map(([key,title])=>`<label class="tc-field">${title}${key==='notes'?
       `<textarea maxlength="1800" name="notes" placeholder="Tempi, consegna o altre esigenze">${escape(buyer.notes)}</textarea>`:
-      `<input maxlength="${limits[key]}" type="${key==='email'?'email':'text'}" name="${key}" value="${escape(buyer[key])}">`}</label>`).join('')
-    const hint=items.some(item=>item.design)?'L’e-mail include il PDF della richiesta, le anteprime 3D e i loghi utilizzati.':'L’e-mail include il PDF della richiesta.'
-    const offline='Apri la bozza nel tuo programma di posta per inviarla con gli allegati.'
-    show('Dati per il preventivo',`<div class="tc-contact"><p class="tc-hint">${hint} <span data-delivery>${offline}</span></p>
+      `<input maxlength="${limits[key]}" autocomplete="${autocomplete[key]}" type="${key==='email'?'email':'text'}" name="${key}" value="${escape(buyer[key])}">`}</label>`).join('')
+    const hint=items.some(item=>item.design)?'La richiesta include le specifiche, il PDF, le anteprime 3D e i loghi utilizzati.':'La richiesta include le specifiche e il PDF.'
+    show('Dati per il preventivo',`<div class="tc-contact"><p class="tc-hint">${hint} <span data-delivery></span></p>
         <div class="tc-buyer">${html}</div>${link('clear','Cancella i recapiti')}</div>
-      <div class="tc-mail" hidden><h3>TinCaviar · Richiesta di preventivo</h3>
-        <p class="tc-hint">Destinatario · ${escape(recipient)}</p>
-        <div class="tc-links">${link('text','Scarica testo (.txt)')}${link('draft','Scarica bozza (.eml)')}</div>
-        <p class="tc-hint">Per vedere gli allegati, apri il file .eml con Mail o Outlook.</p>
-        <p class="tc-message" dir="auto"></p></div>`,
-      action('send','Prepara e-mail con PDF')+link('review','Anteprima e-mail')+link('pdf','Scarica PDF')+link('bag','Rivedi la lista'),bag)
-    el('[data-act=send]').dataset.mode='draft'
-    if(endpoint.protocol==='file:')return
-    // A static preview cannot send mail. Enable delivery only on a server
-    // that explicitly advertises its mode, with a separate final action.
+      <div class="tc-mail" hidden><div class="tc-transfer"></div>
+        <p class="tc-message" dir="auto"></p>
+        <div class="tc-links">${link('text','Scarica testo (.txt)')}</div></div>`,
+      '<button type="button" class="bare tc-main" data-act="send" disabled>Verifica dell’invio…</button>'+
+      link('review','Anteprima e-mail')+link('pdf','Scarica PDF')+link('bag','Rivedi la lista'),bag)
     const form=el('.tc-buyer')
-    try{
-      const response=await fetch(endpoint,{cache:'no-store',mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(4000)})
-      const mode=response.ok && (await response.json()).mode
-      if(!form.isConnected || !['smtp','preview'].includes(mode))return
-      el('[data-act=send]').textContent='Invia richiesta con PDF'
-      el('[data-act=send]').dataset.mode=mode
+    // Do not hold perform()'s drawer-wide lock during the network check.
+    checking=deliveryMode()
+    checking.then(mode=>{
+      if(!form.isConnected || !dialog.open)return
+      const send=el('[data-act=send]')
+      send.dataset.mode=mode
+      const delivery=el('[data-delivery]')
+      if(mode==='draft'){
+        delivery.textContent=(staticPreview?'':'Invio dal sito non disponibile. ')+'Verifica gli allegati e invia la richiesta dalla tua app di posta.'
+        send.hidden=true
+        if(el('.tc-mail').hidden){
+          const button=el('[data-act=review]')
+          button.className='bare tc-main'
+          button.textContent='Rivedi la richiesta'
+        }
+        return
+      }
+      send.disabled=false
+      send.textContent=mode==='preview'?'Salva richiesta di prova':'Invia richiesta con PDF'
       for(const key of ['fullName','email','destination'])el('[name='+key+']').setAttribute('aria-required','true')
-      el('[data-delivery]').textContent='Indica nome, e-mail e paese di destinazione.'
+      delivery.textContent='Indica nome, e-mail e paese di destinazione.'
       if(mode==='preview'){
         const note=document.createElement('p')
         note.className='tc-trial'
-        note.textContent='Prova locale. L’e-mail viene salvata su questo computer senza essere inviata.'
+        note.textContent='Prova locale. Nessuna e-mail verrà inviata.'
         foot.prepend(note)
       }
-    }catch{ /* The local draft and PDF remain available. */ }
+    })
+  }
+  async function prepareQuote(text,attachments,info){
+    const exporter=await tools()
+    try{return await exporter.prepareQuote(recipient,text,attachments,info)}
+    catch{fail(exportError)}
+  }
+  async function prepareReview(info){
+    const summary=el('.tc-transfer')
+    const primary=document.createElement('div')
+    primary.className='tc-share'
+    foot.prepend(primary)
+    summary.textContent='Preparazione degli allegati…'
+    try{
+      const [mode,mount]=await Promise.all([checking,prepareQuote(quoteText(info),payload().attachments,info)])
+      if(!dialog.open || !primary.isConnected)return
+      mount(summary,mode==='draft'?primary:null,status,reviewURLs)
+    }catch(error){
+      if(primary.isConnected)summary.textContent=error.userMessage||exportError
+    }
   }
   async function review(){
     const opening=el('.tc-mail').hidden
     if(opening){
       const info=await details()
       if(!info)return
+      prepareReview(info)
       el('.tc-message').innerHTML=escape(quoteText(info)).replace(/^(\d+\. .+)$/gm,'<strong>$1</strong>')
-    }
+    }else clearReview()
     el('.tc-contact').hidden=opening
     el('.tc-mail').hidden=!opening
-    el('[data-act=review]').textContent=opening?'Torna ai dati':'Anteprima e-mail'
-    el('#tc-title').textContent=opening?'Anteprima e-mail':'Dati per il preventivo'
+    const button=el('[data-act=review]')
+    const offline=el('[data-act=send]').dataset.mode==='draft'
+    button.textContent=opening?'Modifica dati':offline?'Rivedi la richiesta':'Anteprima e-mail'
+    button.className=offline && !opening?'bare tc-main':'bare tc-link'
+    el('#tc-title').textContent=opening?'Riepilogo della richiesta':'Dati per il preventivo'
     back=opening?review:bag
     body.scrollTop=0
     status.textContent=''
@@ -532,7 +591,7 @@ export function init(base,catalog,fit){
   }
   async function send(){
     const mode=el('[data-act=send]').dataset.mode
-    if(mode==='draft')return draft()
+    if(!['preview','smtp'].includes(mode))return
     await db.check?.()
     for(const key of ['fullName','email','destination']){
       const field=el('[name='+key+']')
@@ -549,7 +608,7 @@ export function init(base,catalog,fit){
     const {rows,attachments}=payload()
     const data={...fields(),items:rows}
     const signature=JSON.stringify([mode,data,items.map(item=>[item.id,item.created,item.revision])])
-    if(lastRequest?.signature!==signature)lastRequest={signature,id:crypto.randomUUID()}
+    if(lastRequest?.signature!==signature)lastRequest={signature,id:id()}
     const body=new FormData()
     body.append('details',JSON.stringify({...data,id:lastRequest.id}))
     for(const {file,key,index} of attachments)body.append(key+'-'+index,file)
@@ -561,21 +620,8 @@ export function init(base,catalog,fit){
       result=await response.json()
     }catch{fail('Invio non confermato. Riprova o scarica la bozza.')}
     if(response.status===413)fail('Allegati troppo grandi. Riduci i loghi o scarica la bozza.')
-    if(!response.ok || !result.ok || result.mode!==mode)fail('Controlla i dati e gli allegati e riprova. La lista è ancora disponibile.')
+    if(!response.ok || !result?.ok || !result.reference || result.mode!==mode)fail('Controlla i dati e gli allegati e riprova. La lista è ancora disponibile.')
     show(mode==='smtp'?'Richiesta inviata':'Prova salvata',`<p>${mode==='smtp'?'Richiesta inviata a TinCaviar con il PDF allegato.':'E-mail con PDF salvata in locale. Nessuna e-mail inviata.'} Riferimento · ${escape(result.reference)}</p>`,action('close','Chiudi')+link('pdf','Scarica PDF')+link('bag','Rivedi la lista'))
-  }
-  async function message(text,attachments,info){
-    const exporter=await tools()
-    const document=info && await exporter.pdf(info)
-    return exporter.emailDraft(recipient,text,attachments,document)
-  }
-  async function draft(){
-    const info=await details()
-    if(!info)return
-    const {attachments}=payload()
-    status.textContent='Preparazione degli allegati…'
-    file(await message(quoteText(info),attachments,info),'Richiesta.eml')
-    status.textContent='Apri la bozza .eml con Mail o Outlook e conferma l’invio.'
   }
   async function quantity(row,value){
     const i=+row.dataset.index
@@ -602,7 +648,7 @@ export function init(base,catalog,fit){
       else if(input.closest('.tc-qty'))await quantity(input.closest('article'))
       else if(input.closest('.tc-views'))updateViews()
       else if(el('[name=size]'))el('.tc-pack').textContent=valid()?cartonText(fields()):''
-    }catch(error){status.textContent=error.userMessage||errors}
+    }catch(error){status.textContent=errorMessage(error)}
   })
   dialog.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&e.target.matches('[name=title]')){
@@ -611,7 +657,7 @@ export function init(base,catalog,fit){
     }
   })
   dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()})
-  dialog.addEventListener('close',()=>{if(!dialog.open){clean();undo=null;projectDraft=null}})
+  dialog.addEventListener('close',()=>{if(!dialog.open){clean();clearReview();undo=null;projectDraft=null}})
   dialog.addEventListener('click',event=>{
     if(event.target===dialog && !busy && (event.clientX<dialog.getBoundingClientRect().left||event.clientY<dialog.getBoundingClientRect().top))dialog.close()
     const button=event.target.closest('button[data-act]')
@@ -619,7 +665,7 @@ export function init(base,catalog,fit){
     const row=button.closest('article')
     const i=Number(row?.dataset.index)
     const actions={
-      close:()=>dialog.close(),back,bag,library,contact,review,pdf,draft,send,download,saveScreen,
+      close:()=>dialog.close(),back,bag,library,contact,review,pdf,send,download,saveScreen,
       text:()=>file(new Blob(['\ufeff',el('.tc-message').textContent],{type:'text/plain;charset=utf-8'}),'Richiesta.txt'),
       magnify:()=>{
         const zoom=button.getAttribute('aria-expanded')!=='true'
@@ -675,5 +721,5 @@ export function init(base,catalog,fit){
     const preview=await designPreview(d)
     return differentSizes(d)?mergeProof(null,preview,null,true):preview
   }
-  return {readQuantity,designPreview:quotePreview,designLines,requestDesign,isSpecial,message,add:(...args)=>perform(()=>add(...args))}
+  return {readQuantity,designPreview:quotePreview,designLines,requestDesign,isSpecial,prepareQuote,contacts,id,add:(...args)=>perform(()=>add(...args))}
 }

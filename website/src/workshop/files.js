@@ -1,7 +1,8 @@
 import {zipSync} from 'fflate'
 import {renderQuote} from './pdf-layout.js'
 import brand from '../../public/images/tincaviar-pdf26.png'
-export {emailDraft} from './mail.js'
+import {emailDraft,quoteFiles} from './mail.js'
+export {emailDraft}
 
 export const archive=files=>new Blob([zipSync(files,{level:0})],{type:'application/zip'})
 
@@ -41,4 +42,92 @@ export async function pdf(info){
   }
   const bytes=await renderQuote(info,{brand,email:window.tcCatalog?.email||undefined,previewPng,measureUnicode,unicodePng})
   return new Blob([bytes],{type:'application/pdf'})
+}
+
+// Prepare files before the final tap. Safari needs navigator.share() to run
+// inside the gesture, not after loading a script and rendering a PDF.
+export async function prepareQuote(recipient,text,attachments,info){
+  const pdfBlob=await pdf(info)
+  const files=quoteFiles(attachments,pdfBlob)
+  const data={title:'TinCaviar · Richiesta di preventivo',text,files}
+  return function mount(summary,primary,status,urls){
+    let share=false
+    try{share=!!primary && !!navigator.share && navigator.canShare({files})}catch{}
+    function download(file,name,label){
+      const a=element('a',label)
+      a.href=URL.createObjectURL(file)
+      urls.push(a.href)
+      a.download=name
+      return a
+    }
+    const address=element('strong',recipient)
+    const copy=element('button','Copia indirizzo')
+    copy.type='button'
+    copy.onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText(recipient)
+        status.textContent='Indirizzo copiato.'
+      }catch{
+        window.getSelection()?.selectAllChildren(address)
+        status.textContent='Copia l’indirizzo selezionato.'
+      }
+    }
+    const target=element('div')
+    target.className='tc-recipient'
+    target.append(address,copy)
+    const details=element('details')
+    const previews=attachments.filter(a=>a.key==='preview'||a.key==='boxPreview').length
+    const logos=attachments.length-previews
+    const labels=['PDF']
+    if(previews)labels.push(previews===1?'1 anteprima':previews+' anteprime')
+    if(logos)labels.push(logos===1?'1 logo':logos+' loghi')
+    details.append(element('summary','Allegati · '+labels.join(' · ')))
+    for(const file of files)details.append(download(file,file.name,file.name))
+    const instructions=element('p',share
+      ? 'Scegli l’app di posta, inserisci l’indirizzo qui sopra e conferma l’invio.'
+      : 'Apri la bozza .eml con Mail o Outlook e conferma l’invio. Puoi anche scaricare i singoli allegati.')
+    const mail=element('a','Apri e-mail senza allegati')
+    mail.href='mailto:'+recipient+'?subject='+encodeURIComponent(data.title)+'&body='+encodeURIComponent(text)
+    const options=element('div')
+    options.className='tc-alternatives'
+    summary.replaceChildren(target)
+    if(primary)summary.append(instructions)
+    summary.append(details,options)
+    if(primary)options.append(mail)
+    if(share){
+      const button=element('button','Condividi richiesta')
+      button.type='button'
+      button.onclick=async()=>{
+        button.disabled=true
+        status.textContent=''
+        try{
+          await navigator.share(data)
+          status.textContent='Verifica l’invio nell’app scelta.'
+        }catch(error){
+          status.textContent=error.name==='AbortError'?'Condivisione annullata. Puoi riprovare.':
+            'Condivisione non disponibile. Scarica la bozza o i singoli allegati.'
+        }finally{button.disabled=false}
+      }
+      primary.replaceChildren(button)
+    }
+    // A desktop draft is a separate fallback. Its MIME encoding must not
+    // delay or break native sharing or the individual download links.
+    const main=primary && !share
+    if(main)primary.textContent='Preparazione della bozza…'
+    emailDraft(recipient,text,attachments,pdfBlob).then(draft=>{
+      if(!target.isConnected)return
+      const eml=download(draft,'TinCaviar-Richiesta.eml',main?'Scarica e-mail con allegati (.eml)':'Scarica bozza (.eml)')
+      if(main)primary.replaceChildren(eml)
+      else options.prepend(eml)
+    }).catch(()=>{
+      if(!target.isConnected)return
+      if(main)primary.replaceChildren()
+      instructions.textContent='Bozza non disponibile. Scarica gli allegati e aggiungili alla tua e-mail.'
+    })
+  }
+}
+function element(tag,text=''){
+  const node=document.createElement(tag)
+  node.textContent=text
+  return node
 }

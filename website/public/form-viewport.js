@@ -3,25 +3,35 @@
 function fitFormViewport(panel) {
   const view=window.visualViewport
   if(!view || !matchMedia('(pointer:coarse)').matches)return
+  const head=panel.querySelector('.tq-head')
+  const body=panel.querySelector('.tc-body')
+  const foot=panel.querySelector('footer')
   function fit(){
     const covered=panel.open && innerWidth<=1024 && view.scale===1 && innerHeight-view.height>80
-    if(!covered){
-      panel.style.removeProperty('height')
-      panel.style.removeProperty('top')
-      return
+    panel.style.height=covered?view.height+'px':''
+    panel.style.top=covered?view.offsetTop+'px':''
+    if(body){
+      // The bottom sheet's auto margin would push it back behind the keyboard.
+      panel.style.marginTop=covered?'0':''
+      // If the fixed actions leave no room for a field, scroll the whole sheet.
+      const compact=covered && view.height<head.offsetHeight+foot.offsetHeight+120
+      panel.style.overflowY=compact?'auto':''
+      body.style.overflow=compact?'visible':''
     }
-    panel.style.height=view.height+'px'
-    panel.style.top=view.offsetTop+'px'
+    if(!covered || !head)return
     const field=document.activeElement
-    if(!field?.matches('.tq-form :is(input,textarea,select)') || !panel.contains(field))return
+    if(!field?.matches('input,textarea,select') || !panel.contains(field))return
+    const scroller=body && getComputedStyle(body).overflowY==='auto'?body:panel
     const box=field.getBoundingClientRect()
-    const top=panel.querySelector('.tq-head').getBoundingClientRect().bottom+6
-    const bottom=panel.getBoundingClientRect().bottom-8
-    if(box.bottom>bottom)panel.scrollTop+=box.bottom-bottom
-    else if(box.top<top)panel.scrollTop+=box.top-top
+    const top=head.getBoundingClientRect().bottom+6
+    const bottom=scroller.getBoundingClientRect().bottom-8
+    if(box.top<top || box.height>bottom-top)scroller.scrollTop+=box.top-top
+    else if(box.bottom>bottom)scroller.scrollTop+=box.bottom-bottom
   }
   panel.addEventListener('focusin',()=>requestAnimationFrame(fit))
   panel.addEventListener('close',fit)
+  // Delivery notices can resize the footer while the buyer is still typing.
+  if(foot && window.ResizeObserver)new ResizeObserver(fit).observe(foot)
   view.addEventListener('resize',fit)
   view.addEventListener('scroll',fit)
 }

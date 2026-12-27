@@ -335,6 +335,7 @@
     card.hidden = find('files').hidden = true
     find('delivery').textContent = ''
     find('compose')?.removeAttribute('href')
+    find('handoff')?.remove()
     if (send) {
       noPreview.checked = false
       find('no-preview').hidden = find('mode').hidden = send.disabled = true
@@ -402,19 +403,23 @@
       const attachments=['preview','logo','boxLogo'].filter(key=>current[key]?.size)
         .map(key=>({index:Number(key==='boxLogo'),key,file:current[key],pair:key==='preview' && details.design?.gift}))
       if(attachments.length){
-        compose.textContent='Preparazione degli allegati…'
+        find('delivery').textContent='Preparazione degli allegati…'
+        const info={buyer:details,contacts:workshop.contacts,items:[{
+          name:product.selectedOptions[0].textContent,lines:orderDetails(),
+          preview:current.preview,largePreview:true
+        }]}
         try{
-          const draft=await workshop.message(body,attachments)
+          const mount=await workshop.prepareQuote(body,attachments,info)
           if(review!==current || !dialog.open)return
-          compose.href=URL.createObjectURL(draft)
-          current.urls.push(compose.href)
-          compose.download='TinCaviar-Richiesta.eml'
-          compose.textContent='Scarica bozza con allegati'
-          find('delivery').textContent='Apri il file .eml nel programma di posta e verifica la richiesta prima di inviarla.'
+          const handoff=document.createElement('div')
+          handoff.className='tq-handoff'
+          handoff.innerHTML='<div class="tc-transfer"></div><div class="tc-share"></div>'
+          find('delivery').textContent=''
+          find('delivery').after(handoff)
+          mount(handoff.firstElementChild,handoff.lastElementChild,status,current.urls)
         }catch{
           if(review!==current)return
-          compose.textContent='Bozza non disponibile'
-          find('delivery').textContent='Riprova o aggiungi il progetto alla lista preventivo.'
+          find('delivery').textContent='Impossibile preparare gli allegati. Riprova o aggiungi il progetto alla lista preventivo.'
         }
       }else{
         compose.textContent='Apri la bozza nell’app di posta'
@@ -482,7 +487,7 @@
     // Preserve the request ID across retries, even after reopening an unchanged draft.
     const signature = JSON.stringify([details, mode])
     if (lastSend?.signature !== signature || lastSend.logo !== logo || lastSend.boxLogo !== boxLogo) {
-      lastSend = {signature, logo, boxLogo, id: crypto.randomUUID()}
+      lastSend = {signature, logo, boxLogo, id: workshop.id()}
     }
     const body = new FormData()
     body.append('details', JSON.stringify({...details, id: lastSend.id}))
