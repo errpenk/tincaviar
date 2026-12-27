@@ -1,7 +1,10 @@
 import {cp,mkdir,readFile,writeFile,readdir,rm,unlink} from 'node:fs/promises'
 import {build,transform} from 'esbuild'
-import {requests,sizes} from './range.mjs'
-import {studioKeys,groups} from './selection.mjs'
+import {requests} from './content/requests.mjs'
+import {sizes} from './content/formats.mjs'
+import {studioKeys} from './content/catalog.mjs'
+import {groups} from './content/collections.mjs'
+import {cartDefines} from './storefront.mjs'
 import {quoteDialog} from './quote.mjs'
 import {icon} from './icons.mjs'
 
@@ -53,7 +56,7 @@ const read = file=>readFile('public/'+file,'utf8')
 async function minify(file,source) {
   const loader=file.endsWith('.css')?'css':'js'
   const {code}=await transform(source??await read(file),{loader,minify:true,charset:"utf8",target:'es2020',legalComments:'none',
-    define:{ENABLE_GA:String(Boolean(process.env.GA_MEASUREMENT_ID?.trim()))}})
+    define:{ENABLE_GA:String(Boolean(process.env.GA_MEASUREMENT_ID?.trim())),...cartDefines}})
   await writeFile('dist/'+file,code)
 }
 export async function writeAssets(pages) {

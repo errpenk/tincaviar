@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {dimensions,proportions} from './formats.js'
+import {dimensions} from '../content/dimensions.js'
+import {proportions} from './formats.js'
 import {studio} from './studio.js'
 import {tin} from './tin.js'
 

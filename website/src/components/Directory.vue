@@ -1,5 +1,5 @@
 <script setup>
-import {equipmentLinks} from '../selection.mjs'
+import {equipmentLinks} from '../content/collections.mjs'
 import TileGrid from './TileGrid.vue'
 const {item,group}=defineProps(['item','group'])
 const cold=item.slug==='cold-chain-packaging'

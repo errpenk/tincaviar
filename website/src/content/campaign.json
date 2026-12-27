@@ -1,0 +1,68 @@
+[
+  {
+    "title": "Lattine per caviale personalizzate",
+    "src": "/images/prestige.webp",
+    "alt": "Lattina dorata per caviale e coperchio nero e oro TinCaviar su roccia scura e cristalli di ghiaccio",
+    "portrait": "/images/prestige-portrait.webp",
+    "desktop": "/images/campaign/centered/prestige.webp",
+    "links": [
+      {
+        "href": "#collection",
+        "label": "Scopri i prodotti"
+      },
+      {
+        "href": "#designer",
+        "label": "Personalizza in 3D"
+      }
+    ]
+  },
+  {
+    "title": "Cofanetti per caviale",
+    "src": "/images/campaign/gift-banner.webp",
+    "alt": "Cofanetto nero e oro aperto su un tronco nel bosco, con lattina personalizzata e chiave di apertura",
+    "portrait": "/images/campaign/gift-banner-portrait.webp",
+    "desktop": "/images/campaign/centered/gift-banner.webp",
+    "links": [
+      {
+        "href": "/caviar-gift-boxes/",
+        "label": "Scopri i cofanetti"
+      },
+      {
+        "href": "#assembly",
+        "label": "La confezione in 3D"
+      }
+    ]
+  },
+  {
+    "title": "Macchinari e accessori",
+    "src": "/images/campaign/tools-banner.webp",
+    "alt": "Chiave di apertura dorata, cucchiaino in madreperla e lattina di caviale su una roccia lungo il torrente",
+    "portrait": "/images/campaign/tools-banner-portrait.webp",
+    "desktop": "/images/campaign/centered/tools-banner.webp",
+    "links": [
+      {
+        "href": "/machines-accessories/",
+        "label": "Tutti i prodotti"
+      },
+      {
+        "href": "/caviar-packaging-machines/",
+        "label": "Macchine sottovuoto"
+      }
+    ]
+  },
+  {
+    "title": "Chi siamo",
+    "src": "/images/river-sturgeon.webp",
+    "alt": "Uno storione nuota sopra un fondale di ciottoli, sotto il riflesso degli alberi",
+    "links": [
+      {
+        "href": "/about/",
+        "label": "Scopri TinCaviar"
+      },
+      {
+        "href": "#dining",
+        "label": "Il caviale a tavola"
+      }
+    ]
+  }
+]

@@ -1,10 +1,10 @@
 <script setup>
 import {brand,icon,linkArrow} from '../icons.mjs'
-import {shop,certificates} from '../layout.mjs'
+import {certificates} from '../content/resources.mjs'
+import {shop,newsletter,regionalStore,policies} from '../storefront.mjs'
 const {item,body} = defineProps(['item','body'])
-import {trade} from '../sections.mjs'
-import {tinLinks,equipmentLinks,families} from '../selection.mjs'
-const tins=families[0]
+import {trade} from '../content/sections.mjs'
+import {tinLinks,equipmentLinks,tins} from '../content/collections.mjs'
 const family=item.slug===tins.slug||tins.items.includes(item.slug)?tins.slug:
   equipmentLinks.some(row=>row.slug===item.slug||row.items.includes(item.slug))?'machines-accessories':null
 const catalogs=[
@@ -92,7 +92,7 @@ const request = item.inquiry || ''
         <a :href="certificates">Certificazioni (PDF)</a>
         <details class="regional-shops">
           <summary>Lingue del negozio</summary>
-          <a v-for="[name,lang] in stores" :key="lang" :href="'https://tincaviar.com/'+(lang==='it'?'':lang)" :hreflang="lang" :lang="lang">{{name}}</a>
+          <a v-for="[name,lang] in stores" :key="lang" :href="regionalStore(lang)" :hreflang="lang" :lang="lang">{{name}}</a>
         </details>
       </div>
       <div><h3><a :href="anchor(trade.id)">{{trade.title}}</a></h3>
@@ -105,14 +105,14 @@ const request = item.inquiry || ''
         <a href="mailto:info@tincaviar.com">info@tincaviar.com</a>
         <a href="tel:+39335304243">+39 335 304 243</a>
         <a href="https://wa.me/393476398457">WhatsApp +39 347 639 8457</a>
-        <a href="https://tincaviar.com/#shopify-section-sections--34331226669388__footer">Iscriviti alla newsletter <span v-html="linkArrow(true)"></span></a>
+        <a :href="newsletter">Iscriviti alla newsletter <span v-html="linkArrow(true)"></span></a>
         <button class="bare text-link" :data-quote="request">Richiedi un preventivo</button>
       </div>
     </div>
     <div class="foot-base"><span>©&#xFE0E; {{new Date().getFullYear()}} TinCaviar</span><div>
-      <a href="https://tincaviar.com/policies/privacy-policy">Informativa sulla privacy</a>
-      <a href="https://tincaviar.com/policies/terms-of-service">Termini di servizio</a>
-      <a href="https://tincaviar.com/policies/shipping-policy">Spedizioni</a>
+      <a :href="policies.privacy">Informativa sulla privacy</a>
+      <a :href="policies.terms">Termini di servizio</a>
+      <a :href="policies.shipping">Spedizioni</a>
     </div><a class="back-top" href="#top" aria-label="Torna in alto" v-html="icon('arrow')"></a></div>
   </div></footer>
 </template>

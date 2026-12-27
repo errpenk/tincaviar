@@ -2,7 +2,8 @@ import nodemailer from 'nodemailer'
 import sharp from 'sharp'
 import {mkdir, writeFile} from 'node:fs/promises'
 import path from 'node:path'
-import {requests, sizes} from './range.mjs'
+import {requests} from './content/requests.mjs'
+import {sizes} from './content/formats.mjs'
 
 const products=new Map(requests.map(p=>[p.slug,p]))
 const cartons=new Map(sizes)

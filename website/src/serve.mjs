@@ -1,3 +1,4 @@
+import {aliases} from './content/redirects.mjs'
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 import path from 'node:path'
@@ -12,17 +13,6 @@ const mime={
   '.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8','.csv':'text/csv; charset=utf-8',
   '.woff2':'font/woff2','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'
 }
-const aliases=new Map([
-  ['/zh/','/'],
-  ['/vacuum-caviar-tin/','/vacuum-caviar-tins/'],
-  ['/original-caviar-tin/','/original-caviar-tins/'],
-  ['/custom-caviar-tin-with-logo/','/custom-caviar-tins/'],
-  ['/tincaviar/','/caviar-tins-china/'],
-  ['/original-tin-opening-key/','/ot-caviar-tin-opener/'],
-  ['/digital-portion-scale/','/digital-scale/'],
-  ['/tin-utensil-sterilizer/','/tin-tool-sterilizer/'],
-  ['/how-to-open-a-caviar-tin/','/blog/how-to-open-a-caviar-tin/']
-])
 const server=http.createServer(async (req,res)=>{
   res.setHeader('X-Robots-Tag','noindex')
   res.setHeader('X-Content-Type-Options','nosniff')

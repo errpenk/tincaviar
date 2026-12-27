@@ -1,4 +1,4 @@
-import {certificates} from './layout.mjs'
+import {certificates} from './resources.mjs'
 
 export const guides = [
   {

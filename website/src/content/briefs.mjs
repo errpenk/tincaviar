@@ -1,6 +1,88 @@
-// The same identifiers drive the catalogue, quotes, related links and search.
-// A study has no price, Shopify variant or stock status.
-export const studio = (key,view='') => '/images/studio/'+key+view+'.webp'
+import {specialFormats} from './formats.mjs'
+
+// These products are quoted individually. They never inherit stock prices or store IDs.
+const detailedBriefs = [
+  {
+    slug:'vacuum-caviar-tins',key:'vacuum',model:'gold',name:'Lattine sottovuoto',
+    title:'Lattine sottovuoto per caviale | Chiusura e finiture',
+    description:'Scegli le lattine sottovuoto in base al peso netto e al sistema di chiusura. La disponibilità delle finiture oro, argento e nero va confermata per formato.',
+    intro:'Verifica che il bordo della lattina e il coperchio siano compatibili con la tua macchina sottovuoto. Le finiture oro, argento e nero sono indicative. Ti confermeremo colori e formati nel preventivo.',
+    topic:'Il coperchio è compatibile con la tua macchina?',
+    detail:'Due lattine dello stesso formato possono avere bordi diversi. Indicaci il modello della macchina e l’altezza della lattina chiusa. Allega una foto di profilo del bordo e specifica se ti servono campioni per una prova di chiusura.',
+    checks:[['Lattina','Peso netto e dimensioni dell’imboccatura'],['Macchina','Modello in uso'],['Finitura','Colori desiderati per lattina e coperchio']],
+    choices:['Gold','Silver','Black'],choiceLabel:'Finitura desiderata (indicativa)',
+    note:'Vorrei verificare la compatibilità con la mia macchina sottovuoto e la disponibilità della finitura scelta e di campioni per una prova di chiusura.',
+    related:['vacuum-sealer-for-caviar-tins','aluminium-sealing-lid','caviar-tin-opener']
+  },
+  {
+    slug:'original-caviar-tins',key:'ot',name:'Original Tin (OT)',
+    title:'Original Tin (OT) per caviale | Grandi formati e riconfezionamento',
+    description:'Richiedi un preventivo per le Original Tin da caviale. Verifica formato, sistema di chiusura e modalità di apertura in base alla quantità da riconfezionare.',
+    intro:'Le Original Tin (OT) contengono il caviale prima del riconfezionamento. Per il preventivo, indica il peso netto di ogni Original Tin e i formati delle lattine più piccole che intendi riempire.',
+    topic:'Dalle Original Tin ai formati per la vendita',
+    detail:'Calcola quante lattine servono per lotto in base al peso netto di ciascuna porzione. Per scegliere la chiave di apertura, allega una foto del bordo del coperchio e della giunzione. Le Original Tin aggraffate richiedono un preventivo a parte.',
+    checks:[['Formato OT','Peso netto per Original Tin'],['Chiusura','Foto del coperchio o modello in uso'],['Riconfezionamento','Formati e quantità di lattine per lotto']],
+    note:'Vorrei conferma dei formati disponibili per le Original Tin, del sistema di chiusura e del tipo di coperchio.',
+    related:['ot-caviar-tin-opener','caviar-repacking-equipment','stapled-caviar-tins']
+  },
+  {
+    slug:'traditional-caviar-tins',key:'traditional',name:'Lattine tradizionali per caviale',
+    title:'Lattine tradizionali per caviale | Preventivo sul tuo modello',
+    description:'Le lattine tradizionali sono quotate su richiesta. Inviaci foto e misure della confezione in uso per verificare la disponibilità dello stesso modello.',
+    intro:'Per le lattine tradizionali prepariamo un preventivo su richiesta. Inviaci le foto della confezione che usi e specifica quali caratteristiche del modello e della finitura vuoi mantenere.',
+    topic:'Come identificare il modello in uso',
+    detail:'Misura l’altezza totale e il diametro esterno della lattina chiusa e fotografa il bordo di profilo. Se vuoi riutilizzare etichette o cofanetti, indica il diametro dell’etichetta e lo spazio disponibile all’interno del cofanetto.',
+    checks:[['Modello','Foto dall’alto e di profilo'],['Misure','Altezza a coperchio chiuso e diametro esterno'],['Ordine','Quantità e destinazione']],
+    note:'Vorrei sapere se potete fornire lattine tradizionali con le stesse caratteristiche della confezione che utilizzo.',
+    related:['original-caviar-tins','tinplate-caviar-tins','custom-caviar-tins']
+  },
+  {
+    slug:'tinplate-caviar-tins',key:'tinplate',byFormat:true,name:'Lattine in banda stagnata',preview:'?material=tinplate',
+    title:'Lattine per caviale in banda stagnata | Materiali e rivestimenti',
+    description:'TinCaviar propone lattine per caviale in banda stagnata e alluminio. Verifica le dimensioni, il rivestimento e la disponibilità di ogni modello in banda stagnata.',
+    intro:'La banda stagnata è uno dei materiali utilizzati per le lattine TinCaviar. Indicaci il peso netto e il diametro per verificare quali modelli e rivestimenti sono disponibili.',
+    topic:'Una finitura dorata identifica il materiale?',
+    detail:'Tra i campioni esaminati nei rapporti di prova figura la banda stagnata con rivestimento dorato. Lattine dall’aspetto simile possono avere metalli e rivestimenti diversi. Verifica la documentazione del corpo e del coperchio per il modello scelto.',
+    checks:[['Formato','Peso netto e misure della lattina'],['Materiali','Requisiti per corpo, coperchio e rivestimento interno'],['Finitura','Colore e grafica del marchio']],
+    note:'Vorrei conferma della disponibilità del formato in banda stagnata e dettagli sui materiali, i rivestimenti e la documentazione del corpo e del coperchio.',
+    related:['aluminium-caviar-tins','printed-caviar-tins','blog/packaging-documents']
+  },
+  {
+    slug:'aluminium-caviar-tins',key:'aluminium',byFormat:true,name:'Lattine in alluminio',preview:'?material=aluminium',
+    title:'Lattine per caviale in alluminio | Formati e chiusure',
+    description:'Per conoscere modelli, formati e disponibilità delle lattine in alluminio, indica il peso netto desiderato e i requisiti del corpo e del coperchio.',
+    intro:'TinCaviar propone anche lattine per caviale in alluminio. Specifica separatamente i materiali richiesti per il corpo e il coperchio. Verificheremo la disponibilità di ogni modello e formato.',
+    topic:'Dalla banda stagnata all’alluminio',
+    detail:'Per verificare la compatibilità con i macchinari in uso, indica le misure dell’imboccatura, l’altezza della lattina chiusa e il sistema di chiusura attuale. Puoi chiedere un preventivo anche per il solo coperchio ermetico in alluminio.',
+    checks:[['Componenti','Materiali richiesti per corpo e coperchio'],['Chiusura','Misure dell’imboccatura e macchina in uso'],['Finitura','Colore e logo desiderati']],
+    note:'Vorrei conoscere i modelli disponibili in alluminio e le specifiche del corpo, del coperchio e del rivestimento.',
+    related:['tinplate-caviar-tins','aluminium-sealing-lid','vacuum-caviar-tins']
+  },
+  {
+    slug:'printed-caviar-tins',key:'printed',model:'custom',name:'Lattine con stampa personalizzata',
+    title:'Lattine per caviale con il tuo logo | Stampa ed etichette',
+    description:'Personalizza le lattine TinCaviar con il tuo logo. Chiedi quali tecniche di stampa, etichette e colori sono disponibili per il formato scelto.',
+    intro:'Possiamo personalizzare la lattina con il tuo logo. Indicaci dove vuoi posizionarlo per verificare le tecniche di stampa o di etichettatura e i colori adatti al modello.',
+    topic:'Come preparare la grafica',
+    detail:'Specifica se il logo va sul coperchio, sul corpo o su entrambi. Allega il file del logo e i riferimenti colore. Se hai più grafiche, indica misure e quantità per ciascuna.',
+    checks:[['Grafica','File del logo e riferimenti colore'],['Posizione','Misure del logo sul corpo o sul coperchio'],['Quantità','Numero di lattine per ogni grafica']],
+    note:'Vorrei un preventivo per personalizzare la lattina con il mio logo. Quali tecniche di stampa o di etichettatura e quali colori sono disponibili? Qual è l’ordine minimo?',
+    related:['custom-caviar-tins','caviar-traceability-labels','blog/private-label-caviar-packaging']
+  },
+  {
+    slug:'caviar-tin-opener',key:'opener',model:'opener',name:'Chiave di apertura per lattine',category:'accessory',
+    subtitle:'Per i formati al dettaglio e i cofanetti',
+    title:'Chiave di apertura per lattine di caviale e cofanetti',
+    description:'Scegli la chiave di apertura per le lattine destinate alla vendita al dettaglio o ai cofanetti. Verifica profilo della punta, dimensioni e quantità.',
+    intro:'Per scegliere la chiave adatta, descrivi come si apre la lattina e allega una foto ravvicinata del bordo. Per le Original Tin occorre verificare a parte quale chiave utilizzare.',
+    topic:'La chiave nel cofanetto',
+    detail:'Indica quante lattine e quante chiavi vuoi inserire in ogni cofanetto. Prevedi spazio sufficiente per afferrare l’impugnatura ed estrarre la chiave. Se hai una lattina campione, verifica che la punta si adatti al bordo del coperchio.',
+    checks:[['Punta','Foto del bordo del coperchio'],['Confezione','Chiavi singole o abbinate al cofanetto'],['Quantità','Numero di chiavi per lotto']],
+    note:'Vorrei sapere se la chiave di apertura è compatibile con i miei coperchi, se è disponibile e qual è l’ordine minimo.',
+    related:['ot-caviar-tin-opener','caviar-gift-boxes','blog/how-to-open-a-caviar-tin']
+  }
+]
+
 // These entries have documented uses, but no approved product photography or stock.
 const equipmentRequests = [
   {
@@ -70,7 +152,7 @@ const equipmentRequests = [
     related:['insulated-cooler-box','refrigerated-workstation','blog/repacking-training']
   }
 ]
-const additions = [
+const productBriefs = [
   ...equipmentRequests.map(p=>({...p,category:'accessory'})),
   {
     key:'pearl-spoon',slug:'mother-of-pearl-spoon',name:'Cucchiaino in madreperla',en:'Mother-of-Pearl Spoon',category:'accessory',
@@ -149,106 +231,29 @@ const additions = [
     checks:[['Prodotto','Tipo di uova e condizioni di confezionamento'],['Formato','Peso netto e diametro della lattina'],['Uso','Vendita al dettaglio, ristorazione o confezioni regalo']],
     related:['tinplate-caviar-tins','aluminium-caviar-tins','caviar-traceability-labels']
   },
-  ...[['125g','125 g','87,7 × 26,0',300],['200g','200 g','102,4 × 37,2',140]].map(([key,size,measure,count])=>({
-    key,slug:'caviar-tin-'+key,name:'Lattina vuota da '+size,en:'Prestige Line',
-    intro:'Formato speciale della linea Prestige. Il catalogo riporta le dimensioni indicative di '+measure+' mm (diametro × altezza), con '+count+' pezzi per cartone. Ti confermeremo la quantità per cartone nel preventivo.',
-    topic:'Verifica delle dimensioni',detail:'Per il formato da '+size+', indicaci le misure delle etichette e dei cofanetti che utilizzi. '+(key==='200g'?'Il catalogo riporta le stesse dimensioni per i formati da 200 g e 250 g. Verifica prima il disegno tecnico.':'Per riutilizzare la confezione attuale, indica anche il diametro esterno del bordo e l’altezza della lattina chiusa.'),
-    checks:[['Misure indicative',measure+' mm'],['Dati del catalogo',count+' pezzi per cartone, da confermare'],['Ordine','Su preventivo']],
-    related:['empty-caviar-tins',key==='125g'?'caviar-tin-200g':'caviar-tin-125g','custom-caviar-tins']
-  })),
+  ...specialFormats.map(({id:key,size,diameterMm,heightMm,referenceUnitsPerCarton:count})=>{
+    const measure=(diameterMm.toFixed(1)+' × '+heightMm.toFixed(1)).replaceAll('.',',')
+    return {
+      key,slug:'caviar-tin-'+key,name:'Lattina vuota da '+size,en:'Prestige Line',
+      format:{size,diameterMm,heightMm,referenceUnitsPerCarton:count},
+      intro:'Formato speciale della linea Prestige. Il catalogo riporta le dimensioni indicative di '+measure+' mm (diametro × altezza), con '+count+' pezzi per cartone. Ti confermeremo la quantità per cartone nel preventivo.',
+      topic:'Verifica delle dimensioni',detail:'Per il formato da '+size+', indicaci le misure delle etichette e dei cofanetti che utilizzi. '+(key==='200g'?'Il catalogo riporta le stesse dimensioni per i formati da 200 g e 250 g. Verifica prima il disegno tecnico.':'Per riutilizzare la confezione attuale, indica anche il diametro esterno del bordo e l’altezza della lattina chiusa.'),
+      checks:[['Misure indicative',measure+' mm'],['Dati del catalogo',count+' pezzi per cartone, da confermare'],['Ordine','Su preventivo']],
+      related:['empty-caviar-tins',key==='125g'?'caviar-tin-200g':'caviar-tin-125g','custom-caviar-tins']
+    }
+  }),
   ...[['ot-1000','1 kg'],['ot-1700','1,7 kg']].map(([key,size])=>({
-    key,slug:'original-tin-'+key.slice(3)+'g',name:'Original Tin da '+size,en:'Original Tin',
+    key,series:'original-caviar-tins',format:{size},slug:'original-tin-'+key.slice(3)+'g',name:'Original Tin da '+size,en:'Original Tin',
     intro:'Se usi le Original Tin da '+size+' per il caviale da riconfezionare, indicaci il tipo di coperchio. Verificheremo se è compatibile con il corpo della lattina.',
     topic:'Quante porzioni puoi ricavare?',detail:(key==='ot-1000'?'Da un’Original Tin da 1 kg puoi ricavare 20 porzioni da 50 g':'Da un’Original Tin da 1,7 kg puoi ricavare 17 porzioni da 100 g')+', senza considerare eventuali perdite. Verifica separatamente le chiusure delle Original Tin e delle lattine per la vendita al dettaglio, anche a parità di peso.',
     checks:[['Formato','Original Tin da '+size],['Chiusura','Profilo del bordo della lattina e del coperchio'],['Riconfezionamento','Peso netto per porzione']],
     related:['original-caviar-tins','ot-caviar-tin-opener','caviar-repacking-equipment']
   }))
 ]
-export const newBriefs=additions.map(p=>({
+export const studies=[...detailedBriefs,...productBriefs.map(p=>({
   ...p,title:p.name+' | '+p.topic,description:p.intro,
   note:p.note||'Vorrei un preventivo per «'+p.name+'» con disponibilità, specifiche, ordine minimo e tempi di consegna.'
-}))
+}))]
 
-export const groups=[
-  {slug:'caviar-repacking-tools',name:'Utensili per il riconfezionamento',en:'Opening & Repacking Tools',
-    image:'/images/campaign/guide-tools.webp',alt:'Spatola, cucchiaino in madreperla e lattina vuota',
-    intro:'Scegli una chiave di apertura per le Original Tin e una per i formati più piccoli. Per il cucchiaio e la spatola, considera il diametro dell’imboccatura.',
-    items:['caviar-tin-opener','ot-caviar-tin-opener','plastic-repacking-spoon','caviar-spatula']},
-  {slug:'caviar-packaging-machines',name:'Macchinari per il confezionamento',en:'Sealing & Repacking Equipment',
-    intro:'Indicaci i formati e il numero di lattine per lotto. Per ogni macchina destinata alla chiusura, al porzionamento, alla pesatura o alla sterilizzazione verificheremo modello, compatibilità e disponibilità.',
-    inquiry:'machines-accessories',
-    items:['vacuum-sealer-for-caviar-tins','caviar-repacking-equipment','digital-scale','tin-tool-sterilizer']},
-  {slug:'caviar-packaging-accessories',name:'Coperchi ed etichette',en:'Lids & Labels',
-    alt:'Rotolo di etichette personalizzate e coperchio con etichetta',
-    intro:'Verifica le misure del bordo per scegliere il coperchio ermetico in alluminio. Sull’etichetta, prevedi lo spazio per il marchio e i dati del lotto.',
-    items:['aluminium-sealing-lid','caviar-traceability-labels']},
-  {slug:'caviar-gift-accessories',name:'Cofanetti e degustazione',en:'Gifting',
-    alt:'Cucchiaino in madreperla e chiave di apertura dorata',
-    intro:'Scegli il cofanetto in base al formato della lattina. Puoi abbinarlo a un cucchiaino in madreperla per la degustazione o per una confezione regalo.',
-    items:['caviar-gift-boxes','mother-of-pearl-spoon']},
-  {slug:'cold-chain-packaging',name:'Catena del freddo',en:'Insulated Storage',
-    intro:'Durante il riconfezionamento puoi usare un contenitore isotermico o una postazione refrigerata. Per il trasporto, scegli gli accumulatori di freddo in base allo spazio libero nel contenitore.',
-    inquiry:'insulated-cooler-box',
-    items:['insulated-cooler-box','refrigerated-workstation','cooling-packs']}
-]
-// The drawer and the collection filters share the same names, links and membership.
-export const tinGroups=[
-  {id:'empty',name:'Lattine vuote',preview:'shell',items:['empty-caviar-tins','tinplate-caviar-tins','aluminium-caviar-tins','pre-sterilized-caviar-tins','fish-roe-tins','caviar-tin-125g','caviar-tin-200g']},
-  {id:'vacuum',name:'Lattine sottovuoto',preview:'seal',items:['vacuum-caviar-tins']},
-  {id:'retail',name:'Tradizionali e ad apertura facilitata',preview:'retail',items:['easy-open-caviar-tins','traditional-caviar-tins']},
-  {id:'ot',name:'Original Tin (OT)',src:studio('ot'),items:['original-caviar-tins','original-tin-1000g','original-tin-1700g','stapled-caviar-tins']},
-  {id:'printed',name:'Personalizzate',preview:'print',items:['custom-caviar-tins','printed-caviar-tins']},
-  {id:'gift',name:'Cofanetti',preview:'coffret',items:['caviar-gift-boxes']}
-]
-export const tinLinks=[
-  {id:'all',name:'Tutti',preview:'series'},...tinGroups
-].map(row=>({...row,href:'/caviar-tins/#'+row.id,src:row.src||'/images/campaign/'+row.preview+'.webp'}))
-tinLinks.push(
-  {name:'Configuratore 3D',href:'/caviar-tins/#products',src:'/images/tincaviar.webp'},
-  {name:'Tabella formati',dialog:'format-chart',href:'/empty-caviar-tins/#dimensions',src:'/products/tc-formati.jpg'}
-)
-export const families=[
-  {name:'Lattine e cofanetti',slug:'caviar-tins',items:['empty-caviar-tins','tinplate-caviar-tins','aluminium-caviar-tins','custom-caviar-tins','caviar-gift-boxes','vacuum-caviar-tins','easy-open-caviar-tins','traditional-caviar-tins','original-caviar-tins','original-tin-1000g','original-tin-1700g','stapled-caviar-tins','printed-caviar-tins','pre-sterilized-caviar-tins','fish-roe-tins','caviar-tin-125g','caviar-tin-200g']},
-  ...groups
-]
-export const galleryKeys={
-  'empty-caviar-tins':'empty','custom-caviar-tins':'custom','caviar-gift-boxes':'gift',
-  'original-caviar-tins':'ot','traditional-caviar-tins':'traditional','tinplate-caviar-tins':'tinplate',
-  'aluminium-caviar-tins':'aluminium','vacuum-caviar-tins':'vacuum','printed-caviar-tins':'printed',
-  'caviar-tin-opener':'opener',
-  ...Object.fromEntries(additions.map(p=>[p.slug,p.key]))
-}
 // Keep these requests image-free across the catalogue, search and SEO.
 export const withoutPhoto=new Set(['fish-roe-tins','insulated-cooler-box',...equipmentRequests.map(p=>p.slug)])
-export const studioKeys=new Set(Object.entries(galleryKeys).filter(([slug])=>!withoutPhoto.has(slug)).map(([,key])=>key))
-export function galleryTile(slug){
-  const key=galleryKeys[slug]
-  return studioKeys.has(key)?studio(key,'-tile'):undefined
-}
-export function productPhotos(slug){
-  const key=galleryKeys[slug]
-  return studioKeys.has(key)?[studio(key),studio(key,'-detail')]:[]
-}
-export function briefGallery(p){
-  const images=productPhotos(p.slug)
-  if(!images.length)return {images}
-  return {images,image:images[0],alt:p.name+' · Rendering 3D',caption:'Rendering 3D',concept:true}
-}
-export const directories=[
-  {slug:'machines-accessories',name:'Macchinari e accessori',en:'Equipment & Accessories',
-   alt:'Lattina dorata su pietra scura, coperchio nero e oro con logo TinCaviar e chiave di apertura dorata sulla destra',
-   intro:'Dall’apertura delle Original Tin alla chiusura delle lattine per la vendita al dettaglio, scegli gli utensili e i macchinari per ogni fase del lavoro.',inquiry:'machines-accessories',
-   // Keep related uses together without a full row of empty photo slots.
-   items:[
-     'caviar-tin-opener','ot-caviar-tin-opener','caviar-spatula',
-     'vacuum-sealer-for-caviar-tins','aluminium-sealing-lid','caviar-repacking-equipment',
-     'plastic-repacking-spoon','digital-scale','caviar-traceability-labels',
-     'tin-tool-sterilizer','mother-of-pearl-spoon','insulated-cooler-box',
-     'refrigerated-workstation','caviar-gift-boxes','cooling-packs'
-   ]},...groups
-].map(p=>({...p,heading:p.name,description:p.intro,title:p.name+' | TinCaviar',
- image:p.items.every(slug=>withoutPhoto.has(slug))?undefined:p.image||'/images/campaign/'+p.slug+'.webp',
- inquiry:p.inquiry||'caviar-packaging-accessories'}))
-export const equipmentLinks=directories.map((d,i)=>({
-  name:i?d.name:'Tutti',href:'/'+d.slug+'/',src:d.image,slug:d.slug,items:i?d.items:[]
-}))

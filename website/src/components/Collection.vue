@@ -5,9 +5,9 @@ import Viewer from './Viewer.vue'
 import {rangeLinks} from '../home.mjs'
 import {formatChart} from '../pages.mjs'
 import {icon} from '../icons.mjs'
-import {tinLinks,tinGroups} from '../selection.mjs'
-import catalog from '../catalog.json' with {type:'json'}
-const choices = ['empty','custom','gift']
+import {tinLinks,tinGroups} from '../content/collections.mjs'
+import {featured} from '../content/catalog.mjs'
+const custom=featured.find(p=>p.key==='custom')
 </script>
 <template>
   <section class="assortment paper" id="range">
@@ -40,11 +40,11 @@ const choices = ['empty','custom','gift']
       <h2>Configuratore 3D</h2>
       <p>Scegli una confezione e trascina il modello per osservarlo da ogni angolazione.</p>
       <div class="choices" role="group" aria-label="Scegli la confezione">
-        <a v-for="(p,i) of catalog" :key="p.slug" :href="'/'+p.slug+'/'" :data-choice="choices[i]">
-          <img :src="'/images/campaign/selector-'+choices[i]+'.webp'" alt="" loading="lazy"><span>{{p.name}}</span>
+        <a v-for="p of featured" :key="p.slug" :href="'/'+p.slug+'/'" :data-choice="p.key">
+          <img :src="'/images/campaign/selector-'+p.key+'.webp'" alt="" loading="lazy"><span>{{p.name}}</span>
         </a>
       </div>
-      <a class="btn" data-detail :href="'/'+catalog[1].slug+'/'">Personalizza la lattina</a>
+      <a class="btn" data-detail :href="'/'+custom.slug+'/'">Personalizza la lattina</a>
       <a class="browse-range" href="#range">Torna al catalogo</a>
     </div>
   </section>

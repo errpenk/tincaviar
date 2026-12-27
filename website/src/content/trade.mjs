@@ -8,9 +8,12 @@ export const tradePages = [
     image:'/images/campaign/export-hero.webp',alt:'Lattine dorate e argentate affiancate',
     cta:'Contatta il team di Shanghai',note:'Vorrei conoscere le condizioni di acquisto e di esportazione dalla Cina per i formati, le quantità e la destinazione indicati.',
     blocks:[
-      {heading:'Formati e quantità',body:'Indica quante lattine ti servono per ciascun peso netto. Per esempio, un cartone contiene 500 lattine da 30 g oppure 300 da 100 g. Specifica il numero di lattine o di cartoni per ogni formato.',link:'Chiedi le condizioni di acquisto',note:'Vorrei conoscere la quantità per cartone, l’ordine minimo e il prezzo di ogni formato.'},
-      {heading:'Il tuo logo sulle lattine',body:'Allega il logo e indica il modello e la quantità per ogni grafica. Puoi specificare una preferenza tra oro, argento e nero. Ti confermeremo le finiture disponibili nel preventivo.',link:'Chiedi una personalizzazione',note:'Vorrei conoscere le finiture, le modalità di applicazione del logo e l’ordine minimo per il modello scelto.'},
-      {heading:'Esportazioni su larga scala',body:'Indica la destinazione e la data di consegna desiderata. Se ti servono documenti particolari per l’importazione, elencali nella richiesta per consentirci di verificare le condizioni di trasporto ed esportazione.',link:'Informati sulle condizioni di esportazione',note:'Vorrei conoscere le condizioni di esportazione, i costi di trasporto e i documenti necessari per la destinazione indicata.'}
+      {image:'/images/campaign/specs.webp',alt:'Lattine dorate impilate in quattro diametri',
+       heading:'Formati e quantità',body:'Indica quante lattine ti servono per ciascun peso netto. Per esempio, un cartone contiene 500 lattine da 30 g oppure 300 da 100 g. Specifica il numero di lattine o di cartoni per ogni formato.',link:'Chiedi le condizioni di acquisto',note:'Vorrei conoscere la quantità per cartone, l’ordine minimo e il prezzo di ogni formato.'},
+      {image:'/images/campaign/identity.webp',alt:'Coperchio dorato ed etichetta rotonda con il marchio',
+       heading:'Il tuo logo sulle lattine',body:'Allega il logo e indica il modello e la quantità per ogni grafica. Puoi specificare una preferenza tra oro, argento e nero. Ti confermeremo le finiture disponibili nel preventivo.',link:'Chiedi una personalizzazione',note:'Vorrei conoscere le finiture, le modalità di applicazione del logo e l’ordine minimo per il modello scelto.'},
+      {image:'/images/campaign/export.webp',alt:'Cartoni per la spedizione e pile di lattine metalliche',
+       heading:'Esportazioni su larga scala',body:'Indica la destinazione e la data di consegna desiderata. Se ti servono documenti particolari per l’importazione, elencali nella richiesta per consentirci di verificare le condizioni di trasporto ed esportazione.',link:'Informati sulle condizioni di esportazione',note:'Vorrei conoscere le condizioni di esportazione, i costi di trasporto e i documenti necessari per la destinazione indicata.'}
     ],
     feature:{
       heading:'Documentazione sui materiali',
@@ -27,9 +30,12 @@ export const tradePages = [
     image:'/images/campaign/wholesale-hero.webp',alt:'Pile di lattine dorate di diverse altezze',
     cta:'Richiedi un preventivo',note:'Vorrei un preventivo per ciascun formato, con spese di spedizione, ordine minimo e tempi di consegna.',
     blocks:[
-      {heading:'Un cartone per formato',body:'L’ordine minimo per le lattine vuote standard è di un cartone per formato. Per i formati da 10 g, 20 g, 30 g e 50 g, ogni cartone contiene 500 lattine. Per il formato da 100 g ne contiene 300.',link:'Consulta le quantità per cartone',href:'/empty-caviar-tins/#dimensions'},
-      {heading:'Prezzi per quantità',body:'Specifica quante lattine vuoi ordinare per ciascun formato. In caso di forniture periodiche, indica anche la frequenza degli ordini per sapere se sono previsti sconti sulle quantità o prezzi concordati.',link:'Chiedi un accordo di fornitura',inquiry:'supply-agreement',note:'In base alla frequenza degli ordini e alle quantità indicate, sono previsti prezzi concordati o sconti sulle quantità?'},
-      {heading:'Programma le consegne',body:'Indica il Paese, la città e la data in cui desideri ricevere la merce. Per le spedizioni dall’Europa o dagli Stati Uniti, verifica la quantità disponibile in magazzino per ogni formato.',link:'Scopri le modalità di spedizione',href:'/distribution/'}
+      {image:'/images/campaign/order.webp',alt:'Lattine dorate dello stesso formato',
+       heading:'Un cartone per formato',body:'L’ordine minimo per le lattine vuote standard è di un cartone per formato. Per i formati da 10 g, 20 g, 30 g e 50 g, ogni cartone contiene 500 lattine. Per il formato da 100 g ne contiene 300.',link:'Consulta le quantità per cartone',href:'/empty-caviar-tins/#dimensions'},
+      {image:'/images/campaign/batch.webp',alt:'Gruppi di lattine argentate in diverse quantità',
+       heading:'Prezzi per quantità',body:'Specifica quante lattine vuoi ordinare per ciascun formato. In caso di forniture periodiche, indica anche la frequenza degli ordini per sapere se sono previsti sconti sulle quantità o prezzi concordati.',link:'Chiedi un accordo di fornitura',inquiry:'supply-agreement',note:'In base alla frequenza degli ordini e alle quantità indicate, sono previsti prezzi concordati o sconti sulle quantità?'},
+      {image:'/images/campaign/logistics.webp',alt:'Cartoni e lattine pronti per la spedizione',
+       heading:'Programma le consegne',body:'Indica il Paese, la città e la data in cui desideri ricevere la merce. Per le spedizioni dall’Europa o dagli Stati Uniti, verifica la quantità disponibile in magazzino per ogni formato.',link:'Scopri le modalità di spedizione',href:'/distribution/'}
     ],
     feature:{
       heading:'Disponibilità in Europa e negli Stati Uniti',image:'/images/campaign/reserve.webp',alt:'Gruppi di lattine dorate disposte in file ordinate',
@@ -45,9 +51,12 @@ export const tradePages = [
     intro:'Puoi adattare la grafica del marchio a ciascun formato. Per un preventivo, indica il modello della lattina e le quantità previste per ciascuna grafica.',
     cta:'Richiedi un preventivo OEM',note:'Per ciascuna grafica, vorrei conoscere le tecniche di personalizzazione del logo, l’ordine minimo e i tempi di produzione.',
     blocks:[
-      {heading:'Scegli la lattina',body:'Indica il peso netto, il materiale e la chiusura di ogni modello. Per verificare la compatibilità con i macchinari che utilizzi, specifica il modello della macchina e le dimensioni della lattina.',link:'Confronta le lattine',href:'/caviar-tins/'},
-      {heading:'Prepara la grafica',body:'Prepara il logo e i testi delle etichette, lasciando spazio al lotto e ai dati di tracciabilità. Puoi vedere in anteprima il logo su una lattina dorata, argentata o nera. Le finiture disponibili sono da confermare.',link:'Leggi la guida alla personalizzazione',href:'/blog/private-label-caviar-packaging/'},
-      {heading:'Definisci i dettagli di stampa',body:'Per ogni modello, verifica la posizione del logo e le dimensioni della grafica. Chiedi poi conferma delle quantità per ciascuna versione, dell’ordine minimo e dei tempi di produzione.',link:'Scopri le opzioni di stampa',href:'/printed-caviar-tins/'}
+      {image:'/images/campaign/forms.webp',alt:'Lattine vuote dorate e argentate',
+       heading:'Scegli la lattina',body:'Indica il peso netto, il materiale e la chiusura di ogni modello. Per verificare la compatibilità con i macchinari che utilizzi, specifica il modello della macchina e le dimensioni della lattina.',link:'Confronta le lattine',href:'/caviar-tins/'},
+      {image:'/images/campaign/artwork.webp',alt:'Grafica delle etichette personalizzate in rotolo',
+       heading:'Prepara la grafica',body:'Prepara il logo e i testi delle etichette, lasciando spazio al lotto e ai dati di tracciabilità. Puoi vedere in anteprima il logo su una lattina dorata, argentata o nera. Le finiture disponibili sono da confermare.',link:'Leggi la guida alla personalizzazione',href:'/blog/private-label-caviar-packaging/'},
+      {image:'/images/campaign/print.webp',alt:'Coperchio nero con scritte dorate',
+       heading:'Definisci i dettagli di stampa',body:'Per ogni modello, verifica la posizione del logo e le dimensioni della grafica. Chiedi poi conferma delle quantità per ciascuna versione, dell’ordine minimo e dei tempi di produzione.',link:'Scopri le opzioni di stampa',href:'/printed-caviar-tins/'}
     ],
     feature:{
       heading:'Lattine personalizzate in cofanetto',image:'/images/campaign/gifting.webp',alt:'Lattina dorata con il marchio e chiave di apertura affiancate in un inserto nero',

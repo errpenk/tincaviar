@@ -1,0 +1,224 @@
+[
+  {
+    "slug": "empty-caviar-tins",
+    "key": "empty",
+    "name": "Lattine vuote per caviale",
+    "category": "tins",
+    "summary": "Lattine in banda stagnata o alluminio, da 10 g a 1 kg. Verifica quali materiali sono disponibili per il formato che ti interessa.",
+    "description": "Per riconfezionare il caviale delle Original Tin in porzioni destinate alla vendita al dettaglio, alla ristorazione o alla distribuzione. Puoi ordinare più formati, ciascuno in cartoni interi.",
+    "seo": {
+      "title": "Lattine vuote per caviale da 10 g a 1 kg | TinCaviar",
+      "description": "Scegli il formato da 10 g a 1 kg e verifica diametro, altezza e quantità per cartone. Scarica la tabella e richiedi campioni o informazioni sui materiali."
+    },
+    "specs": [
+      [
+        "Materiale",
+        "Banda stagnata o alluminio"
+      ],
+      [
+        "Chiusura",
+        "Ermetica"
+      ],
+      [
+        "Ordine minimo",
+        "1 cartone"
+      ]
+    ],
+    "gallery": [
+      {
+        "src": "/products/tc-vuota.jpg",
+        "alt": "Lattina dorata con il coperchio a fianco",
+        "title": "Lattina e coperchio dorati",
+        "caption": ""
+      },
+      {
+        "src": "/products/tc-formati.jpg",
+        "alt": "Lattine dorate di diversi formati",
+        "title": "Una linea, più formati",
+        "caption": "Verifica il diametro compatibile con la tua linea di confezionamento e scegli l’altezza in base al peso netto."
+      },
+      {
+        "src": "/images/brochure-liner.webp",
+        "alt": "Lattina aperta e guarnizione interna del coperchio",
+        "title": "La guarnizione del coperchio",
+        "caption": "La guarnizione chiara sul lato interno del coperchio poggia sul bordo della lattina."
+      },
+      {
+        "src": "/images/campaign/portion.webp",
+        "alt": "Tre lattine vuote di diametro diverso",
+        "title": "Dalla degustazione alla ristorazione",
+        "caption": "Il diametro e l’altezza cambiano in base al formato."
+      },
+      {
+        "src": "/images/brochure-hand.jpg",
+        "alt": "Caviale in mano accanto a pile di lattine dorate",
+        "title": "Dopo il riconfezionamento",
+        "caption": "Prendi in mano il campione per valutare la facilità di apertura e le proporzioni della confezione."
+      }
+    ],
+    "support": {
+      "heading": "Verifica le misure prima di ordinare",
+      "text": "A parità di peso netto, il diametro e l’altezza della lattina chiusa possono variare. Indicaci le misure del modello che usi. Verifica i disegni di corpo e coperchio, le specifiche dei metalli e del rivestimento interno e la documentazione per il contatto alimentare.",
+      "note": "Vorrei conferma del diametro, dell’altezza e del rivestimento interno della lattina scelta. Potete indicarmi la documentazione disponibile per il contatto alimentare, il costo dei campioni e i tempi di consegna?",
+      "specTitle": "Lattine vuote standard",
+      "moreTitle": "Formati speciali e materiali",
+      "more": "Per i formati da 125 g e 200 g richiedi un preventivo dedicato. Prima di scegliere, verifica l’abbinamento tra corpo e coperchio.",
+      "links": [
+        {
+          "name": "Lattine in banda stagnata",
+          "slug": "tinplate-caviar-tins"
+        },
+        {
+          "name": "Lattine in alluminio",
+          "slug": "aluminium-caviar-tins"
+        },
+        {
+          "name": "Lattine sottovuoto",
+          "slug": "vacuum-caviar-tins"
+        },
+        {
+          "name": "Calcola il tuo ordine",
+          "slug": "wholesale-caviar-tins"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "custom-caviar-tins",
+    "key": "custom",
+    "name": "Lattine personalizzate per caviale",
+    "category": "custom",
+    "summary": "Lattine con il tuo logo e la tua etichetta, per la vendita al dettaglio e le linee a marchio privato.",
+    "description": "Nell’esempio di CaviarEat, un’etichetta scura risalta sulla lattina dorata. Indicaci formato, quantità e Paese di consegna per ricevere una proposta su misura.",
+    "seo": {
+      "title": "Lattine per caviale personalizzate con il tuo logo | TinCaviar",
+      "description": "Visualizza il tuo logo su una lattina color oro, argento o nero. Scegli il formato e il cofanetto e chiedi conferma delle finiture disponibili."
+    },
+    "specs": [
+      [
+        "Personalizzazione",
+        "Logo ed etichetta"
+      ],
+      [
+        "In foto",
+        "CaviarEat Royal Oscietra"
+      ],
+      [
+        "Ordine minimo",
+        "Da confermare per ogni formato e grafica"
+      ]
+    ],
+    "gallery": [
+      {
+        "src": "/products/tc-etichetta.jpg",
+        "alt": "Lattina CaviarEat con etichetta scura",
+        "title": "Lo spazio per il logo",
+        "caption": "Posiziona il marchio al centro e disponi lungo il bordo la varietà, il peso netto e le altre informazioni sul prodotto."
+      },
+      {
+        "src": "/images/campaign/case.webp",
+        "alt": "Cofanetto nero aperto con lattina personalizzata",
+        "title": "Il cofanetto",
+        "caption": "La chiave di apertura riprende la finitura dorata del coperchio. L’inserto nero tiene separati i due elementi."
+      },
+      {
+        "src": "/images/campaign/retail.webp",
+        "alt": "Lattina dorata, chiave di apertura e cucchiaino in madreperla",
+        "title": "Una confezione coordinata",
+        "caption": "Accosta il coperchio e la chiave di apertura al cucchiaino in madreperla per confrontare i riflessi dei materiali.",
+        "lead": true
+      },
+      {
+        "src": "/images/campaign/open-brand.webp",
+        "alt": "Lattina piena di caviale con il coperchio capovolto",
+        "title": "Sotto il coperchio",
+        "caption": "Osserva il profilo del bordo e l’interno del coperchio. Per il colore del rivestimento, fai riferimento al campione."
+      }
+    ],
+    "support": {
+      "heading": "Il tuo logo e i colori della lattina",
+      "text": "Prova il tuo logo sulle finiture oro, argento e nero. Indica modello e quantità nella richiesta di preventivo per conoscere i colori e le tecniche di stampa disponibili.",
+      "note": "Vorrei conoscere i colori disponibili, le tecniche di personalizzazione del logo, l’ordine minimo e i tempi di consegna per il modello scelto.",
+      "specTitle": "Personalizzazione",
+      "moreTitle": "Grafica e stampa",
+      "more": "Riserva uno spazio al numero di lotto e ai dati di tracciabilità. Indica quante etichette ti servono per ciascuna grafica.",
+      "links": [
+        {
+          "name": "Lattine stampate",
+          "slug": "printed-caviar-tins"
+        },
+        {
+          "name": "Produzione OEM",
+          "slug": "oem-caviar-tins"
+        },
+        {
+          "name": "Cofanetti",
+          "slug": "caviar-gift-boxes"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "caviar-gift-boxes",
+    "key": "gift",
+    "name": "Cofanetti regalo per caviale",
+    "subtitle": "Inserto e chiave di apertura in base al formato",
+    "category": "accessories",
+    "summary": "Un cofanetto per la lattina di caviale e la sua chiave di apertura. Verifica dimensioni e quantità prima di ordinare.",
+    "description": "CaviarEat ha scelto un cofanetto nero per la sua lattina dorata e la chiave di apertura. Indicaci il formato della lattina e il numero di cofanetti per verificare le misure dell’inserto e la disponibilità.",
+    "seo": {
+      "title": "Cofanetti per caviale con inserto e chiave di apertura | TinCaviar",
+      "description": "Abbina un cofanetto alla lattina con il tuo marchio e alla chiave di apertura. Verifica le misure dell’inserto e richiedi campioni e quantità minime."
+    },
+    "specs": [
+      [
+        "Uso",
+        "Vendita al dettaglio e confezioni regalo"
+      ],
+      [
+        "In foto",
+        "Cofanetto, lattina e chiave di apertura"
+      ],
+      [
+        "Dimensioni",
+        "Da verificare in base al modello di lattina"
+      ]
+    ],
+    "gallery": [
+      {
+        "src": "/products/tc-cofanetto.jpg",
+        "alt": "Cofanetto nero con lattina dorata e chiave di apertura",
+        "title": "All’apertura del cofanetto",
+        "caption": "L’inserto ha due sedi, una per la lattina e una per la chiave di apertura."
+      },
+      {
+        "src": "/images/campaign/label.webp",
+        "alt": "Chiave di apertura dorata ed etichetta rotonda decorativa",
+        "title": "La lattina nel cofanetto",
+        "caption": "Usa il campione per controllare l’orientamento del logo, il colore del coperchio e la sagoma dell’inserto."
+      }
+    ],
+    "support": {
+      "heading": "Lattina, chiave e inserto",
+      "text": "Nell’esempio, la lattina e la chiave di apertura hanno ciascuna la propria sede. Per verificare la disponibilità di un cofanetto adatto, indicaci il modello di lattina, il formato e il numero di set desiderati.",
+      "note": "Vorrei conoscere il costo di un campione, le dimensioni e il materiale dell’inserto, l’ordine minimo e i tempi di produzione dei cofanetti.",
+      "specTitle": "Composizione del cofanetto",
+      "moreTitle": "Lattine e accessori",
+      "more": "Per realizzare l’inserto su misura servono l’altezza della lattina chiusa e le dimensioni della chiave di apertura.",
+      "links": [
+        {
+          "name": "Chiave di apertura",
+          "slug": "caviar-tin-opener"
+        },
+        {
+          "name": "Lattine personalizzate",
+          "slug": "custom-caviar-tins"
+        },
+        {
+          "name": "Cofanetti e degustazione",
+          "slug": "caviar-gift-accessories"
+        }
+      ]
+    }
+  }
+]

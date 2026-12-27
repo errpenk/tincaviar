@@ -31,7 +31,7 @@ function recalculate() {
   submit.dataset.size=format.value
   submit.dataset.cartons=cartons
   // Build a permalink only. The visitor chooses whether to open the store.
-  cart.href=form.dataset.cartBase+variant+':'+cartons+'?storefront=true'
+  cart.href=form.dataset.cartBase+variant+CART_SEPARATOR+cartons+CART_QUERY
 }
 form.addEventListener('input',recalculate)
 form.addEventListener('change',recalculate)

@@ -119,7 +119,7 @@ def printed_tin():
     mark.scale=(1.34*r,1.34*r*341/900,1)
     mark.data.materials.append(foil)
 
-# Prestige Line reference dimensions in mm, matching src/scene/formats.js.
+# Prestige Line reference dimensions in mm, matching src/content/dimensions.js.
 special_sizes={'125g':(87.7,26.0),'200g':(102.4,37.2)}
 def special_tin(key):
     from accessories import lid

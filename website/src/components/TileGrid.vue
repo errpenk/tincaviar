@@ -1,6 +1,6 @@
 <script setup>
 import {icon} from '../icons.mjs'
-import {productPhotos} from '../selection.mjs'
+import {productPhotos} from '../content/catalog.mjs'
 const {items,categories,equipment}=defineProps({items:Array,categories:Array,equipment:Boolean})
 const cards=items.map(p=>({p,photo:p.product?p.tile:p.image,alternate:p.tile&&productPhotos(p.slug)[1],category:categories?.find(c=>c.items.includes(p.slug))?.id}))
 </script>

@@ -143,7 +143,7 @@ node studio/webgl.mjs public/images
 npm run build && npm test
 ```
 
-The [original store listing](https://tincaviar.com/en/products/tincaviar-lattine-per-caviale) supplies the eight standard prices stored as euro cents per carton in `src/catalog.json`. These estimates are a snapshot. Check the original store for live totals and shipping.
+The [original store listing](https://tincaviar.com/en/products/tincaviar-lattine-per-caviale) supplies the eight standard prices stored as euro cents per carton in `src/content/formats.mjs`. These estimates are a snapshot. Check the original store for live totals and shipping.
 
 
 ## Product anatomy in the FAQ

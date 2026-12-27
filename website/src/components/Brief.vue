@@ -1,18 +1,15 @@
 <script setup>
 import Viewer from './Viewer.vue'
+import {originalSizes} from '../content/catalog.mjs'
 import TileGrid from './TileGrid.vue'
 import {icon} from '../icons.mjs'
 const {item, related, parent} = defineProps(['item','related','parent'])
-const hasPhotos=item.product.images.length>0
-const multiple=item.product.images.length>1
+const hasPhotos=item.gallery.length>0
+const multiple=item.gallery.length>1
 const printed=item.slug==='printed-caviar-tins'
-const original={
-  opener:['/products/tc-cofanetto.jpg','Foto originale del cofanetto con chiave di apertura'],
-  labels:['/products/tc-etichetta.jpg','Foto originale della lattina con etichetta'],
-  spatula:['/images/repacking-spatula.jpg','Foto del riconfezionamento tratta dal manuale']
-}[item.key]
+const original=item.sourcePhoto
 const finishes={Gold:'Oro',Silver:'Argento',Black:'Nero'}
-const sizes=item.slug==='original-caviar-tins'?[['1 kg','original-tin-1000g'],['1,7 kg','original-tin-1700g']]:null
+const sizes=item.slug==='original-caviar-tins'?originalSizes:null
 const accessory=item.category==='accessory'
 const answers=accessory?'Vorrei conoscere la disponibilità e i formati compatibili e ricevere la documentazione tecnica.':'Potreste fornirmi campioni, disegni quotati e schede dei materiali?'
 const consult=accessory?'Chiedi informazioni su formati e disponibilità':'Richiedi campioni e disegni'
@@ -22,17 +19,17 @@ const consult=accessory?'Chiedi informazioni su formati e disponibilità':'Richi
     <div v-if="!hasPhotos" class="stills no-photo">Immagine non disponibile</div>
     <div v-else class="stills" role="region" aria-label="Galleria del prodotto">
       <div class="frames">
-        <figure v-for="(photo,i) of item.product.images" :key="photo">
+        <figure v-for="(photo,i) of item.gallery" :key="photo.src">
           <button type="button" class="bare full-shot" :aria-label="'Ingrandisci la foto'+(multiple?' '+(i+1):'')+' · '+item.name" aria-haspopup="dialog">
-            <img :src="photo" :alt="item.alt+(multiple?(i?' · dettaglio':' · vista d’insieme'):'')" :fetchpriority="i?'auto':'high'" width="1100" height="1100">
+            <img :src="photo.src" :alt="photo.alt" :fetchpriority="i?'auto':'high'" width="1100" height="1100">
           </button>
-          <figcaption>{{item.caption}}</figcaption>
+          <figcaption>{{photo.caption}}</figcaption>
         </figure>
       </div>
       <div v-if="multiple" class="angle-tools">
         <button class="bare" aria-label="Immagine precedente" data-rotate="-1" v-html="icon('prev')"></button>
         <div class="angles">
-          <button v-for="(photo,i) of item.product.images" :key="photo" type="button" class="bare" :data-angle="i"
+          <button v-for="(photo,i) of item.gallery" :key="photo.src" type="button" class="bare" :data-angle="i"
             :aria-label="i?'Mostra il dettaglio':'Mostra la vista d’insieme'" :aria-current="i===0"></button>
         </div>
         <span aria-live="polite">01 / 02</span>
@@ -45,7 +42,7 @@ const consult=accessory?'Chiedi informazioni su formati e disponibilità':'Richi
       <h1>{{item.name}}</h1>
       <div class="by-request">Prezzo su richiesta<span>{{item.byFormat?'Disponibilità da verificare per formato':'Disponibilità da confermare'}}</span></div>
       <p>{{item.intro}}</p>
-      <a v-if="original" class="text-link source-photo" :href="original[0]" target="_blank" rel="noopener">{{original[1]}}</a>
+      <a v-if="original" class="text-link source-photo" :href="original.src" target="_blank" rel="noopener">{{original.label}}</a>
       <div class="ot-sizes" v-if="sizes"><a v-for="[size,slug] in sizes" :href="'/'+slug+'/'" :key="slug">{{size}}</a></div>
       <div v-if="item.choices" class="finishes" role="group" :aria-label="item.choiceLabel">
         <h2>{{item.choiceLabel}}</h2>

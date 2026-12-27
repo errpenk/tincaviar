@@ -1,8 +1,11 @@
 import {readFileSync,readdirSync,statSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
-import {sizes,standard,requests,briefs} from './range.mjs'
-import {families,groups,galleryKeys,productPhotos,galleryTile,studio,directories,tinGroups,tinLinks,equipmentLinks,withoutPhoto} from './selection.mjs'
-import {products,trade} from './sections.mjs'
+import {requests} from './content/requests.mjs'
+import {sizes} from './content/formats.mjs'
+import {storeVariants} from './storefront.mjs'
+import {standard,briefs,galleryKeys,productPhotos,galleryTile,studio,withoutPhoto} from './content/catalog.mjs'
+import {families,groups,directories,tinGroups,tinLinks,equipmentLinks} from './content/collections.mjs'
+import {products,trade} from './content/sections.mjs'
 import {proportions} from './scene/formats.js'
 import {quoteDialog} from './quote.mjs'
 
@@ -75,7 +78,18 @@ const sitemap = [...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m
 assert.equal(sitemap.length,pages.size)
 assert.deepEqual(new Set(sitemap),urls)
 assert(read('robots.txt').includes('Sitemap: '+new URL('sitemap.xml',origin)))
-assert.deepEqual(new Set(standard.sizes),new Set(Object.keys(standard.shopVariants)))
+assert.deepEqual(storeVariants.map(v=>v.size),standard.sizes)
+assert.equal(new Set(storeVariants.map(v=>v.storeId)).size,standard.sizes.length)
+for(const {size,storeId,unitsPerCarton,estimateCents} of storeVariants){
+  const radio=pages.get('empty-caviar-tins/').match(/<input [^>]+data-variant="[^"]+"[^>]*>/g).find(tag=>tag.includes('value="'+size+'"'))
+  const option=pages.get('wholesale-caviar-tins/').match(/<option [^>]+data-variant="[^"]+"[^>]*>/g).find(tag=>tag.includes('value="'+size+'"'))
+  for(const tag of [radio,option]){
+    assert(tag?.includes('data-variant="'+storeId+'"'),size)
+    assert(tag.includes('data-cents="'+estimateCents+'"'),size)
+  }
+  assert(radio.includes('data-count="'+unitsPerCarton+'"'),size)
+  assert(option.includes('data-pack="'+unitsPerCarton+'"'),size)
+}
 assert(sizes.every(([,n])=>Number.isSafeInteger(n) && n>0))
 const rows = read('downloads/tincaviar-formats.csv').trim().split(/\r?\n/).slice(1)
 assert.deepEqual(rows,sizes.map(([size,n])=>size+','+n+',1'))

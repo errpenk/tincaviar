@@ -3,12 +3,11 @@ const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&l
 // Delivery is an explicit build choice. Preview builds can only prepare a draft in the visitor’s own email app.
 export function quoteDialog(products, {delivery = false} = {}) {
   const tins = products.find(product => product.category === 'tins')
-  const packing = Object.fromEntries(tins.specs)
   const productOptions = products.map(({ slug, name, category }) =>
     `<option value="${escape(slug)}" data-category="${escape(category)}"${slug === tins.slug ? ' selected' : ''}>${escape(name)}</option>`
   ).join('')
-  const sizes = tins.sizes.map(size =>
-    `<option value="${escape(size)}" data-pack="${parseInt(packing[size], 10)}">${escape(size)}</option>`
+  const sizes = tins.variants.map(({size,unitsPerCarton}) =>
+    `<option value="${escape(size)}" data-pack="${unitsPerCarton}">${escape(size)}</option>`
   ).join('')
   const otherSizes = products.some(p => p.slug === 'special-caviar-tins')
   const required = delivery ? 'required' : ''

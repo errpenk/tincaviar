@@ -1,9 +1,10 @@
+import slides from './content/campaign.json' with {type:'json'}
+import {faqItems} from './content/sections.mjs'
 import {dining} from './dining.mjs'
 import {network} from './network.mjs'
 import {icon,linkArrow} from './icons.mjs'
 import {picture} from './layout.mjs'
-import {galleryKeys,galleryTile} from './selection.mjs'
-import catalog from './catalog.json' with {type:'json'}
+import {featured,galleryTile} from './content/catalog.mjs'
 
 const compare=`<section id="compare" class="comparison paper" aria-labelledby="compare-title">
   <div class="wrap compare-wrap">
@@ -44,43 +45,20 @@ const compare=`<section id="compare" class="comparison paper" aria-labelledby="c
 </section>`
 const campaign = `<section class="campaign" aria-label="In evidenza su TinCaviar" aria-roledescription="carosello">
   <div class="campaign-photos">
-    <picture>
-      <source media="(max-aspect-ratio: 11/10)" srcset="/images/prestige-portrait.webp">
-      <source type="image/webp" srcset="/images/campaign/centered/prestige.webp">
-      <img fetchpriority="high" src="/images/prestige.webp" alt="Lattina dorata per caviale e coperchio nero e oro TinCaviar su roccia scura e cristalli di ghiaccio">
-    </picture>
-    <picture aria-hidden="true">
-      <source media="(max-aspect-ratio: 11/10)" srcset="/images/campaign/gift-banner-portrait.webp">
-      <source type="image/webp" srcset="/images/campaign/centered/gift-banner.webp">
-      <img src="/images/campaign/gift-banner.webp" fetchpriority="low" alt="Cofanetto nero e oro aperto su un tronco nel bosco, con lattina personalizzata e chiave di apertura">
-    </picture>
-    <picture aria-hidden="true">
-      <source media="(max-aspect-ratio: 11/10)" srcset="/images/campaign/tools-banner-portrait.webp">
-      <source type="image/webp" srcset="/images/campaign/centered/tools-banner.webp">
-      <img src="/images/campaign/tools-banner.webp" fetchpriority="low" alt="Chiave di apertura dorata, cucchiaino in madreperla e lattina di caviale su una roccia lungo il torrente">
-    </picture>
-    <img src="/images/river-sturgeon.webp" fetchpriority="low" alt="Uno storione nuota sopra un fondale di ciottoli, sotto il riflesso degli alberi" aria-hidden="true">
+    ${slides.map(({src,alt,portrait,desktop},i)=>portrait?`<picture${i?' aria-hidden="true"':''}>
+      <source media="(max-aspect-ratio: 11/10)" srcset="${portrait}">
+      <source type="image/webp" srcset="${desktop}">
+      <img ${i?`src="${src}" fetchpriority="low"`:`fetchpriority="high" src="${src}"`} alt="${alt}">
+    </picture>`:`<img src="${src}" fetchpriority="low" alt="${alt}"${i?' aria-hidden="true"':''}>`).join('\n    ')}
   </div>
   <div class="campaign-titles" aria-live="off" aria-atomic="true">
-    <div>
-      <h1>Lattine per caviale personalizzate</h1>
-      <div><a href="#collection">Scopri i prodotti</a><a href="#designer">Personalizza in 3D</a></div>
-    </div>
-    <div inert>
-      <h2>Cofanetti per caviale</h2>
-      <div><a href="/caviar-gift-boxes/">Scopri i cofanetti</a><a href="#assembly">La confezione in 3D</a></div>
-    </div>
-    <div inert>
-      <h2>Macchinari e accessori</h2>
-      <div><a href="/machines-accessories/">Tutti i prodotti</a><a href="/caviar-packaging-machines/">Macchine sottovuoto</a></div>
-    </div>
-    <div inert>
-      <h2>Chi siamo</h2>
-      <div><a href="/about/">Scopri TinCaviar</a><a href="#dining">Il caviale a tavola</a></div>
-    </div>
+    ${slides.map(({title,links},i)=>`<div${i?' inert':''}>
+      <h${i?2:1}>${title}</h${i?2:1}>
+      <div>${links.map(({href,label})=>`<a href="${href}">${label}</a>`).join('')}</div>
+    </div>`).join('\n    ')}
   </div>
   <div class="campaign-bottom">
-    <div class="campaign-count"><span>01</span><i></i>04
+    <div class="campaign-count"><span>01</span><i></i>${String(slides.length).padStart(2,'0')}
       <button type="button" class="bare play-toggle" hidden aria-label="Metti in pausa la presentazione"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/><path d="M3 1l11 7-11 7Z"/></svg></button>
     </div>
     <div class="campaign-arrows">
@@ -93,8 +71,8 @@ const campaign = `<section class="campaign" aria-label="In evidenza su TinCaviar
 const showcase=`<section id="collection" class="showcase paper">
   <div><h2>I nostri prodotti</h2><a class="text-link" href="/caviar-tins/">Scopri le lattine e i cofanetti</a></div>
   <nav aria-label="I nostri prodotti">
-    ${[catalog[0],catalog[1],catalog[2],{name:'Macchinari e accessori',slug:'machines-accessories'}].map(p=>`<a href="/${p.slug}/">
-      ${p.images?'<div>'+picture('/images/campaign/card-'+galleryKeys[p.slug]+'.webp',p.name+' · Rendering 3D')+'</div>':'<div class="no-photo">Immagine non disponibile</div>'}
+    ${[...featured,{name:'Macchinari e accessori',slug:'machines-accessories'}].map(p=>`<a href="/${p.slug}/">
+      ${p.images?'<div>'+picture('/images/campaign/card-'+p.key+'.webp',p.name+' · Rendering 3D')+'</div>':'<div class="no-photo">Immagine non disponibile</div>'}
       <h3>${p.name}</h3>
     </a>`).join('')}
   </nav>
@@ -104,7 +82,7 @@ export const home = (designer,assembly,products,trade)=>campaign+showcase+design
 
 export const collection = filter=>`<section class="collection wrap" id="products">
   <div class="section-title"><h2>Prodotti correlati</h2></div>
-  <div class="product-list related">${catalog.filter(p=>p.slug!==filter).map(p=>`<a href="/${p.slug}/" class="catalog-card">
+  <div class="product-list related">${featured.filter(p=>p.slug!==filter).map(p=>`<a href="/${p.slug}/" class="catalog-card">
     <div class="product-photo">${picture(galleryTile(p.slug),p.name)}</div>
     <h3>${p.name}</h3><span class="text-link">Scopri il prodotto</span>
   </a>`).join('')}</div>
@@ -116,20 +94,6 @@ export const feature = ({heading,body,src,alt,action,style=''})=>`
     <div class="feature-copy"><h2>${heading}</h2><p>${body}</p>${action}</div>
   </section>`
 
-const faqItems = [
-  ['Qual è l’ordine minimo?', 'Per le lattine vuote standard puoi ordinare anche un solo cartone per formato. Per i formati da 10 g, 20 g, 30 g e 50 g ogni cartone contiene 500 lattine. Per il formato da 1 kg ne contiene 36. <a class="text-link" href="/empty-caviar-tins/#dimensions">Vedi le quantità per cartone</a>'],
-  ['Quali materiali e modelli posso scegliere?', 'Le lattine vuote sono in <a href="/tinplate-caviar-tins/">banda stagnata</a> o in <a href="/aluminium-caviar-tins/">alluminio</a>. Puoi richiedere informazioni anche sulle lattine sottovuoto, sulle Original Tin (OT) e sui modelli tradizionali o ad apertura facilitata. Verifichiamo per ogni formato quali materiali e coperchi sono disponibili.'],
-  ['Posso scegliere il colore della lattina?', 'Nel configuratore 3D puoi provare le finiture oro, argento e nero. Indica nella richiesta il modello e la finitura che preferisci. Se hai un codice colore specifico, comunicacelo per verificarne la fattibilità.'],
-  ['Posso usare il mio logo?', 'Sì. Carica il logo per vederlo sul coperchio in 3D. Prima di richiedere il preventivo potrai controllare la grafica e l’anteprima. <a class="text-link" href="/custom-caviar-tins/">Personalizza la lattina</a>'],
-  ['Posso usare le lattine per riconfezionare il caviale delle Original Tin?', 'Sì. Per stimare quante lattine ti servono, dividi il peso netto del caviale per il peso di ogni porzione e tieni conto delle perdite durante il travaso. <a class="text-link" href="/blog/repacking-training/">Come organizzare la postazione di lavoro</a>'],
-  ['La stessa chiave apre sia le Original Tin sia le lattine più piccole?', 'Dipende dal bordo del coperchio. Inviaci una foto del bordo di entrambe le lattine per verificare se occorre una <a href="/ot-caviar-tin-opener/">chiave per Original Tin</a> o una <a href="/caviar-tin-opener/">chiave per i formati al dettaglio</a>. Puoi chiedere un preventivo separato per chiavi e cofanetti. La disponibilità è da confermare.'],
-  ['Vendete anche ai privati?', 'Sì, puoi richiedere lattine vuote, chiavi di apertura e cofanetti anche come privato. Per le lattine standard l’ordine minimo resta di un cartone per formato. Puoi lasciare vuoto il campo «Azienda».'],
-  ['Da dove spedite?', 'I formati principali sono a magazzino a Roma e a New York. Per i prodotti disponibili, la consegna con corriere espresso richiede in genere da 24 a 72 ore, a seconda della destinazione. Per forniture di grandi volumi puoi rivolgerti anche al nostro team di Shanghai.'],
-  ['Come posso diventare distributore?', 'Indicaci in quali mercati operi, chi sono i tuoi clienti e quali formati vorresti tenere a magazzino. <a class="text-link" href="/distribution/#partners">Scopri come collaborare con noi</a>'],
-  ['Per quali macchinari e accessori posso richiedere un preventivo?', 'Puoi richiedere informazioni su <a href="/vacuum-sealer-for-caviar-tins/">macchine per il sottovuoto</a>, <a href="/caviar-repacking-equipment/">attrezzature per il riconfezionamento</a>, chiavi, coperchi, etichette e prodotti per il trasporto refrigerato. Indica il modello di lattina e l’uso previsto. Ti confermeremo disponibilità e compatibilità nel preventivo. <a class="text-link" href="/machines-accessories/">Macchinari e accessori</a>'],
-  ['Come verifico se la confezione è riciclabile?', 'Controlla i materiali della lattina, del rivestimento, dell’etichetta e dell’inserto. Consulta poi le indicazioni per la raccolta differenziata nel Paese di vendita. <a class="text-link" href="/about/#documentation">Consulta la documentazione sui materiali</a>'],
-  ['Come richiedo un preventivo?', 'Scegli il prodotto, specifica la quantità e indica il Paese di consegna. Potrai rivedere il riepilogo sul tuo dispositivo. <button class="bare text-link" data-quote>Richiedi un preventivo</button>']
-]
 const anatomy = `<figure id="anatomy" class="cutaway" aria-label="Come è fatta una lattina per caviale">
     <div class="cutaway-view" role="img" aria-label="Vista esplosa della lattina in 3D. Dall’alto si vedono il coperchio, la guarnizione e il corpo.">
       <img src="/images/cutaway.webp" loading="lazy" decoding="async" alt="Vista esplosa della lattina dorata per caviale">

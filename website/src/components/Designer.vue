@@ -1,7 +1,7 @@
 <script setup>
 import {icon} from '../icons.mjs'
-import {dimensions} from '../scene/formats.js'
-import {standard} from '../range.mjs'
+import {dimensions} from '../content/dimensions.js'
+import {standard} from '../content/catalog.mjs'
 const {home=false}=defineProps(['home'])
 const measures=Object.fromEntries(dimensions.map(([key,d,h])=>[key,d.replace('.',',')+' × '+h.replace('.',',')+' mm']))
 const label=value=>({Gold:'Oro',Silver:'Argento',Black:'Nero',Original:'Originale','Gold foil':'Effetto oro',White:'Bianco','Tin only':'Solo lattina','With gift box':'Con cofanetto'}[value]||value)

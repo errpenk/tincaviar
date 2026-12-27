@@ -5,7 +5,7 @@ import Designer from './components/Designer.vue'
 import Assembly from './components/Assembly.vue'
 import Shell from './components/Shell.vue'
 import Series from './components/Series.vue'
-import {products,trade} from './sections.mjs'
+import {products,trade} from './content/sections.mjs'
 import Brief from './components/Brief.vue'
 import Collection from './components/Collection.vue'
 import Viewer from './components/Viewer.vue'
@@ -16,92 +16,54 @@ import {seoHead, writeSEO} from './seo.mjs'
 import {writeAssets} from './assets.mjs'
 import {home} from './home.mjs'
 import {detail,distributionPage,about,contact} from './pages.mjs'
-import coreProducts from './catalog.json' with {type:'json'}
-import {briefs,requests} from './range.mjs'
-import {tradePages} from './trade.mjs'
-import {directories,families,productPhotos,galleryTile,studioKeys,galleryKeys} from './selection.mjs'
-import {guides} from './guides.mjs'
+import {pages,bySlug,get} from './content/site.mjs'
+import {requests} from './content/requests.mjs'
 
-const custom=await render(Designer,{})
 const assembly=await render(Assembly,{})
-const catalog=coreProducts.map(p=>studioKeys.has(galleryKeys[p.slug])?({
-  ...p,images:[...p.images,...productPhotos(p.slug)],
-  alts:[...p.alts,p.name+' · Rendering 3D, vista frontale',p.name+' · Rendering 3D, vista dall’alto']
-}):p)
-const viewers=await Promise.all(catalog.map((p,i)=>render(Viewer,{
-  kind:['empty','custom','gift'][i],photo:galleryTile(p.slug),gallery:false
-})))
-const pages = [
-  {
-    slug:'',name:'TinCaviar',title:'Lattine per caviale e cofanetti personalizzati in 3D | TinCaviar',
-    description:'Scegli una lattina per caviale, confronta formati e finiture e guarda il tuo logo in 3D. Scopri i cofanetti, gli accessori e le forniture all’ingrosso TinCaviar.',
-    image:'/images/prestige.webp',inquiry:'custom-caviar-tins',content:home(await render(Designer,{home:true}),assembly,await render(Series,{group:products}),await render(Series,{group:trade})),css:'designer home',motion:true,script:'stories'
-  },
-  {
-    slug:'caviar-tins',name:'Lattine per caviale',title:'Lattine per caviale e cofanetti | TinCaviar',
-    description:'Confronta le lattine per caviale in banda stagnata e alluminio per formato e tipo di chiusura. Scopri anche le personalizzazioni e i cofanetti regalo.',
-    type:'collection',image:'/products/tc-formati.jpg',component:Collection,css:'collection viewer assortment',motion:true,
-    items:families[0].items,script:'collection'
-  },
-  ...catalog.map((p,i)=>({
-    slug:p.slug,name:p.name,type:'product',product:p,inquiry:p.slug,image:p.images[0],
-    title:['Lattine vuote per caviale da 10 g a 1 kg | TinCaviar','Lattine per caviale personalizzate con il tuo logo | TinCaviar','Cofanetti per caviale con inserto e chiave di apertura | TinCaviar'][i],
-    description:[
-      'Scegli il formato da 10 g a 1 kg e verifica diametro, altezza e quantità per cartone. Scarica la tabella e richiedi campioni o informazioni sui materiali.',
-      'Visualizza il tuo logo su una lattina color oro, argento o nero. Scegli il formato e il cofanetto e chiedi conferma delle finiture disponibili.',
-      'Abbina un cofanetto alla lattina con il tuo marchio e alla chiave di apertura. Verifica le misure dell’inserto e richiedi campioni e quantità minime.'
-    ][i],
-    parent:'caviar-tins',content:detail(p,i,i===1?custom:viewers[i],i===1?assembly:''),css:'collection product feature '+(i===1?'designer options assembly':'viewer'),motion:true,script:'product'
-  })),
-  ...tradePages.map(p=>({...p,component:Trade,inquiry:p.slug,css:'brand feature trade',script:p.slug==='wholesale-caviar-tins'?'planner':null})),
-  ...directories.map(p=>({...p,type:'collection',parent:p.slug==='machines-accessories'?'':'machines-accessories',component:Directory,css:'assortment'})),
-  ...briefs.map(p=>({
-    ...p,component:Brief,type:'product',product:{name:p.name,images:p.images},
-    inquiry:p.slug,css:p.model?'brief viewer assortment':'brief assortment',motion:!!p.model,script:p.images.length?'brief':null,
-    parent:families.find(group=>group.items.includes(p.slug)).slug,
-    title:p.title+' | TinCaviar'
-  })),
-  {
-    slug:'distribution',name:'Distribuzione',title:'Magazzini in Europa e negli Stati Uniti e spedizioni nel mondo | TinCaviar',
-    description:'Scopri i formati a magazzino a Roma e New York, le spedizioni espresse e le possibilità di collaborazione per importare e distribuire i nostri prodotti.',
-    image:'/images/warehouse.jpg',content:distributionPage,css:'brand feature network'
-  },
-  {
-    slug:'about',name:'Chi siamo',title:'Chi siamo | TinCaviar',
-    description:'Roberto Ugolini racconta come è nata TinCaviar, dall’esperienza italiana nel riconfezionamento del caviale alla collaborazione con i produttori di lattine in Cina.',
-    type:'about',image:'/images/brochure-reflection.webp',content:about,css:'brand feature faq'
-  },
-  {
-    slug:'contact',name:'Contattaci',title:'Contatti e preventivi per lattine personalizzate e forniture all’ingrosso | TinCaviar',
-    description:'Contatta TinCaviar in Italia o a Shanghai per informazioni su lattine, macchinari e accessori. Chiedi un preventivo e verifica i tempi di consegna.',
-    type:'contact',image:'/images/brochure-table.webp',content:contact,css:'brand faq'
-  },
-  {
-    slug:'blog',name:'Guida all’acquisto',title:'Guida all’acquisto di packaging per caviale | TinCaviar',
-    description:'Come aprire una lattina di caviale, calcolare il numero di cartoni e preparare la grafica per la confezione con il tuo marchio.',
-    type:'collection',image:'/images/campaign/guide-formats.webp',items:guides.map(g=>g.slug),component:Journal,css:'journal dining',script:'dining'
-  },
-  ...guides.map(g=>({...g,parent:'blog',component:Journal,type:'article',css:'journal',inquiry:g.inquiry||g.related})),
-].map(p=>({lang:'it',type:'page',...p}))
-
 function render(component, props) {return renderToString(createSSRApp(component,props))}
-for(const page of pages){
-  if(page.product)page.tile=galleryTile(page.slug)
-}
-const bySlug = new Map(pages.map(p=>[p.slug,p]))
-function get(slug) {
-  if(!bySlug.has(slug)) throw new Error('Unresolved route '+slug)
-  return bySlug.get(slug)
+
+// Vue, CSS and client scripts belong to this static storefront only.
+async function view(item){
+  const {slug,type,product}=item
+  if(slug==='')return {
+    body:home(await render(Designer,{home:true}),assembly,await render(Series,{group:products}),await render(Series,{group:trade})),
+    css:'designer home',motion:true,script:'stories'
+  }
+  if(slug==='blog')return {body:await render(Journal,{item,articles:item.items.map(get)}),css:'journal dining',script:'dining'}
+  if(type==='article')return {body:await render(Journal,{item,related:get(item.related)}),css:'journal'}
+  if(type==='collection'){
+    const collection=slug==='caviar-tins'
+    return {
+      body:await render(collection?Collection:Directory,{item,group:item.items.map(get)}),
+      css:collection?'collection viewer assortment':'assortment',motion:collection,script:collection?'collection':null
+    }
+  }
+  if(type==='service')return {
+    body:await render(Trade,{item}),css:'brand feature trade',script:slug==='wholesale-caviar-tins'?'planner':null
+  }
+  if(type==='product'){
+    if(item.featured){
+      const custom=product.key==='custom'
+      const preview=custom?await render(Designer,{}):await render(Viewer,{kind:product.key,photo:item.tile,gallery:false})
+      return {
+        body:detail(product,preview,custom?assembly:''),css:'collection product feature '+(custom?'designer options assembly':'viewer'),
+        motion:true,script:'product'
+      }
+    }
+    return {
+      body:await render(Brief,{item,parent:get(item.parent),related:item.related.map(get)}),
+      css:item.model?'brief viewer assortment':'brief assortment',motion:!!item.model,script:item.images.length?'brief':null
+    }
+  }
+  if(slug==='distribution')return {body:distributionPage,css:'brand feature network'}
+  if(slug==='about')return {body:about,css:'brand feature faq'}
+  if(slug==='contact')return {body:contact,css:'brand faq'}
+  throw Error('Missing template for '+slug)
 }
 const escape = s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 async function page(item) {
   const relative = item.slug?'../'.repeat(item.slug.split('/').length):'./'
-  const body = item.content || await render(item.component,{
-    item,
-    ...(item.component===Brief && {parent:get(item.parent),related:item.related.map(get)}),
-    ...((item.component===Directory || item.component===Collection) && {group:item.items.map(get)}),
-    ...(item.component===Journal && (item.type==='article'?{related:get(item.related)}:{articles:guides}))
-  })
+  const {body,css,motion,script}=await view(item)
   const content = await render(Shell,{item,body})
   const html = `<!doctype html>
 <html lang="${item.lang}">
@@ -116,11 +78,11 @@ async function page(item) {
 <link rel="preload" href="/fonts/dmsans.woff2" as="font" type="font/woff2" crossorigin>
 ${item.slug==='custom-caviar-tins'?'<link rel="preload" as="image" href="/images/tincaviar.webp">':''}
 <link rel="stylesheet" href="/styles.css">
-${(item.slug?'interior '+item.css:item.css).split(' ').map(s=>`<link rel="stylesheet" href="/styles/${s}.css">`).join('\n')}
+${(item.slug?'interior '+css:css).split(' ').map(s=>`<link rel="stylesheet" href="/styles/${s}.css">`).join('\n')}
 ${seoHead(item,pages)}
 <script defer src="/site.js"></script>
-${item.motion?'<script defer src="/'+(!item.slug||item.slug==='custom-caviar-tins'?'designer':'assembly')+'.js"></script>':''}
-${item.script?`<script defer src="/${item.script}.js"></script>`:''}
+${motion?'<script defer src="/'+(!item.slug||item.slug==='custom-caviar-tins'?'designer':'assembly')+'.js"></script>':''}
+${script?`<script defer src="/${script}.js"></script>`:''}
 </head>
 <body>${content}</body></html>`
   return html.replaceAll(/(href|src|srcset)="\//g,'$1="'+relative).replaceAll(/<!--\[-->|<!--\]-->|<!---->/g,'')

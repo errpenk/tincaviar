@@ -194,7 +194,7 @@
       const cents=Number(radio.dataset.cents)
       one('#unit-price').textContent='Circa '+unitPrice.format(cents/(100*tins))+' a lattina'
       one('#carton-total').textContent='Totale stimato '+totalPrice.format(cartons*cents/100)
-      shopLink.href='https://tincaviar.com/cart/'+radio.dataset.variant+':'+cartons+'?storefront=true' 
+      shopLink.href=CART_BASE_URL+radio.dataset.variant+CART_SEPARATOR+cartons+CART_QUERY
       one('#pack-size').textContent = tins+' lattine per cartone'
       one('#pack-total').textContent = formatted.format(cartons*tins)+' lattine in totale'
       buttons[0].disabled=cartons===1

@@ -1,24 +1,6 @@
 <script setup>
-import {sizes,standard} from '../range.mjs'
+import {storeVariants,cartBase} from '../storefront.mjs'
 const {item} = defineProps(['item'])
-const cartBase=new URL('/cart/',standard.source).href
-const photos={
-  'caviar-tins-china':[
-    ['specs','Lattine dorate impilate in quattro diametri'],
-    ['identity','Coperchio dorato ed etichetta rotonda con il marchio'],
-    ['export','Cartoni per la spedizione e pile di lattine metalliche']
-  ],
-  'wholesale-caviar-tins':[
-    ['order','Lattine dorate dello stesso formato'],
-    ['batch','Gruppi di lattine argentate in diverse quantità'],
-    ['logistics','Cartoni e lattine pronti per la spedizione']
-  ],
-  'oem-caviar-tins':[
-    ['forms','Lattine vuote dorate e argentate'],
-    ['artwork','Grafica delle etichette personalizzate in rotolo'],
-    ['print','Coperchio nero con scritte dorate']
-  ]
-}[item.slug]
 </script>
 <template>
   <section class="banner trade-head">
@@ -45,7 +27,7 @@ const photos={
         <div class="planner-inputs">
           <label>Formato
             <select name="format">
-              <option v-for="[size,n] in sizes" :value="size" :key="size" :data-pack="n" :data-cents="standard.cartonCents[size]" :data-variant="standard.shopVariants[size]" :selected="size==='30 g'">{{size}}</option>
+              <option v-for="{size,unitsPerCarton,estimateCents,storeId} in storeVariants" :value="size" :key="size" :data-pack="unitsPerCarton" :data-cents="estimateCents" :data-variant="storeId" :selected="size==='30 g'">{{size}}</option>
             </select>
           </label>
           <label>Lattine richieste<input type="number" inputmode="numeric" name="units" required min="1" step="1" max="300000000" value="1000" aria-describedby="planner-error"></label>
@@ -68,7 +50,7 @@ const photos={
   <section class="trade-body" aria-label="Servizi per gli acquisti">
     <article v-for="(s,i) in item.blocks" :key="s.heading" class="paper">
       <div class="trade-picture">
-        <img :src="'/images/campaign/'+photos[i][0]+'.webp'" :alt="photos[i][1]" loading="lazy" decoding="async">
+        <img :src="s.image" :alt="s.alt" loading="lazy" decoding="async">
       </div>
       <div class="trade-text">
         <span class="trade-index" aria-hidden="true">{{String(i+1).padStart(2,'0')}} / {{String(item.blocks.length).padStart(2,'0')}}</span>
