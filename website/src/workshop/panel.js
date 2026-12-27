@@ -709,11 +709,25 @@ export function init(base,catalog,fit){
     if(key==='contact'&&!valid())return
     perform(actions[key])
   })
+  let restoring
   document.addEventListener('click',event=>{
-    const button=event.target.closest('[data-work]')
+    const button=event.target.closest('[data-quote]')
     if(!button)return
+    // A saved design can still be decoding its logos. Replay the tap only
+    // after a successful restore, never against the default tin or an error.
+    if(restoring){
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      restoring.then(()=>{if(!dialog.open)button.click()})
+      return
+    }
+    if(!button.dataset.work)return
     event.preventDefault()
-    const actions={bag,library,save:saveScreen,export:exportScreen,resume,
+    if(button.dataset.work==='resume'){
+      restoring=perform(resume).finally(()=>{restoring=null})
+      return
+    }
+    const actions={bag,library,save:saveScreen,export:exportScreen,
       add:()=>add([{direct:true,slug:custom,unit:'lattine'}],true)}
     perform(actions[button.dataset.work])
   })

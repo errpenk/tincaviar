@@ -51,7 +51,7 @@
 
   // Load each dialog once, on demand, from the same directory as this script.
   const base = document.currentScript.src
-  const loaded = new Map()
+  const loaded = {}
   function asset(name, css) {
     return new Promise((resolve,reject)=>{
       const el = document.createElement(css?'link':'script')
@@ -115,27 +115,26 @@
     document.documentElement.classList.add('loaded')
   },{once:true})
   addEventListener('hashchange',()=>align(false))
-  let pending = false
   document.addEventListener('click',async e=>{
     const button=e.target.closest('[data-quote],.search-trigger')
     if(!button) return
     const name=button.matches('[data-quote]')?'quote':'search'
-    if(loaded.get(name)===true) return
+    if(loaded[name]===true) return
     e.preventDefault()
     e.stopImmediatePropagation()
-    if(pending) return
+    // A project restore can already be loading the drawer. Other controls
+    // must share that load and still receive their own first tap.
+    if(button.hasAttribute('aria-busy'))return
     print()
-    pending=true
     button.setAttribute('aria-busy','true')
     try{
-      await Promise.all([asset(name+'.css',true),asset(name+'.js',false)])
-      loaded.set(name,true)
+      await (loaded[name]??=Promise.all([asset(name+'.css',true),asset(name+'.js')]))
+      loaded[name]=true
       button.click()
     } catch {
       location.href=new URL('contact/',document.querySelector('link[rel=home]').href)
     } finally {
       button.removeAttribute('aria-busy')
-      pending=false
     }
   },true)
 
