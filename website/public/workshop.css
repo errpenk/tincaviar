@@ -152,6 +152,7 @@
 .tc-work footer .tc-another{margin:0;color:white;background:#000;text-transform:uppercase}
 .tc-work .tc-products article{grid-template-columns:min(42%,200px) minmax(0,1fr);gap:22px;padding-block:20px}
 .tc-work .tc-products article:first-child{padding-top:0}
+.tc-work .tc-products :is(img,.tc-render){background:transparent}
 .tc-products article>:is(.tc-render[aria-expanded=false],img,.tc-none){aspect-ratio:4/5}
 .tc-work .tc-products article>:is(img,.tc-none){height:auto;object-fit:contain}
 .tc-item{display:flex;flex-direction:column;align-self:stretch;min-width:0;padding-block:5px 0}
