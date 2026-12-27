@@ -107,12 +107,12 @@ function opener(kit,parent){
     }
     kit.mesh(tool,finished,gold,0,.013,0).rotation.x=-Math.PI/2
   }
-  return {tool,blade}
+  return tool
 }
 
 export function fitOpener(kit,body,pad){
   const angle=.024,size=.637,x=1.69,z=.049
-  const {tool}=opener(kit,body)
+  const tool=opener(kit,body)
   tool.scale.setScalar(size)
   tool.rotation.y=angle
   tool.position.set(x,.65,z)
@@ -124,35 +124,4 @@ export function fitOpener(kit,body,pad){
   felt.uniforms.shade.value=.16
   const backing=kit.mesh(body,new ExtrudeGeometry(base,{depth:.392,bevelEnabled:false}),felt,0,.258,0)
   backing.rotation.x=-Math.PI/2
-}
-
-export function openerView(kit,stage,camera,renderer,scene){
-  const {blade}=opener(kit,stage)
-  const contact=kit.texture((ctx,w,h)=>{
-    ctx.translate(w/2,h/2)
-    ctx.scale(w/2,-h/3)
-    ctx.beginPath()
-    for(const contour of [blade,...blade.holes]){
-      for(const [i,p] of contour.getPoints(20).entries()){
-        if(i)ctx.lineTo(p.x,p.y)
-        else ctx.moveTo(p.x,p.y)
-      }
-      ctx.closePath()
-    }
-    ctx.shadowColor='#000'
-    ctx.shadowBlur=23
-    ctx.fill('evenodd')
-    ctx.shadowBlur=7
-    ctx.fill('evenodd')
-  },512,768)
-  contact.opacity=.76
-  kit.plane(stage,contact,2,3,.035,-.002,.048,-Math.PI/2)
-  return (az,offset)=>{
-    const a=az-.42,el=Math.max(.15,Math.min(1.54,.87+offset))
-    const distance=Math.max(2.66,2.73/camera.aspect)*2.7
-    camera.position.set(Math.cos(el)*Math.sin(a),Math.sin(el),Math.cos(el)*Math.cos(a)).multiplyScalar(distance)
-    camera.lookAt(0,.034,0)
-    camera.rotateZ(.11)
-    renderer.render(scene,camera)
-  }
 }

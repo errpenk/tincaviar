@@ -65,6 +65,17 @@ test('a custom quote includes both original images and all design choices, once 
     assert.ok(parts[0].includes(field),field)
 })
 
+test('logo transforms reach the quote and out-of-range values are rejected',async t=>{
+  const {send,mail}=await setup(t)
+  const request=extra=>({...custom(),design:{...design,x:.12,y:-.09,rotation:-17,scale:28,...extra}})
+  const eml=await mail(await send(request(),{logo,preview}))
+  assert.match(eml,/Logo rotation .*?-17/)
+  assert.match(eml,/12\.00, -9\.00/)
+  for(const params of [{x:2},{y:null},{rotation:181},{scale:9}]){
+    await send(request(params),{logo,preview},422)
+  }
+})
+
 test('only the two preview metals can be requested, independently of colour',async t=>{
   const {send,mail}=await setup(t)
   const request=material=>({...custom(),design:{...design,material}})

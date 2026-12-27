@@ -1,3 +1,6 @@
+import {fitBuffer} from './display.js'
+import {branding} from './branding.js'
+import {proportions,lidSeat} from './formats.js'
 import {LatheGeometry, PerspectiveCamera, Scene, ShaderMaterial, Vector3} from 'three'
 import {rotationHint} from './gesture.js'
 import {studio} from './studio.js'
@@ -167,7 +170,9 @@ export function createPair(logo){
       kit.foil.uniforms.stamp.value=samplePrint(kit)
       p.lacquer.uniforms.part.value=1
     }
-    p.lid.position.y=.545
+    const {aspect}=proportions()
+    p.resize(1,aspect)
+    p.lid.position.y=lidSeat*aspect
     scene.add(p.body)
     p.body.rotation.y=-.07
     p.body.traverse(o=>{
@@ -176,7 +181,9 @@ export function createPair(logo){
       if(basic && u?.kind?.value===1 && u.part.value===1)drawnWall(o)
     })
     kit.plane(scene,surface(),26,26,0,-.02,0,-Math.PI/2)
-    pair.push({scene,body:p.body})
+    const brand=branding(kit)
+    brand.add(p.print,true)
+    pair.push({scene,body:p.body,brand})
   }
   return {camera,pair}
 }
@@ -193,6 +200,12 @@ export function comparison(root,renderer,logo,reduced){
   const detail=lens.getContext('2d')
   const tau=Math.PI*2
   let angle=0,aim=0,active=false,tick=0,flight=null,drag=null
+  const refreshPrint=()=>{
+    for(const {brand} of pair)brand.apply()
+    queue()
+  }
+  window.addEventListener('tc-print',refreshPrint)
+  refreshPrint()
   renderer.setScissorTest(true)
 
   function draw(w,h,x){
@@ -241,9 +254,9 @@ export function comparison(root,renderer,logo,reduced){
   }
   function queue(){if(!tick&&active)tick=requestAnimationFrame(paint)}
   function resize(){
-    const w=Math.min(1520,Math.round(canvas.clientWidth*Math.max(1.45,Math.min(devicePixelRatio,2))))
+    const w=canvas.clientWidth
     if(!w)return
-    renderer.setSize(w,Math.round(w*.75),false)
+    fitBuffer(renderer,w,w*.75,1.45,1520*1140)
     queue()
   }
   function stop(target=angle){

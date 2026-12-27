@@ -1,4 +1,7 @@
+import {fitBuffer} from './display.js'
+import {proportions,lidSeat} from './formats.js'
 import {LatheGeometry, PerspectiveCamera, Scene, Vector2, Vector3} from 'three'
+import {branding} from './branding.js'
 import {studio} from './studio.js'
 import {tin} from './tin.js'
 
@@ -9,7 +12,14 @@ export function anatomy(section,renderer,logo,reduced) {
   const canvas=renderer.domElement
   const scene=new Scene()
   const kit=studio(logo)
-  const {body,lid,shade,glow,fill}=tin(kit,matchMedia('(max-width:760px)').matches)
+  const pack=tin(kit,matchMedia('(max-width:760px)').matches)
+  const brand=branding(kit)
+  brand.add(pack.print,true)
+  brand.apply()
+  window.addEventListener('tc-print',()=>{brand.apply();measure()})
+  const {aspect}=proportions()
+  pack.resize(1,aspect)
+  const {body,lid,shade,glow,fill}=pack
   const camera=new PerspectiveCamera(20,1,.1,80)
   scene.add(body)
   const rim=[[1.332,-.014],[1.339,-.024],[1.357,-.029],[1.46,-.029],
@@ -26,15 +36,14 @@ export function anatomy(section,renderer,logo,reduced) {
     if(w!==canvas.clientWidth||h!==canvas.clientHeight){
       w=canvas.clientWidth;h=canvas.clientHeight
       camera.aspect=w/h
-      const ratio=Math.min(Math.max(1.45,devicePixelRatio),2,Math.sqrt(1760000/(w*h)))
-      renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
+      fitBuffer(renderer,w,h,1.45)
     }
     const lift=ease(p,.02,.5),separate=ease(p,.50,.96)
     const open=lift+separate
-    const capY=.545+1.85*lift+1.59*separate
+    const capY=lidSeat*aspect+1.85*lift+1.59*separate
     lid.position.y=capY
     fill(1,1-lift)
-    liner.position.y=capY+.141-1.57*separate
+    liner.position.y=capY+.141*aspect-1.57*separate
     // Keep the gasket seated in the lid through the first half turn.
     body.rotation.y=.27-.47*ease(p,0,.91)
     lid.rotation.y=.22*lift-.13*separate

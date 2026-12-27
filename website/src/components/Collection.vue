@@ -13,7 +13,7 @@ const custom=featured.find(p=>p.key==='custom')
   <section class="assortment paper" id="range">
     <header id="all" class="range-header">
       <h1>Lattine per caviale e cofanetti</h1>
-      <p>Lattine in <a class="material-link" href="/tinplate-caviar-tins/">banda stagnata</a> e in <a class="material-link" href="/aluminium-caviar-tins/">alluminio</a>, dai piccoli formati per la vendita al dettaglio alle Original Tin (OT).</p>
+      <p>Scegli tra <a class="material-link" href="/tinplate-caviar-tins/">banda stagnata</a> e <a class="material-link" href="/aluminium-caviar-tins/">alluminio</a>. Ti aiutiamo ad abbinare formato, chiusura e finitura alla grafica del tuo marchio.</p>
     </header>
     <TileGrid :items="group" :categories="tinGroups">
       <template #filters>
@@ -32,13 +32,13 @@ const custom=featured.find(p=>p.key==='custom')
       </form>
       <div v-html="formatChart"></div>
     </dialog>
-    <p class="range-note">I rendering 3D sono indicativi. Contattaci per informazioni su materiali, rivestimenti e campioni del modello che ti interessa.</p>
+    <p class="range-note">Dalle Original Tin (OT) ai piccoli formati per la vendita al dettaglio, puoi richiederci un campione per valutare la confezione.</p>
   </section>
   <section class="choice" id="products">
     <Viewer kind="custom" photo="/images/tincaviar.webp" />
     <div class="choice-info">
-      <h2>Configuratore 3D</h2>
-      <p>Scegli una confezione e trascina il modello per osservarlo da ogni angolazione.</p>
+      <h2>La confezione per il tuo marchio</h2>
+      <p>Confronta la lattina neutra, quella con il tuo logo e il cofanetto regalo. Trascina il modello per osservarlo da ogni lato.</p>
       <div class="choices" role="group" aria-label="Scegli la confezione">
         <a v-for="p of featured" :key="p.slug" :href="'/'+p.slug+'/'" :data-choice="p.key">
           <img :src="'/images/campaign/selector-'+p.key+'.webp'" alt="" loading="lazy"><span>{{p.name}}</span>

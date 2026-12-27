@@ -113,8 +113,14 @@ async function prepare({details:d,logo,preview}){
     lines.push('Fill weight: '+design.size,'Tin finish: '+design.finish,'Gift box: '+(design.gift?'Yes':'No'))
     if(artwork){
       check(['Original','Gold foil','White'].includes(design.ink))
-      check(Number.isInteger(design.scale) && design.scale>=35 && design.scale<=100)
+      check(Number.isInteger(design.scale) && design.scale>=10 && design.scale<=100)
       lines.push('Artwork: '+artwork,'Logo appearance: '+design.ink,'Logo size: '+design.scale+'%')
+      if(design.rotation!==undefined){
+        const {rotation,x,y}=design
+        check(Number.isInteger(rotation) && Math.abs(rotation)<=180)
+        check(Number.isFinite(x) && Number.isFinite(y) && Math.hypot(x,y)<=1)
+        lines.push('Logo rotation (clockwise): '+rotation+'°','Offset from centre (% of print radius, right/down): '+(x*100).toFixed(2)+', '+(y*100).toFixed(2))
+      }
       attachments.push(await attachment(logo))
     }else lines.push('No customer logo supplied.')
     if(preview)attachments.push(await attachment(preview,true))

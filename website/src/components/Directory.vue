@@ -23,10 +23,10 @@ const machines=item.slug==='caviar-packaging-machines'
         </nav>
       </template>
     </TileGrid>
-    <p class="range-note"><template v-if="item.image">Le immagini sono rendering 3D a scopo illustrativo. </template>Il preventivo scritto conferma modello, disponibilità e tempi di consegna.</p>
+    <p class="range-note">Descrivici come lavori e quali formati utilizzi. Ti aiutiamo a scegliere le attrezzature e gli accessori adatti. Nel preventivo ti confermiamo modello, disponibilità e tempi di consegna.</p>
   </section>
   <section class="supply-spread" id="packing-plan" :class="{'supply-text':!item.image}">
-    <img v-if="item.image" :src="item.image" loading="lazy" :alt="item.alt+' · Rendering 3D'">
+    <img v-if="item.image" :src="item.image" loading="lazy" :alt="item.alt">
     <div>
       <template v-if="cold">
         <h2>Dalla postazione di lavoro al trasporto</h2>

@@ -1,3 +1,5 @@
+import {quantityLimits} from './workshop/order.js'
+
 const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 
 // Delivery is an explicit build choice. Preview builds can only prepare a draft in the visitor’s own email app.
@@ -27,7 +29,7 @@ export function quoteDialog(products, {delivery = false} = {}) {
         <strong class="tq-package"></strong>
         <span class="tq-art"></span>
       </div>
-      <button type="button" class="tq-save">Scarica l’anteprima 3D</button>
+      <button type="button" class="tq-save">Scarica l’anteprima</button>
       <p class="tq-attachment"></p>
       <p class="tq-error" role="status"></p>
     </div>
@@ -35,13 +37,13 @@ export function quoteDialog(products, {delivery = false} = {}) {
       <label class="tq-wide">Prodotto o servizio
         <select name="product">${productOptions}</select>
       </label>
-      <a class="tq-customize tq-wide text-link" hidden>Personalizza la lattina in 3D con il tuo logo</a>
+      <a class="tq-customize tq-wide text-link" hidden>Personalizza la lattina con il tuo logo</a>
       <div class="tq-stock tq-wide">
         <div class="tq-lines">
           <div class="tq-line">
             <label>Formato<select name="size">${sizes}</select></label>
             <label>N. cartoni
-              <input name="cartons" type="number" inputmode="numeric" min="1" step="1" max="9999999" value="1" required>
+              <input name="cartons" type="number" inputmode="numeric" min="1" step="1" max="${quantityLimits.cartons}" value="1" required>
             </label>
             <button type="button" class="tq-remove" aria-label="Rimuovi questo formato" hidden>×</button>
             <small class="tq-subtotal tq-wide"></small>
@@ -53,18 +55,19 @@ export function quoteDialog(products, {delivery = false} = {}) {
         </div>
         ${otherSizes ? `<button type="button" class="tq-special">Chiedi informazioni su 125 g, 200 g o altri formati</button>` : ''}
       </div>
-      <p class="tq-note tq-wide" hidden>Indica le caratteristiche e l’uso previsto. Ti confermeremo disponibilità e tempi di consegna.</p>
+      <p class="tq-note tq-wide" hidden></p>
       <label hidden><span class="tq-preference"></span>
         <input name="preferred" type="text" maxlength="100" disabled>
       </label>
       <label hidden><span class="tq-units"></span>
-        <input name="quantity" type="number" inputmode="numeric" min="1" step="1" max="999999999" disabled>
+        <input name="quantity" type="number" inputmode="numeric" min="1" step="1" max="${quantityLimits.units}" disabled>
       </label>
       <div class="tq-presets tq-wide" hidden>
         <button type="button" data-intent="125 g">125 g</button>
         <button type="button" data-intent="200 g">200 g</button>
         <button type="button" data-intent="">Altro formato</button>
       </div>
+      <button type="button" class="tq-action tq-wide tq-to-bag">Aggiungi alla lista preventivo</button>
       ${delivery ? '' : '<p class="tq-optional tq-wide">I dati di contatto sono facoltativi.</p>'}
       <label>Nome e cognome<input name="fullName" autocomplete="name" maxlength="90" pattern=".*\\S.*" ${required}></label>
       <label>E-mail<input name="email" type="email" autocomplete="email" maxlength="150" ${required}></label>
@@ -77,18 +80,14 @@ export function quoteDialog(products, {delivery = false} = {}) {
     </form>
     <div class="tq-review" hidden>
       <section class="tq-files" aria-label="Allegati del progetto" hidden>
-        <button type="button" class="tq-file tq-logo" aria-expanded="false" title="Ingrandisci il logo" hidden>
-          <img alt="Il tuo logo">
-          <span><strong>Logo</strong><span class="tq-filename"></span></span>
-        </button>
-        <button type="button" class="tq-file tq-preview" aria-expanded="false" title="Ingrandisci l’anteprima 3D" hidden>
-          <img alt="Anteprima 3D della confezione personalizzata">
-          <span><strong>Anteprima 3D</strong><span class="tq-filename"></span></span>
+        <button type="button" class="tq-file tq-preview" aria-expanded="false" title="Ingrandisci l’anteprima" hidden>
+          <img alt="Anteprima della confezione personalizzata">
+          <span><strong>Il tuo progetto</strong><span class="tq-filename"></span></span>
         </button>
       </section>
       ${delivery ? `<label class="tq-no-preview" hidden>
         <input type="checkbox">
-        <span>L’anteprima 3D non è disponibile. Acconsento a inviare la richiesta senza anteprima.</span>
+        <span>L’anteprima non è disponibile. Acconsento a inviare la richiesta senza anteprima.</span>
       </label>` : ''}
       <div class="tq-message" tabindex="0" role="region" aria-label="Testo della richiesta"></div>
       <p class="tq-delivery"></p>
@@ -100,7 +99,6 @@ export function quoteDialog(products, {delivery = false} = {}) {
       <div class="tq-tools">
         <button type="button" class="tq-edit">Modifica</button>
         <button type="button" class="tq-copy">Copia il testo</button>
-        <a class="tq-download" hidden download>Scarica il logo</a>
       </div>
     </div>
     ${delivery ? `<div class="tq-receipt" hidden>

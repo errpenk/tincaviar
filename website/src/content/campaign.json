@@ -12,9 +12,10 @@
       },
       {
         "href": "#designer",
-        "label": "Personalizza in 3D"
+        "label": "Prova il tuo logo"
       }
-    ]
+    ],
+    "intro": "Dal formato al tuo logo, scegliamo insieme ogni dettaglio."
   },
   {
     "title": "Cofanetti per caviale",
@@ -29,9 +30,10 @@
       },
       {
         "href": "#assembly",
-        "label": "La confezione in 3D"
+        "label": "Dal coperchio al cofanetto"
       }
-    ]
+    ],
+    "intro": "Una lattina con il tuo marchio e la sua chiave di apertura."
   },
   {
     "title": "Macchinari e accessori",
@@ -48,7 +50,8 @@
         "href": "/caviar-packaging-machines/",
         "label": "Macchine sottovuoto"
       }
-    ]
+    ],
+    "intro": "Ti aiutiamo a scegliere gli strumenti per il tuo laboratorio."
   },
   {
     "title": "Chi siamo",
@@ -63,6 +66,7 @@
         "href": "#dining",
         "label": "Il caviale a tavola"
       }
-    ]
+    ],
+    "intro": "TinCaviar nasce dalla nostra esperienza con il caviale."
   }
 ]

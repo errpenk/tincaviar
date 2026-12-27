@@ -7,9 +7,10 @@ export const guides = [
     title: 'Come aprire una lattina di caviale | TinCaviar',
     description: 'Lattine ad apertura facilitata, sottovuoto e Original Tin. Scopri come riconoscere il tipo di coperchio e scegliere la chiave di apertura adatta.',
     image: '/images/campaign/guide-opening.webp',
-    alt: 'Rendering 3D di una lattina CaviarEat e una chiave di apertura dorata su una lastra di pietra',
+    alt: 'Illustrazione di una lattina CaviarEat e una chiave di apertura dorata su una lastra di pietra',
     relatedPhoto: '/images/campaign/guide-key.webp',
     relatedAlt: 'Impugnatura e bordo ripiegato della chiave di apertura dorata',
+    imageCaption: 'La chiave adatta alla tua lattina', relatedCaption: 'Il profilo della chiave',
     topic: 'Apertura',
     intro: 'Per scegliere come aprire la lattina, guarda prima il coperchio. Una confezione per la vendita al dettaglio e un’Original Tin possono richiedere strumenti diversi.',
     body: `
@@ -21,8 +22,8 @@ export const guides = [
         <li><a href="/vacuum-caviar-tins/">Lattine sottovuoto</a>. Se le istruzioni prevedono una <a href="/caviar-tin-opener/">chiave di apertura</a>, verifica che la punta si adatti al bordo del coperchio.</li>
         <li><a href="/original-caviar-tins/">Original Tin (OT)</a>. Segui le istruzioni del produttore. Per richiedere una <a href="/ot-caviar-tin-opener/">chiave di apertura per Original Tin</a>, inviaci il formato e una foto ravvicinata del bordo. Verificheremo compatibilità e disponibilità.</li>
       </ul>
-      <h2>La chiave inclusa nel cofanetto</h2>
-      <p>Nei <a href="/caviar-gift-boxes/">cofanetti regalo</a> puoi vedere un esempio di abbinamento tra una lattina per la vendita al dettaglio e la sua chiave. Quando richiedi un preventivo, indica il modello e il numero di set desiderati. Se intendi utilizzare la stessa chiave per un’Original Tin, chiedi prima conferma della compatibilità.</p>`,
+      <h2>La chiave da abbinare al cofanetto</h2>
+      <p>Nei <a href="/caviar-gift-boxes/">cofanetti regalo</a> puoi vedere un esempio di abbinamento tra una lattina per la vendita al dettaglio e la sua chiave. Nel preventivo chiedi conferma degli accessori inclusi. Per usare la stessa chiave con un’Original Tin, verifica la compatibilità del bordo.</p>`,
     related: 'caviar-tin-opener'
   },
   {
@@ -31,15 +32,17 @@ export const guides = [
     title: 'Lattine per caviale, formati e quantità per cartone | TinCaviar',
     description: 'Confronta gli otto formati standard, calcola quanti cartoni ordinare e scopri le quantità indicative per le lattine da 125 g e da 200 g.',
     image: '/images/campaign/guide-formats.webp',
-    alt: 'Rendering 3D di lattine dorate di diametro e altezza diversi disposte su più livelli',
+    alt: 'Illustrazione di lattine dorate di diametro e altezza diversi disposte su più livelli',
     relatedPhoto: '/images/campaign/guide-comparison.webp',
     relatedAlt: 'Tre formati di lattine dorate a confronto, visti dall’alto',
+    imageCaption: 'Un formato per ogni porzione', relatedCaption: 'Tre formati a confronto',
     topic: 'Ordini all’ingrosso',
     intro: 'Un cartone di lattine da 30 g contiene più pezzi di uno da 100 g. Se ordini più formati, calcola i cartoni per ciascuno e poi somma i risultati.',
     body: `
       <h2>Scegli il formato in base al peso netto</h2>
       <p>Nello shop trovi otto formati standard, da 10 g a 1 kg. Per confrontare diametro e altezza, consulta la <a href="/empty-caviar-tins/#dimensions">tabella delle misure della linea Prestige</a>.</p>
       <p>Il catalogo riporta anche due formati speciali. Per le <a href="/caviar-tin-125g/">lattine da 125 g</a> indica 300 pezzi per cartone. Per le <a href="/caviar-tin-200g/">lattine da 200 g</a> ne indica 140. Chiedi conferma delle quantità e della disponibilità nel preventivo.</p>
+      <p>Per i formati da 200 g e 250 g il catalogo riporta lo stesso diametro e la stessa altezza. Prima di ordinare etichette o inserti, chiedi il disegno tecnico di ciascun formato.</p>
       <h2>Calcola il numero di cartoni</h2>
       <p>Le <a href="/empty-caviar-tins/">lattine vuote standard</a> si acquistano a cartoni interi. Dividi il numero di lattine che ti servono per la quantità contenuta in un cartone di quel formato. Se il risultato non è intero, arrotonda per eccesso.</p>
       <ul>
@@ -60,16 +63,17 @@ export const guides = [
     title: 'Packaging per caviale a marchio proprio | TinCaviar',
     description: 'Prepara il logo e la grafica per ogni formato. Definisci le finiture, lo spazio per il lotto e le quantità da indicare nella richiesta di preventivo.',
     image: '/images/campaign/guide-branding.webp',
-    alt: 'Rendering 3D di due formati di lattine dorate con la stessa etichetta CaviarEat',
+    alt: 'Illustrazione di due formati di lattine dorate con la stessa etichetta CaviarEat',
     relatedPhoto: '/images/campaign/guide-brand-detail.webp',
-    relatedAlt: 'Rendering 3D di un coperchio dorato neutro e uno con etichetta personalizzata',
+    relatedAlt: 'Illustrazione di un coperchio dorato neutro e uno con etichetta personalizzata',
+    imageCaption: 'Il tuo marchio su ogni formato', relatedCaption: 'Il logo sul coperchio',
     topic: 'Private label',
     intro: 'Puoi usare grafiche diverse per uno stesso modello di lattina. Per il preventivo, indica quante versioni hai preparato e quali formati e quantità corrispondono a ciascuna.',
     body: `
       <h2>Indica le quantità per ciascuna grafica</h2>
       <p>Supponiamo che ti servano 3.000 lattine, di cui 2.000 con la prima etichetta e 1.000 con la seconda. Riporta entrambe le quantità nella richiesta e verifica l’ordine minimo per ciascuna versione.</p>
       <h2>Scegli la posizione del logo</h2>
-      <p>Carica il logo nel <a href="/custom-caviar-tins/">configuratore delle lattine personalizzate</a> per vederlo sul coperchio. L’anteprima 3D permette di confrontare le finiture oro, argento e nero. Verifica il colore sul campione. Se hai un codice colore specifico, comunicalo per conoscere le tecniche di stampa e i formati compatibili.</p>
+      <p>Carica il logo nel <a href="/custom-caviar-tins/">configuratore delle lattine personalizzate</a> per vederlo sul coperchio. Confronta le finiture oro, argento e nero in anteprima. Verifica il colore sul campione. Se hai un codice colore specifico, comunicalo per conoscere le tecniche di stampa e i formati compatibili.</p>
       <h2>Prepara i file</h2>
       <ul>
         <li>Per ogni versione, indica il modello di lattina, il peso netto e la quantità prevista.</li>
@@ -88,9 +92,10 @@ export const guides = [
     title: 'Etichettatura del caviale e tracciabilità dei lotti | TinCaviar',
     description: 'Come confrontare il numero di lotto e il codice CITES dell’Original Tin con i dati riportati nel registro di riconfezionamento.',
     image: '/images/campaign/guide-labels.webp',
-    alt: 'Rendering 3D di un rotolo di etichette con spazio per il lotto accanto a una lattina vuota e al coperchio',
+    alt: 'Illustrazione di un rotolo di etichette con spazio per il lotto accanto a una lattina vuota e al coperchio',
     relatedPhoto: '/images/campaign/guide-stock.webp',
-    relatedAlt: 'Rendering 3D di un’etichetta rotonda con il marchio e lo spazio per i dati del lotto',
+    relatedAlt: 'Illustrazione di un’etichetta rotonda con il marchio e lo spazio per i dati del lotto',
+    imageCaption: 'Etichette per la tua linea', relatedCaption: 'Lo spazio per il lotto',
     topic: 'Etichettatura',
     intro: 'La stessa grafica può accompagnare più lotti di caviale. Quando progetti l’etichetta, distingui gli elementi fissi del marchio dai dati da aggiornare a ogni lotto.',
     body: `
@@ -114,15 +119,16 @@ export const guides = [
     title: 'Lattine per caviale, rapporti di prova e presterilizzazione | TinCaviar',
     description: 'Confronta i campioni indicati nei rapporti di prova con i componenti da ordinare. Verifica materiali, rivestimento interno e documentazione sulla presterilizzazione.',
     image: '/images/campaign/guide-materials.webp',
-    alt: 'Vista esplosa in 3D di coperchio dorato, guarnizione e corpo della lattina',
+    alt: 'Vista esplosa di coperchio dorato, guarnizione e corpo della lattina',
     relatedPhoto: '/images/campaign/guide-coating.webp',
-    relatedAlt: 'Rendering 3D del bordo interno di un coperchio argentato e di uno dorato',
+    relatedAlt: 'Illustrazione del bordo interno di un coperchio argentato e di uno dorato',
+    imageCaption: 'Materiali e guarnizioni', relatedCaption: 'Finiture a confronto',
     topic: 'Documentazione tecnica',
     intro: 'Due lattine in apparenza identiche possono avere materiali e rivestimenti diversi. Prima di leggere i risultati, verifica che il rapporto di prova riguardi il modello che vuoi ordinare.',
     body: `
       <h2>Verifica i singoli componenti</h2>
       <p>Controlla se il corpo della lattina è in <a href="/tinplate-caviar-tins/">banda stagnata</a> o in <a href="/aluminium-caviar-tins/">alluminio</a>. Esamina poi il coperchio, il rivestimento interno e la guarnizione. Il corpo e il coperchio possono essere di metalli diversi anche se entrambi hanno una finitura dorata.</p>
-      <p>Consulta le <a href="${certificates}">certificazioni e i rapporti di prova TinCaviar (PDF)</a>. La prima pagina presenta le prove condotte da laboratori indipendenti, la compatibilità con le macchine di chiusura e la presterilizzazione delle confezioni. In ciascun rapporto trovi i campioni e le prove a cui si riferiscono i risultati.</p>
+      <p>Consulta le <a href="${certificates}">certificazioni e i rapporti di prova TinCaviar (PDF)</a>. I risultati riguardano i campioni e le condizioni di prova descritti in ciascun rapporto. Per verificare la compatibilità con la tua macchina, richiedi i disegni di corpo e coperchio.</p>
       <h2>Tre domande da porsi leggendo il rapporto</h2>
       <ul>
         <li>Sono indicati il nome del laboratorio, il numero del rapporto e la data di emissione?</li>
@@ -140,9 +146,10 @@ export const guides = [
     title: 'Riconfezionamento del caviale, strumenti e formazione | TinCaviar',
     description: 'Guida al manuale di riconfezionamento del caviale. Controlla gli strumenti per la pesatura, il riempimento, la refrigerazione e l’etichettatura e verifica le quantità per lotto.',
     image: '/images/campaign/guide-tools.webp',
-    alt: 'Rendering 3D di una spatola bianca e un cucchiaino in madreperla accanto a una lattina vuota e al coperchio',
+    alt: 'Illustrazione di una spatola bianca e un cucchiaino in madreperla accanto a una lattina vuota e al coperchio',
     relatedPhoto: '/images/repacking-spatula.jpg',
     relatedAlt: 'Foto dal manuale con Original Tin, spatola bianca e lattina sulla bilancia',
+    imageCaption: 'Gli strumenti per il tuo laboratorio', relatedCaption: 'Dal manuale di riconfezionamento',
     topic: 'Guida al manuale',
     intro: 'Da una sola Original Tin puoi ricavare più formati per la vendita. Il manuale di riconfezionamento descrive come preparare la postazione e come registrare pesi e quantità per ogni lotto.',
     body: `
@@ -161,6 +168,7 @@ export const guides = [
       <h2>Verifica le quantità per lotto</h2>
       <p>Per ogni formato, moltiplica il numero di lattine per il peso netto di ciascuna. Somma i risultati e aggiungi le perdite di lavorazione riportate nel <a href="/blog/caviar-labelling/">registro dei lotti</a>. Confronta il totale con il peso netto dell’Original Tin.</p>
       <h2>Come richiedere un preventivo per le attrezzature</h2>
+      <p>Il manuale descrive una postazione di lavoro. Per i modelli illustrati, chiedi la scheda tecnica e la conferma degli accessori inclusi.</p>
       <p>Per scegliere le <a href="/caviar-repacking-equipment/">attrezzature per il riconfezionamento</a>, indica il peso del caviale da lavorare per lotto e i formati di vendita. Per la <a href="/vacuum-sealer-for-caviar-tins/">macchina sottovuoto</a>, allega le misure dell’imboccatura e una foto del coperchio. Verificheremo compatibilità e disponibilità per ciascun articolo.</p>
       <button type="button" class="btn" data-quote="repacking-training" data-notes="Vorrei sapere come consultare il manuale di riconfezionamento, l’elenco degli strumenti e gli esempi di registrazione dei lotti.">Richiedi il materiale per la formazione</button>`,
     related: 'caviar-repacking-tools'

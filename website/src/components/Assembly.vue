@@ -1,10 +1,10 @@
 <script setup>
 import {linkArrow} from '../icons.mjs'
 const chapters = [
-  ['Dosi','Il formato giusto','Dalla degustazione alla vendita al dettaglio, scegli il formato in base al peso netto di ogni porzione.','Scopri i formati','/empty-caviar-tins/#sizes'],
-  ['Chiusura','Il coperchio e il bordo','Verifica che il profilo del bordo e il coperchio siano compatibili con la tua macchina per la chiusura.','Scopri le lattine sottovuoto','/vacuum-caviar-tins/'],
-  ['Cofanetto','Il cofanetto regalo','L’inserto tiene ferma la lattina. La grafica coordinata dei due coperchi mette in risalto il tuo marchio.','Scopri i cofanetti','/caviar-gift-boxes/'],
-  ['Spedizione','Imballaggio e consegna','Pianifica la spedizione in base al formato, al numero di lattine per cartone e alla destinazione.','Calcola il numero di cartoni','/wholesale-caviar-tins/']
+  ['Dosi','Il formato giusto','Una degustazione o una linea per la vendita al dettaglio? Partiamo dal peso di ogni porzione.','Scopri i formati','/empty-caviar-tins/#sizes'],
+  ['Chiusura','Il coperchio e il bordo','Indicaci il modello della tua macchina. Verifichiamo insieme il profilo del bordo e la chiusura.','Scopri le lattine sottovuoto','/vacuum-caviar-tins/'],
+  ['Cofanetto','Il cofanetto regalo','Abbiniamo alla lattina con il tuo logo una chiave di apertura e verifichiamo la misura dell’inserto.','Scopri i cofanetti','/caviar-gift-boxes/'],
+  ['Spedizione','Imballaggio e consegna','In base ai formati e alla destinazione, ti indichiamo quanti cartoni occorrono e i tempi di consegna.','Calcola il numero di cartoni','/wholesale-caviar-tins/']
 ]
 </script>
 <template>

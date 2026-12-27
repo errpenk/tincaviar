@@ -1,15 +1,16 @@
 import {dimensions} from '../content/dimensions.js'
 
-// A display scale, independent of the dimension table. A log scale lets
-// neighbouring portions read clearly while keeping large tins in frame.
-function coverage(size){
-  const grams=size==='1 kg'?1000:parseInt(size,10)
-  return .65+.35*(Math.log10(grams/10)/2)**.8
-}
-const base=coverage('30 g')
+// Outside of the assembled metal shell, including the rolled lip. Keep the
+// physical scale independent of how much of the viewport the camera fills.
+export const closedDiameter=3.11, lidSeat=.545, closedHeight=lidSeat+.27
+const formats=new Map(dimensions.map(([key,d,h])=>[key,{d:Number(d),h:Number(h)}]))
+const reference=formats.get('30 g')
+const largest=formats.get('1 kg')
 export function proportions(size){
-  const fraction=dimensions.some(([name])=>name===size)?coverage(size):base
-  const diameter=fraction/base
-  const height=1+(diameter-1)*.25
-  return {diameter,aspect:height/diameter,coverage:fraction}
+  const {d,h}=formats.get(size)??reference
+  return {
+    diameter:d/reference.d,
+    aspect:(h/d)*(closedDiameter/closedHeight),
+    coverage:.9+.1*(d-reference.d)/(largest.d-reference.d)
+  }
 }

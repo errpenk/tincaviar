@@ -1,7 +1,10 @@
-/* Image-led catalogue pages. Keep the two columns pinned for the same distance. */
+/* Image-led catalogue pages. */
 .lookbook{--height:var(--cover-h);--inset:clamp(22px,3vw,64px);background:#000}
-.product-main{display:grid;grid-template-columns:56% minmax(0,1fr);align-items:start;background:#fff;color:#111;--text:#525252;--line:#dedede;color-scheme:light}
-.product-info{min-height:var(--height);display:grid;align-items:center;width:min(100% - 10vw,438px);margin:auto}
+/* Keep the gallery and the 3D section on the same column boundaries. */
+.product-main,.product-main~.live{grid-template-columns:56% minmax(0,1fr)}
+.product-main{display:grid;align-items:start;background:#fff;color:#111;--text:#525252;--line:#dedede;color-scheme:light}
+.product-info{min-height:var(--height);display:grid;align-items:center;margin:auto}
+.product-info,.product-main~.live>div+div{width:min(100% - 10vw,438px);margin-inline:auto;padding-inline:0}
 .product-info>div{padding-block:clamp(28px,5svh,68px)}
 .product-family{font-size:12px;letter-spacing:.045em;color:#626262}
 .product-family:hover,.product-actions nav a:hover{text-decoration:underline;text-underline-offset:4px}
@@ -37,34 +40,41 @@
 .product-info .btn{width:100%;--ink:#111;--base:white}
 .boxed .product-actions .btn+.btn{background:white;color:#111}
 .boxed .product-actions .btn+.btn:hover{background:#eee}
+.product-actions>.text-link{margin-inline:auto;font-size:12px}
 .product-actions nav{width:100%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .product-actions nav a{display:flex;align-items:center;gap:4px;font-size:13px;min-height:42px}
 .product-actions nav .icon{width:14px;height:14px}
 #dimensions,#gallery,#specification{scroll-margin-top:-18px}
 
-/* Natural swipe and keyboard controls when the scroll-linked gallery is inactive. */
+/* Swipe and keyboard navigation. */
 .panorama{height:var(--height);position:relative;min-width:0;overflow:hidden;background:#000;isolation:isolate}
-.film{outline-offset:-4px;display:flex;width:100%;height:100%;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;scroll-behavior:smooth;cursor:zoom-in}
+/* Match the integer scroll step used by the controls at fractional column widths. */
+@media(min-width:811px) and (min-height:612px){
+ .product-main .panorama{position:sticky;top:var(--nav-h)}
+}
+.film{outline-offset:-4px;display:flex;width:100%;width:round(up,100%,1px);height:100%;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;scroll-behavior:smooth;cursor:zoom-in}
 .shot{flex:0 0 100%;position:relative;scroll-snap-align:start;overflow:hidden;background:#000;color:white}
-.shot img{height:100%;object-fit:cover}
-.shot.isolated img{object-fit:contain}
+.shot>img{height:100%;object-fit:cover}
+/* Fit the original inside the image area. Stretch only its outermost pixels
+   behind it so the subject stays intact across aspect ratios. */
+.scene{position:relative;container-type:size;display:grid;place-items:center;width:100%;height:100%}
+.scene::before,.scene img{grid-area:1/1;width:100cqmin;height:100cqmin}
+.scene::before{
+ content:"";filter:blur(16px);
+ --x:calc(50cqw - 50cqmin + 50px);
+ --y:calc(50cqh - 50cqmin + 50px);
+ --bleed:calc(var(--y) + 44px) calc(var(--x) + var(--right,0px)) calc(var(--y) + 210px) var(--x);
+ border-image:var(--scene-image) 1 fill / var(--bleed) / var(--bleed) stretch
+}
+.scene img{position:relative;object-fit:contain;mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent),linear-gradient(transparent,#000 6% 94%,transparent);mask-composite:intersect}
+.shot.isolated img,.shot>img[src$="brochure-liner.webp"]{object-fit:contain}
 .shot figcaption{position:absolute;bottom:0;inset-inline:0;padding:24% var(--inset) calc(var(--inset) + 60px);background:linear-gradient(transparent,#000b 70%,#000c)}
 .shot h2{font:500 var(--story-title)/1.35 var(--sans);letter-spacing:.01em}
-.shot figcaption small{display:block;font:400 12px/1.5 var(--sans);letter-spacing:.03em;margin-bottom:10px}
 .shot p{font-size:var(--copy-size);line-height:1.75;max-width:29em;margin-top:12px;color:#e3dfd8}
-.editorial .shot.isolated img{width:60%;margin-left:auto}
-.editorial .shot.isolated figcaption{bottom:50%;translate:0 50%;background:none;padding:0 60% 0 max(var(--gutter),var(--inset) + 52px)}
-.editorial .shot:not(.isolated) figcaption{padding-left:var(--gutter)}
-.linked-photos{height:calc(var(--height) + (var(--slides) - 1)*42svh)}
-.linked-photos :is(.panorama,.product-info){position:sticky;top:var(--nav-h);margin-block:0}
-.linked-photos .film{display:grid;overflow:clip}
-.linked-photos .shot{grid-area:1 / 1;min-height:0;opacity:0}
-.loaded .linked-photos .shot{transition:opacity .55s}
-.linked-photos .shot[aria-hidden=false]{opacity:1}
-.linked-photos .shot:not(.rendered) img:not([src*="/campaign/"]){transform:scale(var(--drift,1));transition:transform .65s ease-out}
+.gallery-copy{display:none}
 .film-actions,.photo-track,.photo-browse{display:flex;align-items:center}
 .film-actions{color:#fff;position:absolute;inset:0;pointer-events:none;gap:20px;align-items:end;padding:0 var(--inset) max(16px,var(--inset) - 12px);background:linear-gradient(transparent calc(100% - 115px),#000a);transition:opacity .28s}
-.film-actions button,.photo-browse button,.photo-view [data-close]{width:44px;height:44px;color:white;pointer-events:auto;filter:drop-shadow(0 1px 3px #0009)}
+.film-actions button,.photo-browse button,.photo-view [data-close]{width:44px;height:44px;pointer-events:auto;filter:drop-shadow(0 1px 3px #0009)}
 .photo-browse{gap:4px}
 .film-actions .photo-browse{position:absolute;inset-inline:calc(var(--inset) - 12px);top:50%;translate:0 -50%;justify-content:space-between}
 .photo-browse button:disabled{opacity:.2;cursor:default}
@@ -75,17 +85,7 @@
 .photo-track button:after{content:'';display:block;height:2px;background:color-mix(in srgb,currentColor 28%,transparent);transition:background .28s}
 .photo-track button:is([aria-current=true],:hover):after{background:currentColor;height:2px}
 .film-actions [data-magnify]{margin-left:auto;margin-right:-10px}
-[data-viewer]{position:absolute;top:calc(var(--inset) - 10px);right:var(--inset);min-height:44px;font-size:.85rem;color:white;letter-spacing:0;text-decoration:underline;text-underline-offset:5px;text-shadow:0 1px 4px #000}
 .panorama button:enabled:hover,.photo-view .photo-browse button:enabled:hover{opacity:.68}
-.product-model{display:none;position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#29251d,#050505 78%);transition:opacity .35s}
-.product-model .model-view:not(.ready):after{content:"Caricamento dell’anteprima 3D…";position:absolute;bottom:28px;left:0;right:0;text-align:center;color:#fff;font-size:.84rem}
-.product-model .model-view{height:100%;padding:0}
-.product-model .model-tools{bottom:max(15px,var(--inset) - 12px)}
-.product-model .model-tools button{font-size:.92rem}
-.product-model canvas{inset:6% 3%;width:94%;height:82%}
-.viewing-model .product-model{display:block}
-@starting-style{.viewing-model .product-model{opacity:0}}
-.viewing-model .film-actions{opacity:0;visibility:hidden}
 
 .photo-view{position:fixed;inset:0;overflow:hidden;border:0;padding:0;max-width:none;max-height:none;width:100%;height:100dvh;background:#000;color:#fff}
 .photo-view::backdrop{background:#000}
@@ -95,9 +95,12 @@
 .photo-view .photo-browse{right:22px;bottom:22px}
 .photo-view p{bottom:32px;left:var(--inset,36px);max-width:calc(100% - 190px);font-size:.86rem;text-shadow:0 1px 5px #000;pointer-events:none}
 .photo-view [data-enlarge]{position:absolute;inset:0;height:100%;width:100%;cursor:zoom-in;touch-action:none;outline-offset:-2px}
-.photo-view img{width:100%;height:100%;object-fit:contain;pointer-events:none;transform-origin:var(--focus);transition:transform .35s}
+.photo-view [data-enlarge]>span{width:100%;height:100%;pointer-events:none;transform-origin:var(--focus);transition:transform .35s}
+.photo-view [data-enlarge]>span:not(.scene){display:block}
+.photo-view span:not(.scene) img{height:100%;object-fit:contain}
+.photo-view:has(.scene)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0003,transparent 12%,transparent 82%,#0009)}
 .photo-view [aria-pressed=true]{cursor:zoom-out}
-.photo-view [aria-pressed=true] img{transform:scale(2.2)}
+.photo-view [aria-pressed=true]>span{transform:scale(2.2)}
 
 .specification{display:grid;grid-template-columns:1fr 1fr;gap:9vw;padding-block:var(--section);align-items:start}
 .specification p{margin-top:20px;max-width:31em}
@@ -135,14 +138,15 @@
  .size-picker .options{padding:9px 0}
 }
 @media(max-width:1060px){
- .product-info{width:84%}
- .product-main{grid-template-columns:55% minmax(0,1fr)}
+ .product-info,.product-main~.live>div+div{width:84%}
+ .product-main,.product-main~.live{grid-template-columns:55% minmax(0,1fr)}
 }
 @media(max-width:810px){
- .product-main,.specification,.feature.dimensions{grid-template-columns:100%}
+ .product-main,.product-main~.live,.specification,.feature.dimensions{grid-template-columns:100%}
  .lookbook{--height:clamp(345px,104vw,72svh);--inset:var(--gutter)}
  .editorial{--height:clamp(480px,76svh,890px)}
- .product-info{min-height:0;width:min(545px,100% - var(--gutter)*2)}
+ .product-info{min-height:0}
+ .product-info,.product-main~.live>div+div{width:min(545px,100% - var(--gutter)*2)}
  .product-info>div{padding-block:24px 36px}
  .product-info h1{margin:7px 0 10px;font-size:23px}
  .product-info p{text-wrap:pretty}
@@ -151,8 +155,8 @@
  .shot h2{font-size:21px}
  .shot p{font-size:.86rem;margin-top:6px}
  .film-actions .photo-browse{inset-inline:2px}
- .shot figcaption,.editorial .shot.isolated figcaption{bottom:0;translate:none;padding:35% var(--inset) 78px;background:linear-gradient(transparent,#000b 70%,#000c)}
- .editorial .shot.isolated img{width:100%;height:74%}
+ .shot figcaption{bottom:0;translate:none;padding:35% var(--inset) 78px;background:linear-gradient(transparent,#000b 70%,#000c)}
+ .editorial .shot.isolated>:is(img,.scene){height:74%}
  .film-actions{gap:10px;padding-bottom:8px}
  .photo-track button{width:clamp(15px,4.7vw,22px)}
  .photo-view p{left:16px;bottom:18px;max-width:calc(100% - 132px);font-size:.78rem}
@@ -163,31 +167,25 @@
  .dimensions .feature-media img{max-height:100%;top:0;object-position:center}
 }
 /* The studio stills and the product pages use the same light canvas. */
-.render-label{color:#444;position:absolute;left:var(--inset);top:var(--inset);font-size:.77rem}
+.cover-label{color:#444;position:absolute;left:var(--inset);top:var(--inset);font-size:.77rem}
 /* Keep the edge fade on the actual square, including when captions or the viewport constrain its height. */
-.shot.rendered{display:grid;place-items:center;container-type:size;background:#e5e5e5}
-.shot.rendered img{width:min(100cqw,100cqh);height:auto;object-fit:contain;mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent),linear-gradient(transparent,#000 6% 94%,transparent);mask-composite:intersect}
-.boxed .shot.rendered:first-child{isolation:isolate}
-.boxed .shot.rendered:first-child:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#999 calc(50% - 46cqmin),#e5e5e5 calc(50% - 5cqmin))}
-.boxed .render-label{color:#181818}
-.light-frame:not(.viewing-model) :is([data-viewer],.film-actions,.film-actions button){background:none;color:#111;filter:none;text-shadow:none}
-.product-main .shot.rendered figcaption,.editorial .shot.rendered figcaption{color:#111;background:linear-gradient(transparent,#e5e5e5 60%)}
+.shot.rendered{display:grid;place-items:center;container-type:size;background:var(--studio-bg)}
+.shot.rendered img{width:min(100cqw,100cqh);height:auto;object-fit:contain}
+.boxed .cover-label{color:#181818}
+.panorama:not(.light-frame) .view-3d{color:white;filter:drop-shadow(0 1px 3px #000b)}
+.light-frame :is(.film-actions,.film-actions button){background:none;color:#111;filter:none;text-shadow:none}
+.product-main .shot.rendered figcaption,.editorial .shot.rendered figcaption{color:#111;background:linear-gradient(transparent,var(--studio-bg) 60%)}
 .shot.rendered figcaption p{color:#535353}
 .product-main .shot.rendered figcaption{padding:7% var(--inset) calc(var(--inset) + 52px)}
 .product-main .shot.rendered h2{font-size:20px}
 .product-main .shot.rendered p{margin-top:4px;font-size:13px}
-@media(min-width:811px){
- .editorial .shot.rendered{padding-left:37%;color:#111}
- .editorial .shot.rendered figcaption{bottom:50%;translate:0 50%;background:none;padding:0 62% 0 max(var(--gutter),var(--inset) + 52px)}
- .editorial .shot.rendered p{color:#555}
-}
 @media(max-width:810px){
  .editorial .shot.rendered{padding-bottom:clamp(128px,20svh,180px)}
  .product-main .shot.rendered h2{font-size:17px}
  .product-main .shot.rendered figcaption{padding-bottom:64px}
 }
 @media(pointer:fine),(min-width:1025px),(pointer:none){
- .product-main .shot.rendered:not(:first-child),.product-main .shot img[src*="/campaign/"]{padding-bottom:clamp(122px,17svh,182px)}
+ .product-main .shot.rendered:not(:first-child),.product-main .shot:has(.scene){padding-bottom:clamp(122px,17svh,182px)}
 }
 .chart-note a{text-decoration:underline;text-underline-offset:3px}
 .product-info .material-link{text-decoration:underline;text-underline-offset:4px}
@@ -195,15 +193,25 @@
  .counter input{min-height:44px}
  .counter{margin:0 0 0 auto}
  .quantity,.totals{flex-wrap:wrap;row-gap:2px}
- .film-actions{padding:0 66px 4px 12px;gap:8px;background:none}
- .film-actions .photo-browse{position:static;translate:none;gap:0;margin-left:-6px}
- .photo-track{flex:1;min-width:0}
- .photo-track button{flex:1;min-width:0;max-width:44px}
+ .film-actions{padding:0 6px 4px;gap:4px;background:none;container-type:inline-size}
+ .film-actions .photo-browse{position:static;translate:none;gap:0}
+ .film-actions [data-magnify]{margin-right:0}
+ .photo-track{flex:1;min-width:0;gap:0}
+ .photo-track button{flex:1;min-width:0;max-width:44px;padding-inline:2px}
  .photo-count{white-space:nowrap}
+ /* Keep the tap targets usable even in a seven-image gallery. */
+ @container(max-width:364px){
+   .photo-count:has(+.photo-track [data-index="5"]){position:absolute;clip-path:inset(50%)}
+ }
+ @container(max-width:307px){
+   .film-actions :is([data-shift],[data-magnify]){width:32px}
+ }
  .lookbook .film .shot:has(figcaption){display:flex;flex-direction:column;align-items:stretch;padding:44px 0 52px}
- .lookbook .shot:has(figcaption) img{flex:1;width:100%;height:0;min-height:0;padding:0;object-fit:contain}
+ .lookbook .shot:has(figcaption)>:is(img,.scene){flex:1;width:100%;height:0;min-height:0;padding:0;object-fit:contain}
  .lookbook .film .shot figcaption{position:static;translate:none;background:none;padding:8px 16px 0}
- .lookbook .shot figcaption small{position:absolute;left:var(--inset);top:var(--inset);line-height:20px}
+ .lookbook .shot:has(figcaption)>img[src$="brochure-hand.jpg"]{object-fit:cover;mask-image:linear-gradient(transparent,#000 12% 86%,transparent)}
+ .lookbook .film .scene+figcaption{position:relative;inset:auto;isolation:isolate}
+ .scene+figcaption::before{content:"";position:absolute;inset:-44px 0 -52px;z-index:-1;background:linear-gradient(transparent,#000b 35%,#000d)}
  .lookbook .shot figcaption h2{font-size:17px}
  .lookbook .shot figcaption p{font-size:13px;line-height:1.45;margin-top:4px}
  .editorial .shot.rendered{color:#111}
@@ -212,10 +220,11 @@
 @media(pointer:coarse) and (max-width:810px) and (orientation:portrait){
  .product-main{--height:min(115vw,100svh - var(--nav-h))}
 }
-@media(pointer:coarse) and (orientation:landscape) and (max-height:500px) and (max-width:1024px){
- .product-main{--height:calc(100svh - var(--nav-h));grid-template-columns:50% 50%;--inset:14px}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:500px) and (min-width:560px) and (max-width:1024px){
+ .product-main{--height:calc(100svh - var(--nav-h));--inset:14px}
+ .product-main,.product-main~.live{grid-template-columns:50% 50%}
  .product-main .panorama{position:sticky;top:var(--nav-h)}
- .product-info{width:calc(100% - 36px)}
+ .product-info,.product-main~.live>div+div{width:calc(100% - 36px)}
  .product-info>div{padding-block:18px}
  .product-info h1{font-size:21px}
  .product-info .table-link{margin-right:44px}
@@ -224,7 +233,7 @@
  .editorial{--height:calc(100svh - var(--nav-h));--inset:14px}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:300px) and (max-width:1024px){
- .product-main{grid-template-columns:100%}
+ .product-main,.product-main~.live{grid-template-columns:100%}
  .product-info .table-link{margin-right:0}
  .product-main .panorama{position:relative;top:0}
 }
@@ -232,8 +241,50 @@
  .panorama{container-type:inline-size}
  @container (min-width:520px){
   .lookbook .film .shot:has(figcaption){flex-direction:row;align-items:center;padding:0 12px 48px}
-  .lookbook .shot:has(figcaption) img{height:100%;min-width:0}
+  .lookbook .shot:has(figcaption)>:is(img,.scene){height:100%;min-width:0}
   .lookbook .film .shot figcaption{width:50%;padding:32px 10px 0}
-  .lookbook .film .shot figcaption small{left:calc(50% + 10px)}
+  .lookbook .film .scene{--right:105cqw}
+  .lookbook .film .scene+figcaption::before{inset:-100vh -12px -100vh -48px;background:linear-gradient(90deg,transparent,#000b 18%,#000d)}
  }
+}
+
+.photo-view:has(img[src*="/studio/"]){background:var(--studio-bg);color:#111}
+.photo-view:has(img[src*="/studio/"]) p{text-shadow:none}
+.photo-view:has(img[src*="/studio/"]) button{filter:none}
+/* A zoomed photo can fill the margins behind the controls. */
+.photo-view:has([data-enlarge][aria-pressed=true])::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(#000c,transparent 105px,transparent calc(100% - 130px),#000d)
+}
+.photo-view:has([aria-pressed=true] img[src*="/studio/"])::after{
+ background:linear-gradient(#e4e4e4ef,transparent 105px,transparent calc(100% - 130px),#e4e4e4f5)
+}
+
+
+/* One column boundary for the logo editor, sample gallery and live model.
+   On portrait phones the caption stays inside its slide. */
+@media(min-width:781px),(orientation:landscape) and (max-height:500px){
+ .designer[data-home=false] .design-wrap,.editorial,.editorial~.live{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .editorial{display:grid;align-items:start;background:white;color:#111;--height:min(clamp(440px,50vw,850px),100svh - var(--nav-h))}
+ .editorial .panorama{height:auto;grid-template-rows:auto auto}
+ .editorial .gallery-media{height:var(--height)}
+ .editorial .gallery-copy{display:flex;flex-direction:column;justify-content:center;min-height:var(--height)}
+ .gallery-copy,.editorial~.live>div+div{padding:32px 0;margin-inline:auto;width:min(100% - clamp(64px,8.89vw,128px),620px)}
+ .gallery-copy h2{font:700 20px/1.25 var(--sans);letter-spacing:.035em}
+ .gallery-copy p{margin-top:16px;max-width:38em;font-size:14px;color:#535353;text-wrap:pretty}
+ .editorial:has(.gallery-copy) .shot figcaption{display:none}
+ .editorial .film .shot:has(figcaption){padding:0;display:grid;grid-template:100% / 100%;place-items:center}
+ .editorial .film .shot:has(figcaption)>:is(img,.scene){width:100%;height:100%;object-fit:contain}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .designer[data-home=false] .design-wrap,.editorial,.editorial~.live{grid-template-columns:48% minmax(0,1fr)}
+ .gallery-copy,.editorial~.live>div+div{width:calc(100% - 32px);padding-block:12px}
+ .gallery-copy h2{font-size:16px}
+ .gallery-copy p{font-size:12px}
+ .editorial .film-actions{padding:0 6px 4px;gap:4px}
+ .editorial .photo-track{flex:1;min-width:0}
+ .editorial .photo-track button{flex:1;min-width:0;max-width:44px}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:740px){
+ .editorial .photo-count{position:absolute;clip-path:inset(50%);white-space:nowrap}
 }

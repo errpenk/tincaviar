@@ -15,14 +15,15 @@
 .campaign{position:relative;isolation:isolate;overflow:hidden;height:max(520px,93svh);background:#070707;color:white;touch-action:pan-y pinch-zoom}
 .campaign-photos,.campaign-photos>*,.campaign-photos:after{position:absolute;inset:0;width:100%;height:100%}
 .campaign-photos{z-index:-1;translate:0 calc(var(--passed,0) * 18%)}
-.campaign-photos>*{transition:opacity .66s cubic-bezier(.4,0,.2,1),scale 2.7s ease-out;z-index:1}
+.campaign-photos>*{transition:opacity .66s cubic-bezier(.4,0,.2,1),scale 4.2s ease-out;z-index:1}
 .campaign-photos img{height:100%;object-fit:cover;object-position:center 25%}
 .campaign-photos [aria-hidden=true]{opacity:0;scale:1.034;z-index:0;transition:opacity .12s .54s,scale 0s .67s}
 .campaign-photos:after{content:"";z-index:2;background:linear-gradient(#0009,transparent 21% 60%,#000b)}
 .campaign-titles{position:absolute;inset:auto 0 30px;text-align:center;display:grid;justify-content:center}
 .campaign-titles>div{grid-area:1/1;transition:opacity .42s .25s,translate .58s var(--ease) .22s}
 .campaign-titles [inert]{opacity:0;translate:0 12px;transition:opacity .18s,translate 0s .19s}
-.campaign-titles :is(h1,h2){font:500 32px/1.17 var(--sans);margin-bottom:12px}
+.campaign-titles :is(h1,h2){font:500 32px/1.17 var(--sans);margin-bottom:8px;text-wrap:balance}
+.campaign-titles p{margin:0 auto 6px;font:400 14px/1.5 var(--sans);text-wrap:balance}
 .campaign-titles>div>div{display:flex;justify-content:center;gap:24px}
 .campaign-titles a,.chapter-copy .flow-link{font:500 14px/44px var(--sans);position:relative}
 .campaign-titles a:after,.chapter-copy .flow-link:after{content:"";position:absolute;inset:auto 0 8px;height:1px;background:currentColor}
@@ -46,8 +47,7 @@
 .showcase .text-link{min-height:44px;max-width:calc(100% - 2 * var(--gutter))}
 .showcase h2{margin-bottom:6px}
 .showcase nav{display:grid;grid-template-columns:repeat(4,1fr);gap:1px}
-.showcase nav div{overflow:hidden;aspect-ratio:1/1.14}
-.showcase nav div:not(.no-photo){background:black}
+.showcase nav div{overflow:hidden;aspect-ratio:1/1.14;background:black}
 .showcase img{height:100%;object-fit:cover;transition:scale .92s var(--ease)}
 .showcase h3{font:500 14px/1.35 var(--sans);margin:18px 20px 0}
 .showcase nav a:hover img{scale:1.045}
@@ -60,7 +60,7 @@
 }
 @media(max-aspect-ratio:11/10){
   .campaign-photos picture img{object-position:center 20%}
-  .campaign-photos>img{object-position:88% center}
+ .campaign-photos>img{object-position:95% center}
   .campaign-photos:after{background:linear-gradient(#0009,transparent 20% 54%,#000c)}
 }
 @media(max-aspect-ratio:49/100){
@@ -74,6 +74,7 @@
   .campaign-titles{bottom:65px;padding-inline:16px}
   .campaign-titles :is(h1,h2){font-size:20px;line-height:1.2;margin-bottom:4px}
   .campaign-titles>div>div{gap:16px}
+  .campaign-titles p{font-size:13px;max-width:29em;margin:7px auto 4px}
   .campaign-titles a{font-size:13px}
   .campaign-bottom{bottom:10px}
   .campaign-arrows,.campaign-count{gap:8px}
@@ -97,11 +98,13 @@
 }
 @media(pointer:coarse) and (max-width:1024px) and (orientation:landscape) and (max-height:500px){
  .campaign{height:100svh}
- .campaign-photos picture{inset:0 auto 0 0;width:51%;height:100%;mask-image:linear-gradient(90deg,transparent,#000 15% 80%,transparent)}
+ .campaign-photos>:is(picture,img){inset:0 auto 0 0;width:51%;height:100%;mask-image:linear-gradient(90deg,transparent,#000 15% 80%,transparent)}
+ .campaign-photos>img{object-position:100% center}
  .campaign-photos picture img{object-position:center}
  .campaign-titles{inset:0 12px 0 49%;align-content:center;padding:0;text-shadow:0 1px 5px #000}
  .campaign-titles>div>div{gap:14px}
- .campaign-titles a{font-size:13px}
+ .campaign-titles p{font-size:13px;margin:7px auto 4px}
+ .campaign-titles a{font-size:14px}
 }
 @media(pointer:coarse) and (orientation:portrait) and (max-height:490px){
  .campaign{height:100svh}
@@ -113,31 +116,19 @@
 .chapter-media{position:relative;overflow:hidden;background:#eee;order:1}
 .chapter-media img{position:absolute;inset:0;height:100%;object-fit:cover}
 .chapter-copy{align-self:center;justify-self:center;padding:32px var(--gutter);text-align:center}
-.chapter-copy small{display:block;color:#656565;margin-bottom:20px;font-size:12px;font-variant-numeric:tabular-nums}
-.chapter-copy p{color:var(--text);line-height:1.85;max-width:26em;font-size:14px;margin:17px auto 10px;text-wrap:pretty}
 .chapter-copy .flow-link span,.chapter-nav{display:none}
-.paper .chapter-media{background:#f4f4f4}
 .linked{display:grid}
 .linked .chapter{height:clamp(316px,51svh,680px)}
 .linked .chapter:last-child{height:var(--view)}
 .reel,.cues{grid-area:1/1}
 .reel{position:sticky;top:var(--nav-h);align-self:start;height:var(--view);z-index:1;overflow:hidden}
+.reel [inert] .chapter-copy{opacity:0}
+.reel .chapter-media{clip-path:inset(var(--crop) 0 0)}
 .reel .spread{position:absolute;inset:0;min-height:0;background:none;grid-template-columns:1fr var(--pane)}
-.reel .chapter-media{clip-path:inset(var(--crop) 0 0);transition:clip-path .18s ease-out}
-.reel .chapter-media:not(.fit) img{transform:translateY(var(--drift)) scale(1.11)}
-.reel .chapter-copy{transition:opacity .42s,translate .6s var(--ease)}
-.reel [inert] .chapter-copy{opacity:0;translate:0 12px;transition:none}
-.linked .chapter-nav{grid-area:1/1;display:flex;gap:4px;position:sticky;align-self:start;top:calc(100svh - 84px);z-index:2;margin-left:calc(50% - var(--pane)/2);width:min(28%,270px);translate:-50%}
-.chapter-nav a{flex:1;padding:20px 0}
-.chapter-nav a:after{content:"";display:block;width:100%;height:2px;background:currentColor;opacity:.18;transition:opacity .35s}
-.chapter-nav a:is([aria-current],:hover):after{opacity:1}
 @media(max-aspect-ratio:4/5),(max-width:760px) and (orientation:portrait){
  .series .reel .spread{grid-template-columns:100%;grid-template-rows:min(100vw,var(--view) - 244px) 1fr}
  .series .chapter-media{order:0}
  .chapter-copy{padding:0 var(--gutter) 32px}
- .chapter-copy p{font-size:13px;line-height:1.6;margin:10px auto 4px;max-width:32em}
  .cues .spread{grid-template-columns:100%;grid-template-rows:100vw auto}
  .cues .chapter-copy{padding-block:36px}
- .linked .chapter-nav{margin-left:50%;width:min(56%,230px);top:calc(100svh - 50px)}
- .chapter-copy small{margin-bottom:10px}
 }

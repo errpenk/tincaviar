@@ -1,8 +1,10 @@
-import {cp,mkdir,readFile,writeFile,readdir,rm,unlink} from 'node:fs/promises'
+import {cp,mkdir,readFile,writeFile,readdir,unlink} from 'node:fs/promises'
 import {build,transform} from 'esbuild'
+import sharp from 'sharp'
+import slides from './content/campaign.json' with {type:'json'}
 import {requests} from './content/requests.mjs'
 import {sizes} from './content/formats.mjs'
-import {studioKeys} from './content/catalog.mjs'
+import {studioKeys,galleryTile} from './content/catalog.mjs'
 import {groups} from './content/collections.mjs'
 import {cartDefines} from './storefront.mjs'
 import {quoteDialog} from './quote.mjs'
@@ -53,6 +55,15 @@ function searchPanel(pages) {
 }
 
 const read = file=>readFile('public/'+file,'utf8')
+// Encode from the full-size source on every build. Never recompress a previous export.
+async function campaignImages(){
+  const paths=new Set(slides.flatMap(({src,desktop,portrait})=>[src,desktop,portrait].filter(Boolean)))
+  await Promise.all([...paths].map(async path=>{
+    const source=await readFile('public'+path)
+    const compressed=await sharp(source).webp({quality:82,effort:5,smartSubsample:true}).toBuffer()
+    if(compressed.length<source.length)await writeFile('dist'+path,compressed)
+  }))
+}
 async function minify(file,source) {
   const loader=file.endsWith('.css')?'css':'js'
   const {code}=await transform(source??await read(file),{loader,minify:true,charset:"utf8",target:'es2020',legalComments:'none',
@@ -60,19 +71,18 @@ async function minify(file,source) {
   await writeFile('dist/'+file,code)
 }
 export async function writeAssets(pages) {
-  for(const dir of ['fonts','products']) await cp('public/'+dir,'dist/'+dir,{recursive:true})
-  const gallery=new Set([...studioKeys,'vacuum-black','vacuum-silver'])
-  const inGallery=name=>gallery.has(name.replace(/(?:-detail|-tile)?\.webp$/,''))
-  const retiredCampaigns=['caviar-packaging-machines.webp','cold-chain-packaging.webp']
-  const external=new Set([...retiredCampaigns,'tin-in-hand.webp','open-caviar.webp','empty-lid.webp','carton-wrap.webp',
+  for(const dir of ['fonts','products','models']) await cp('public/'+dir,'dist/'+dir,{recursive:true})
+  const gallery=new Set([...studioKeys,'vacuum-black','vacuum-silver','sterilizer-closed'])
+  const inGallery=name=>gallery.has(name.replace(/(?:-detail|-tile|-hover)?\.webp$/,''))
+  const external=new Set(['tin-in-hand.webp','open-caviar.webp','empty-lid.webp','carton-wrap.webp',
     'filling-tins.webp','filled-rows.webp','oscietra-ice.webp',
     'sealing-studio.webp','sealer-render.webp','opener-render.webp','presentation.webp'])
   await cp('public/images','dist/images',{recursive:true,filter:file=>{
     if(file.includes('/studio/'))return inGallery(file.split('/').pop())
     return !external.has(file.split('/').pop())
   }})
+  await campaignImages()
   // Incremental builds reuse dist. Retire obsolete views without touching the source renders.
-  for(const name of retiredCampaigns)await rm('dist/images/campaign/'+name,{force:true})
   for(const name of await readdir('dist/images/studio')){
     if(name.endsWith('.webp') && !inGallery(name))await unlink('dist/images/studio/'+name)
   }
@@ -80,18 +90,21 @@ export async function writeAssets(pages) {
   await mkdir('dist/styles',{recursive:true})
   await mkdir('dist/downloads',{recursive:true})
   const css=(await readdir('public/styles')).filter(file=>file.endsWith('.css')&&!['menu.css','search.css'].includes(file))
-  const core=['styles.css','site.js','menu.js','dining.js','designer.js','stories.js','compare.js','network.js','brief.js','assembly.js','product.js','planner.js','collection.js','quote.css','analytics.js','analytics.css']
+  const core=['parallax.js','styles.css','site.js','menu.js','dining.js','designer.js','stories.js','compare.js','network.js','brief.js','assortment.js','assembly.js','product.js','planner.js','collection.js','quote.css','analytics.js','analytics.css']
   // Only the FAQ and product pages use the animated disclosure rules.
   const details=await read('details.css')
   await Promise.all([...core,...css.map(file=>'styles/'+file)].map(async path=>{
     const disclosures=path==='styles/faq.css'||path==='styles/product.css'
+    if(path==='quote.css')return minify(path,(await read(path))+(await read('workshop.css')))
+    // Both scrolling series follow the comparison. Their layout stays in home.css.
+    if(path==='styles/compare.css')return minify(path,(await read(path))+(await read('chapters.css')))
     await minify(path,disclosures?details+await read(path):undefined)
   }))
-  await build({entryPoints:['src/scene/read-logo.js'],bundle:true,minify:true,format:'iife',globalName:'TinArtwork',
-    target:'es2020',outfile:'dist/artwork.js',footer:{js:"document.getElementById('designer').readLogo=TinArtwork.readLogo;"}})
+  await build({entryPoints:['src/scene/identity.js'],bundle:true,minify:true,format:'iife',
+    target:'es2020',outfile:'dist/artwork.js'})
   await build({entryPoints:['src/scene/main.js'],bundle:true,minify:true,format:'iife',target:'es2020',
     outfile:'dist/packing.js',legalComments:'none',logLevel:'warning',
-    banner:{js:'/*! '+await readFile('node_modules/three/LICENSE','utf8')+' */'}})
+    banner:{js:'/*! '+await readFile('node_modules/three/LICENSE','utf8')+'\n'+await readFile('node_modules/fflate/LICENSE','utf8')+' */'}})
   // Bundle shared panel transitions only with the two on-demand drawers.
   const drawer=await read('drawers.css')
   await minify('styles/menu.css',drawer+await read('styles/menu.css'))
@@ -100,8 +113,24 @@ export async function writeAssets(pages) {
   const viewport=await read('form-viewport.js')
   for(const [name,markup] of [['quote',quoteDialog(requests)],['search',searchPanel(pages)]]) {
     const html=JSON.stringify(markup.replace(/>\s+</g,'><'))
+    if(name==='quote'){
+      const catalog=Object.fromEntries(requests.map(r=>[r.slug,{name:r.name,image:galleryTile(r.slug)}]))
+      const contents=`import {init} from './src/workshop/panel.js'
+        document.body.insertAdjacentHTML('beforeend',${html})
+        ${viewport}
+        const workshop=init(document.currentScript.src,${JSON.stringify(catalog)},fitFormViewport);
+        ${await read('quote.js')}`
+      await build({stdin:{contents,resolveDir:process.cwd()},bundle:true,minify:true,format:'iife',target:'es2020',outfile:'dist/quote.js'})
+      continue
+    }
     await minify(name+'.js',`document.body.insertAdjacentHTML('beforeend',${html});\n(()=>{\n${viewport}\n${await read(name+'.js')}\n})()`)
   }
+  const notices=await Promise.all(['pdf-lib/LICENSE.md','fflate/LICENSE','pako/LICENSE','tslib/LICENSE.txt',
+    '@pdf-lib/standard-fonts/LICENSE.md','@pdf-lib/upng/LICENSE'].map(async name=>
+      name+'\n'+await readFile('node_modules/'+name,'utf8')))
+  await writeFile('dist/files-licenses.txt',notices.join('\n\n'))
+  await build({entryPoints:['src/workshop/files.js'],banner:{js:'/*! TinCaviar PDF and ZIP licenses: files-licenses.txt */'},bundle:true,minify:true,format:'iife',globalName:'TinFiles',
+    target:'es2020',loader:{'.png':'dataurl'},outfile:'dist/files.js'})
   const csv=['Formato,Lattine per cartone,Ordine minimo in cartoni',...sizes.map(([size,n])=>size+','+n+',1')]
   await writeFile('dist/downloads/tincaviar-formats.csv','\ufeff'+csv.join('\r\n')+'\r\n')
 }

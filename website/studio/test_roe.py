@@ -6,10 +6,52 @@ from statistics import pstdev
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).parent))
-from roe import imperial_layer, settle, soft_shell
+from roe import imperial_layer, oil_drops, settle, soft_shell, trout_layer, trout_shell, TROUT_RATIO
 
 
 class GradeTest(unittest.TestCase):
+    def test_salmon_oil(self):
+        grains=trout_layer(1.15-.032,1.15*TROUT_RATIO,582)
+        drops=list(oil_drops(grains,582))
+        self.assertEqual(len(grains),len(drops))
+        self.assertEqual(drops,list(oil_drops(grains,582)))
+        for (x,y,z,r),(u,v,w,radius) in zip(grains,drops):
+            offset=dist((x,y,z+.04*r),(u,v,w))
+            self.assertGreater(offset,.3*r)
+            self.assertLess(offset+radius,.96*r)
+            self.assertTrue(.25*r<radius<.45*r)
+
+    def test_trout(self):
+        wall,mean=1.15-.032,1.15*TROUT_RATIO
+        grains=trout_layer(wall,mean,582)
+        self.assertEqual(grains,trout_layer(wall,mean,582))
+        self.assertGreater(pstdev(2*g[3] for g in grains),.24*mean)
+        self.assertGreater(len(grains),275)
+        self.assertGreater(sum(g[3]**2 for g in grains)/wall**2,.81)
+        self.assertTrue(all(.70*mean<=g[3]<=1.30*mean for g in grains))
+        self.assertTrue(.025 < pstdev(g[2]+g[3] for g in grains)/mean < .08)
+        for i,(x,y,z,r) in enumerate(grains):
+            self.assertLessEqual(hypot(x,y)+r,wall+1e-8)
+            self.assertTrue(-.05*mean < z+r < .24*mean)
+            for u,v,_,b in grains[:i]:
+                self.assertGreaterEqual(hypot(x-u,y-v),r+b-1e-8)
+
+    def test_trout_shape(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest('Run with Blender for the NumPy mesh check')
+        a=np.arange(128)*tau/128
+        unit=np.vstack([np.column_stack((np.cos(a),np.sin(a),np.zeros_like(a))),
+                        [(0,0,1),(0,0,-1)]])
+        rng=random.Random(582)
+        for _ in range(100):
+            shell=trout_shell(unit,rng)
+            widths=np.ptp(shell[:128,:2] @ unit[:64,:2].T,axis=0)
+            self.assertTrue(.95 < widths.min()/widths.max() < .995)
+            self.assertAlmostEqual(np.linalg.norm(shell[:,:2],axis=1).max(),1)
+            self.assertAlmostEqual(shell[:,2].max(),1)
+
     def test_imperial(self):
         radius=1.075*.993
         wall=radius-.032

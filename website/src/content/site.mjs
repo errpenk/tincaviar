@@ -7,8 +7,8 @@ import {guides} from './guides.mjs'
 // A product can belong to multiple collections, but has one canonical page.
 export const pages=[
   {
-    slug:'',name:'TinCaviar',title:'Lattine per caviale e cofanetti personalizzati in 3D | TinCaviar',
-    description:'Scegli una lattina per caviale, confronta formati e finiture e guarda il tuo logo in 3D. Scopri i cofanetti, gli accessori e le forniture all’ingrosso TinCaviar.',
+    slug:'',name:'TinCaviar',title:'Lattine e cofanetti per caviale con il tuo marchio | TinCaviar',
+    description:'Personalizza lattine e cofanetti per caviale con il tuo marchio. Ti affianchiamo nella scelta del formato, delle finiture e della posizione del logo.',
     image:'/images/prestige.webp',inquiry:'custom-caviar-tins'
   },
   {
@@ -29,8 +29,8 @@ export const pages=[
   })),
   {
     slug:'distribution',name:'Distribuzione',title:'Magazzini in Europa e negli Stati Uniti e spedizioni nel mondo | TinCaviar',
-    description:'Scopri i formati a magazzino a Roma e New York, le spedizioni espresse e le possibilità di collaborazione per importare e distribuire i nostri prodotti.',
-    image:'/images/warehouse.jpg'
+    description:'Verifica la disponibilità delle lattine a Roma e New York, i tempi di spedizione e le condizioni per diventare distributore TinCaviar.',
+    image:'/images/warehouse.jpg',inquiry:'wholesale-caviar-tins'
   },
   {
     slug:'about',name:'Chi siamo',title:'Chi siamo | TinCaviar',

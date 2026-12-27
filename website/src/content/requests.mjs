@@ -16,3 +16,9 @@ export const requests = [
     ['supply-agreement','Contratto di fornitura continuativa']
   ].map(([slug,name])=>({slug,name,category:'project'}))
 ]
+
+export function productInquiry(item){
+  return item.category==='accessory'
+    ?'Vorrei conoscere la disponibilità e i formati compatibili e ricevere la documentazione tecnica.'
+    :'Potreste fornirmi campioni, disegni quotati e schede dei materiali?'
+}

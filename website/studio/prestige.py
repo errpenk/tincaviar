@@ -7,6 +7,7 @@ from mathutils import Vector
 import bpy
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from accessory_sets import scene, position, strip, brand_cap
+from imprints import render_frame
 from studio import mat, ring, gold, rgb, save_scene
 from tins import tin, rim
 from roe import caviar
@@ -84,4 +85,4 @@ for name in views or ['prestige','prestige-portrait']:
     cam.data.dof.aperture_fstop=1.5
     scene.render.filepath=os.path.abspath(os.path.join(out,name+'.webp'))
     save_scene(scene)
-    bpy.ops.render.render(write_still=True)
+    render_frame()

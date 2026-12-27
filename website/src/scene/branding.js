@@ -1,25 +1,32 @@
+import {placement} from './placement.js'
 import { CanvasTexture } from 'three'
 
-// One texture for the lid and the outside of the presentation case.
+// The tin lid and the outside of the presentation case share the artwork.
 // The planes follow the packaging meshes, including perspective and occlusion.
+export const printRadius=1.235
 export function branding(kit,view,design){
   const {foil}=kit
   const uniforms=foil.uniforms
   const original=uniforms.stamp.value
-  let custom,source,stamp,weight=''
+  let custom,source,stamp,weightPlane,weight=''
   const marks=[]
   function add(root, lid=false){
+    const plain=lid&&!root.children.length
+    if(plain)kit.plane(root,foil,2,2*341/900,0,.235,0,-Math.PI/2)
     root.traverse(o=>{
-      if(o.material===foil)marks.push({plane:o,width:o.scale.x,lid})
+      if(o.material===foil)marks.push({plane:o,width:o.scale.x,lid,plain,z:o.position.z})
     })
-    if(lid){
+    if(lid && design){
       if(!stamp)stamp=kit.texture(()=>{},384,112)
-      kit.plane(root,stamp,.62,.18,0,.249,1.044,-Math.PI/2)
+      weightPlane=kit.plane(root,stamp,.62,.18,0,.249,1.044,-Math.PI/2)
     }
   }
   function apply(){
-    if(source!==view.artwork){
-      source=view.artwork
+    const selected=window.TinPrint?.selected
+    const settings=design||selected
+    const image=design?view.artwork:selected?.image
+    if(source!==image){
+      source=image
       custom?.dispose()
       custom=null
       if(source){
@@ -27,19 +34,29 @@ export function branding(kit,view,design){
         custom.anisotropy=4
       }
     }
-    const ink=source?design.ink:'Gold foil'
+    const ink=source?settings.ink:'Gold foil'
     uniforms.stamp.value=custom||original
     uniforms.part.value=source?.matte||0
     uniforms.kind.value=ink==='Original'?7:ink==='White'?5:4
     if(ink==='White')uniforms.tint.value.set(1,1,1)
     else uniforms.tint.value.set(.91,.72,.41)
     const ratio=source?source.height/source.width:341/900
-    for(const {plane,width,lid} of marks){
-      // Fit by the diagonal on a round lid; use the full rectangle on the gift box.
-      const fit=lid ? Math.min(2.42/Math.hypot(1,ratio),1.81/ratio) : Math.min(width*1.1,width*.89/ratio)
-      const w=source ? design.scale/100*fit : width
-      plane.scale.set(w,w*ratio,1)
+    const layout=source && placement(settings,ratio)
+    if(source && design){
+      design.x=layout.x
+      design.y=layout.y
     }
+    for(const {plane,width,lid,plain,z} of marks){
+      if(plain)plane.visible=!!source
+      const r=lid?printRadius:1.72
+      plane.position.x=layout?layout.x*r:0
+      plane.position.z=z+(layout?layout.y*r:0)
+      plane.rotation.z=layout?-layout.radians:0
+      plane.scale.set(layout?layout.w*r:width,layout?layout.h*r:width*ratio,1)
+    }
+    // A customer's artwork can occupy the full printable disk.
+    if(!weightPlane)return
+    weightPlane.visible=!source
     if(weight!==design.size){
       const texture=stamp.map
       const c=texture.image.getContext('2d')

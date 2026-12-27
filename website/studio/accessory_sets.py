@@ -16,6 +16,7 @@ here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 sys.dont_write_bytecode = True
 bpy.ops.wm.read_factory_settings(use_empty=True)
+from imprints import render_frame
 from studio import mat, box, cyl, ring, black, steel, gold, rgb, configure_device, save_scene
 from accessories import lid, opener, spoons, labels, spatula
 from tins import tin, champagne
@@ -162,11 +163,11 @@ def overview():
 
 
 def fit():
-    tin(-.93,-.33,0,.98,.46,steel,steel,True)
-    for i in range(2):
-        tin(.36,1.18,.5*i,.912,.404,steel,steel)
-    lid(1.09,-.776,0,1.026,steel,True)
-    camera(5.48,35,(.078,0,.37))
+    from machines import scale
+    position(scale,-.60,.16,-14,1.08)
+    tin(1.31,-.62,0,.526,.25,champagne,gold,True)
+    tin(1.26,.57,0,.51,.245)
+    camera(5.3,36,(0,0,.385))
 
 
 def marking():
@@ -185,11 +186,11 @@ def tasting():
 
 
 def portions():
-    tin(-.92,.1,0,.927,.398,open=True)
-    caviar(-.92,.1,.927,.398,69)
-    tin(.77,.74,0,.653,.319)
-    position(spatula,.366,-.81,-55,1.02)
-    camera(4.76,56,(0,0,.145))
+    from machines import cooler, ice_packs
+    position(cooler,-.64,.27,-12,.94)
+    position(ice_packs,1.06,-1.23,7,.475)
+    tin(1.48,.29,0,.471,.205)
+    camera(5.72,38,(0,.14,.53))
 
 
 sets = {'machines-accessories':overview, 'caviar-packaging-machines':fit,
@@ -210,4 +211,4 @@ if __name__=='__main__':
         if sets[slug] is not overview:light(cool)
         scene.render.filepath = os.path.abspath(os.path.join(destination,slug+'.webp'))
         save_scene(scene)
-        bpy.ops.render.render(write_still=True)
+        render_frame()

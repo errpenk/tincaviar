@@ -5,6 +5,7 @@
   --sans:"DM Sans","PingFang SC","Microsoft YaHei",sans-serif;
   --gold:#dfc18d;
   --light:#fff;
+  --studio-bg:#e4e4e4;
   --text:#bdbdbd;
   --line:#333;
   --nav-h:72px;
@@ -109,9 +110,8 @@ h3{font-size:18px}
 .back-top svg{transition:translate .35s var(--ease)}
 @media(hover:hover){.back-top:hover svg{translate:4px}}
 @media(max-width:640px),(pointer:coarse) and (max-width:1024px){
-  .back-top{position:fixed;z-index:25;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#111e;color:white;box-shadow:0 0 0 1px #fff6,0 2px 8px #0002}
-  .campaign .campaign-arrows,.dining .dining-controls{margin-right:44px}
-  .footer .foot-base{padding-right:52px}
+  .foot-base{position:relative;padding-right:52px}
+  .back-top{position:absolute;right:0;top:50%;translate:0 -50%;width:44px;height:44px}
 }
 @media(max-width:950px){
   .foot-top{grid-template-columns:1fr 1fr;gap:40px 24px}
@@ -124,3 +124,6 @@ h3{font-size:18px}
   .foot-top p{margin-top:14px}
   .foot-top h3{margin:0 0 16px}
 }
+#bag-count:empty{display:none}
+#bag-count{font:500 12px var(--sans);margin-left:-5px}
+@media(max-width:1220px){#bag-count{font-size:10px;margin-left:-8px}}

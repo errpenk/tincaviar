@@ -1,4 +1,8 @@
 const paths = {
+  bag:'<path d="M4.5 7.5h15l1 14h-17zM8 9V6a4 4 0 0 1 8 0v3"/>',
+  save:'<path d="M5 3h14v18l-7-5-7 5z"/>',
+  download:'<path d="M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+  expand:'<path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>',
   zoom:'<circle cx="10.6" cy="10.6" r="7.5"/><path d="m16.1 16.1 5 5M7.5 10.6h6.2"/><path d="M10.6 7.5v6.2"/>',
   upload:'<path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/>',
   reset:'<path d="M4 10a8.3 8.3 0 1 1 1.1 7M4 4v6h6"/>',

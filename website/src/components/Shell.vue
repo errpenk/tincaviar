@@ -1,6 +1,6 @@
 <script setup>
 import {brand,icon,linkArrow} from '../icons.mjs'
-import {certificates} from '../content/resources.mjs'
+import {certificates,salesEmail,salesWhatsApp} from '../layout.mjs'
 import {shop,newsletter,regionalStore,policies} from '../storefront.mjs'
 const {item,body} = defineProps(['item','body'])
 import {trade} from '../content/sections.mjs'
@@ -44,7 +44,7 @@ const request = item.inquiry || ''
       <div class="logo-wrap" v-html="brand"></div>
       <div class="nav-tools">
         <a :href="!item.slug || item.slug==='custom-caviar-tins'?'#designer':'/custom-caviar-tins/'" aria-label="Personalizza"><i v-html="icon('cube')"></i><span>Personalizza</span></a>
-        <button type="button" class="bare" aria-label="Richiedi un preventivo" :data-quote="request" aria-haspopup="dialog"><i v-html="icon('note')"></i><span>Preventivo</span></button>
+        <button type="button" class="bare" aria-label="Lista preventivo" data-quote="" data-work="bag" aria-haspopup="dialog"><i v-html="icon('bag')"></i><span>Preventivo</span><output id="bag-count" aria-live="polite"></output></button>
       </div>
     </div>
     <dialog id="menu" aria-label="Menu del sito">
@@ -68,11 +68,11 @@ const request = item.inquiry || ''
             </template>
           </nav>
           <div class="menu-links">
-            <a :href="anchor('assembly')">Il confezionamento in 3D</a><a :href="anchor('network')">Spedizioni internazionali</a><a :href="anchor('faq')">Domande frequenti</a>
+            <a :href="anchor('assembly')">Come prepariamo il cofanetto</a><a :href="anchor('network')">Spedizioni internazionali</a><a :href="anchor('faq')">Domande frequenti</a>
           </div>
         </div>
-        <a class="menu-feature" href="/empty-caviar-tins/">
-          <div class="menu-frame"><img loading="lazy" src="/products/tc-formati.jpg" alt="Lattine dorate per caviale in diversi formati"></div>
+        <a class="menu-feature" href="/empty-caviar-tins/" data-default-preview="/products/tc-formati.jpg">
+          <div class="menu-frame"></div>
           <span>Linea Prestige</span><small>Scopri gli otto formati</small>
         </a>
       </div>
@@ -88,7 +88,7 @@ const request = item.inquiry || ''
       <div><h3>Prodotti</h3>
         <a v-for="[name,url] in footProducts" :key="name" :href="url">{{name}}</a>
         <a :href="anchor('faq')">Domande frequenti</a>
-        <a :href="anchor('anatomy')">La lattina in 3D</a>
+        <a :href="anchor('anatomy')">Anatomia della lattina</a>
         <a :href="certificates">Certificazioni (PDF)</a>
         <details class="regional-shops">
           <summary>Lingue del negozio</summary>
@@ -102,9 +102,9 @@ const request = item.inquiry || ''
         <a href="/blog/repacking-training/">Formazione sul riconfezionamento</a>
       </div>
       <div><h3><a href="/contact/">Contattaci</a></h3>
-        <a href="mailto:info@tincaviar.com">info@tincaviar.com</a>
+        <a :href="'mailto:'+salesEmail">{{salesEmail}}</a>
         <a href="tel:+39335304243">+39 335 304 243</a>
-        <a href="https://wa.me/393476398457">WhatsApp +39 347 639 8457</a>
+        <a :href="salesWhatsApp">WhatsApp +39 347 639 8457</a>
         <a :href="newsletter">Iscriviti alla newsletter <span v-html="linkArrow(true)"></span></a>
         <button class="bare text-link" :data-quote="request">Richiedi un preventivo</button>
       </div>

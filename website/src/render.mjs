@@ -6,19 +6,24 @@ import Assembly from './components/Assembly.vue'
 import Shell from './components/Shell.vue'
 import Series from './components/Series.vue'
 import {products,trade} from './content/sections.mjs'
+import Pairings from './components/Pairings.vue'
 import Brief from './components/Brief.vue'
+import RenderNote from './components/RenderNote.vue'
 import Collection from './components/Collection.vue'
-import Viewer from './components/Viewer.vue'
+import ProductViewer from './components/ProductViewer.vue'
 import Trade from './components/Trade.vue'
 import Directory from './components/Directory.vue'
+import {captionTone} from './caption.mjs'
 import Journal from './components/Journal.vue'
 import {seoHead, writeSEO} from './seo.mjs'
 import {writeAssets} from './assets.mjs'
+import {prints,printPath} from './scene/imprint.js'
 import {home} from './home.mjs'
 import {detail,distributionPage,about,contact} from './pages.mjs'
 import {pages,bySlug,get} from './content/site.mjs'
 import {requests} from './content/requests.mjs'
 
+const cases=Object.keys(prints).filter(k=>prints[k].some(row=>row.some(s=>s[0]==='case'))).map(printPath)
 const assembly=await render(Assembly,{})
 function render(component, props) {return renderToString(createSSRApp(component,props))}
 
@@ -30,7 +35,10 @@ async function view(item){
     css:'designer home',motion:true,script:'stories'
   }
   if(slug==='blog')return {body:await render(Journal,{item,articles:item.items.map(get)}),css:'journal dining',script:'dining'}
-  if(type==='article')return {body:await render(Journal,{item,related:get(item.related)}),css:'journal'}
+  if(type==='article'){
+    const [coverTone,detailTone]=await Promise.all([item.image,item.relatedPhoto].map(captionTone))
+    return {body:await render(Journal,{item,related:get(item.related),coverTone,detailTone}),css:'journal'}
+  }
   if(type==='collection'){
     const collection=slug==='caviar-tins'
     return {
@@ -42,16 +50,18 @@ async function view(item){
     body:await render(Trade,{item}),css:'brand feature trade',script:slug==='wholesale-caviar-tins'?'planner':null
   }
   if(type==='product'){
+    const pairings=await render(Pairings,{item,related:product.related.map(get)})
+    const live=item.featured||item.model?await render(ProductViewer,{item}):''
     if(item.featured){
       const custom=product.key==='custom'
-      const preview=custom?await render(Designer,{}):await render(Viewer,{kind:product.key,photo:item.tile,gallery:false})
+      const designer=custom?await render(Designer,{}):''
       return {
-        body:detail(product,preview,custom?assembly:''),css:'collection product feature '+(custom?'designer options assembly':'viewer'),
+        body:detail(product,designer,custom?assembly:'',live,await render(RenderNote,{product}))+pairings,css:'collection product feature assortment '+(custom?'designer options assembly viewer':'viewer'),
         motion:true,script:'product'
       }
     }
     return {
-      body:await render(Brief,{item,parent:get(item.parent),related:item.related.map(get)}),
+      body:await render(Brief,{item,parent:get(item.parent)})+live+pairings,
       css:item.model?'brief viewer assortment':'brief assortment',motion:!!item.model,script:item.images.length?'brief':null
     }
   }
@@ -65,6 +75,7 @@ async function page(item) {
   const relative = item.slug?'../'.repeat(item.slug.split('/').length):'./'
   const {body,css,motion,script}=await view(item)
   const content = await render(Shell,{item,body})
+  const branded=body.includes('id="designer"')||body.includes('data-mesh="gift"')||cases.some(path=>body.includes(path))
   const html = `<!doctype html>
 <html lang="${item.lang}">
 <head>
@@ -81,11 +92,12 @@ ${item.slug==='custom-caviar-tins'?'<link rel="preload" as="image" href="/images
 ${(item.slug?'interior '+css:css).split(' ').map(s=>`<link rel="stylesheet" href="/styles/${s}.css">`).join('\n')}
 ${seoHead(item,pages)}
 <script defer src="/site.js"></script>
+${css.includes('assortment')?'<script defer src="/assortment.js"></script>':''}
 ${motion?'<script defer src="/'+(!item.slug||item.slug==='custom-caviar-tins'?'designer':'assembly')+'.js"></script>':''}
 ${script?`<script defer src="/${script}.js"></script>`:''}
 </head>
-<body>${content}</body></html>`
-  return html.replaceAll(/(href|src|srcset)="\//g,'$1="'+relative).replaceAll(/<!--\[-->|<!--\]-->|<!---->/g,'')
+<body${branded?' data-print':''}>${content}</body></html>`
+  return html.replaceAll(/(href|src|srcset|data-cover)="\//g,'$1="'+relative).replaceAll(/<!--\[-->|<!--\]-->|<!---->/g,'')
 }
 
 const docs = await Promise.all(pages.map(page))

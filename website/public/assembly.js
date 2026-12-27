@@ -41,6 +41,10 @@
   for(const button of colours){
     button.addEventListener('click',()=>{
       colours.forEach(el=>el.setAttribute('aria-pressed',el===button))
+      // The fallback and the 3D view must describe the same finish on a slow connection.
+      const tone=button.dataset.finish
+      const still=section.querySelector('.model-still')
+      still.src=new URL('images/studio/vacuum'+(tone==='gold'?'':'-'+tone)+'.webp',src).href
       show(button.dataset.finish)
       for(const q of document.querySelectorAll('[data-quote="vacuum-caviar-tins"]')){
         q.dataset.initial??=q.dataset.notes||''
@@ -49,17 +53,20 @@
     })
   }
   colours.forEach(button=>{if(button.getAttribute('aria-pressed')==='true')button.click()})
-  if(!supported)return
+  const unavailable=()=>section.dispatchEvent(new Event('unavailable'))
+  if(!supported)return unavailable()
   function load(){
-    const script = document.createElement('script')
-    script.src=src
-    script.onerror=fallback
-    document.head.append(script)
+    const tag=document.createElement('script')
+    tag.src=src
+    tag.onerror=unavailable
+    document.head.append(tag)
   }
+  // Avoid starting WebGL behind the final catalogue row during a card turn.
+  const rootMargin=section.closest('.choice')?'0px 0px -96px':'220px'
   const watcher = new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting)return
     watcher.disconnect()
     load()
-  },{rootMargin:'220px'})
+  },{rootMargin})
   watcher.observe(section)
 })()

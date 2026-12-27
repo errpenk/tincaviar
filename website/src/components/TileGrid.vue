@@ -1,8 +1,11 @@
 <script setup>
 import {icon} from '../icons.mjs'
-import {productPhotos} from '../content/catalog.mjs'
-const {items,categories,equipment}=defineProps({items:Array,categories:Array,equipment:Boolean})
-const cards=items.map(p=>({p,photo:p.product?p.tile:p.image,alternate:p.tile&&productPhotos(p.slug)[1],category:categories?.find(c=>c.items.includes(p.slug))?.id}))
+import {galleryTile,productPhotos} from '../content/catalog.mjs'
+const {items,categories,equipment,origin}=defineProps({items:Array,categories:Array,equipment:Boolean,origin:Object})
+const requestFor=p=>origin
+  ? 'Vorrei verificare disponibilità e compatibilità di «'+p.name+'» in abbinamento a «'+origin.name+'».'
+  : p.note
+const cards=items.map((p,i)=>({p,defer:!!origin || i>=4,photo:p.tile,alternate:p.tile&&productPhotos(p.slug)[1],category:categories?.find(c=>c.items.includes(p.slug))?.id}))
 </script>
 <template>
   <div v-if="$slots.filters" class="range-bar">
@@ -18,21 +21,26 @@ const cards=items.map(p=>({p,photo:p.product?p.tile:p.image,alternate:p.tile&&pr
       </label>
     </fieldset>
   </div>
-  <div class="tile-grid">
-    <article v-for="({p,photo,alternate,category},i) of cards" :key="p.slug" :data-category="category">
+  <div class="tile-grid" :id="origin?'related-products':null">
+    <article v-for="({p,defer,photo,alternate,category},i) of cards" :key="p.slug" :data-category="category">
       <a :href="'/'+p.slug+'/'">
         <div v-if="!photo" class="still no-photo">Immagine non disponibile</div>
-        <div v-else class="still">
-          <img :src="photo" :alt="p.product?p.name+' · Rendering 3D':p.alt||p.name" width="1000" height="1000" :loading="i<3?'eager':'lazy'" decoding="async">
-          <img v-if="alternate" class="alternate" :src="alternate" alt="" width="1000" height="1000" loading="lazy" decoding="async">
+        <div v-else class="still" :class="{swipe:equipment && alternate}">
+          <noscript v-if="defer"><img :src="photo" :alt="p.name" loading="lazy"></noscript>
+          <img :src="defer?null:photo" :data-cover="defer?photo:null" :alt="p.name" width="1000" height="1000" :loading="!origin && i<2?'eager':'lazy'" decoding="async">
+          <img v-if="alternate" class="alternate" :data-src="alternate" :data-hover-src="galleryTile(p.slug,'hover')" alt="" width="1000" height="1000" decoding="async">
         </div>
         <div class="tile-name">
           <h3>{{p.name}}</h3>
           <p v-if="equipment">{{p.subtitle || p.product.subtitle}}</p>
-          <span v-if="p.product">{{p.slug==='empty-caviar-tins'?'8 formati standard':p.slug==='custom-caviar-tins'?'Con il tuo marchio':p.slug==='caviar-gift-boxes'?'Prezzo per cofanetto su richiesta · Disponibilità da confermare':p.byFormat?'Preventivo per formato':'Su richiesta · Disponibilità da confermare'}}</span><span v-else>Scopri di più</span>
+          <span v-if="p.slug==='empty-caviar-tins'">8 formati standard</span>
+          <span v-else-if="origin || equipment">Prezzo su richiesta</span>
+          <span v-else-if="p.slug==='custom-caviar-tins'">Con il tuo marchio</span>
+          <span v-else-if="p.slug==='caviar-gift-boxes'">Prezzo per cofanetto su richiesta · Disponibilità da confermare</span>
+          <span v-else>{{p.byFormat?'Preventivo per formato':'Su richiesta · Disponibilità da confermare'}}</span>
         </div>
       </a>
-      <button v-if="p.inquiry && p.product" class="bare" :data-quote="p.inquiry" :data-notes="p.note" :aria-label="'Richiedi un preventivo · '+p.name" title="Richiedi un preventivo" v-html="icon('plus')"></button>
+      <button v-if="p.inquiry && p.product" class="bare" :data-quote="p.inquiry" :data-notes="requestFor(p)" :aria-label="'Richiedi un preventivo · '+p.name" title="Richiedi un preventivo" v-html="icon('plus')"></button>
     </article>
   </div>
 </template>

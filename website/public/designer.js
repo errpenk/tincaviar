@@ -2,15 +2,16 @@
   const panel=document.querySelector('#designer')
   const el=sel=>panel.querySelector(sel)
   const model=el('#showroom')
+  const still=el('.design-still')
   const form=el('.config')
   const file=el('#logo-file')
   const hint=el('.file-hint')
-  const slider=el('.art-options input')
+  const slider=el('[data-scale]')
   const artwork=el('.art-options')
-  const state=panel.tinDesign={size:'30 g',material:'Tinplate',finish:'Gold',gift:false,logo:'',scale:86,ink:'Original'}
+  const state=panel.tinDesign={size:'30 g',material:'Tinplate',finish:'Gold',gift:false,logo:'',scale:86,rotation:0,x:0,y:0,ink:'Original'}
   const base=document.currentScript.src
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
-  let source=null,revision=0,decoder,chosenFinish=false
+  let revision=0,chosenFinish=false
   const script=path=>new Promise((resolve,reject)=>{
     const tag=document.createElement('script')
     tag.src=new URL(path,base)
@@ -18,12 +19,14 @@
     tag.onerror=()=>reject(new Error('Impossibile caricare l’anteprima. Riprova.'))
     document.head.append(tag)
   })
+  function preview(){
+    const file=state.gift?'gift-preview':state.material==='Aluminium'?'aluminium-preview':'tincaviar'
+    const src=new URL('images/'+file+'.webp',base).href
+    if(still.src!==src)still.src=src
+  }
   function update(reason){
     model.dataset.model=state.gift?'gift':state.finish.toLowerCase()
-    if(!model.classList.contains('ready')){
-      const file=state.gift?'gift-preview':state.material==='Aluminium'?'aluminium-preview':'tincaviar'
-      el('.design-still').src=new URL('images/'+file+'.webp',base)
-    }
+    if(still.hasAttribute('src') && !model.classList.contains('ready'))preview()
     model.dispatchEvent(new CustomEvent('design',{detail:reason}))
   }
   function edit(enable=true){
@@ -40,31 +43,51 @@
   function select(selector,active){
     panel.querySelectorAll(selector).forEach(b=>b.setAttribute('aria-pressed',active(b)))
   }
-  function showFile(image,name){
-    source=image
+  const angle=el('[data-angle]')
+  function restore(saved){
+    Object.assign(state,{x:0,y:0,rotation:0,scale:86})
+    if(saved)for(const key of ['scale','rotation','ink','x','y'])state[key]=saved[key]
+    angle.value=state.rotation
+    slider.value=state.scale
+    angle.nextElementSibling.textContent=state.rotation+'°'
+    slider.nextElementSibling.textContent=state.scale+'%'
+  }
+  el('[data-restore]').onclick=()=>{restore();update('placement')}
+  el('[data-center]').onclick=()=>{state.x=state.y=0;update('placement')}
+  el('[data-place]').onclick=()=>el('[data-pose=top]').click()
+  angle.oninput=()=>{
+    state.rotation=angle.valueAsNumber
+    angle.nextElementSibling.textContent=state.rotation+'°'
+    update('placement')
+  }
+  function showFile(image,name,saved,reason='logo'){
     state.logo=name
     state.logoFile=image?.logoFile || null
     state.ink=image?.lowContrast?'White':'Original'
-    slider.value=state.scale=86
-    el('output').textContent='86%'
+    restore(image&&saved)
     select('[data-ink]',b=>b.dataset.ink===state.ink)
     el('[data-file-name]').textContent=name || 'Carica il logo'
     el('[data-remove]').hidden=artwork.hidden=!image
     hint.classList.remove('bad')
-    hint.textContent=image?'Il logo e l’anteprima 3D appariranno nel riepilogo della richiesta.':message
-    if(image?.lowContrast)hint.textContent='Per migliorare il contrasto, il logo appare in bianco. Scegli «Originale» per ripristinarne i colori.'
-    model.artwork=source
-    update('logo')
+    hint.textContent=image?'Trascina il logo sul coperchio nella vista dall’alto.':message
+    if(image?.lowContrast)hint.textContent='Logo in bianco per il contrasto. Trascinalo nella vista dall’alto.'
+    model.artwork=image
+    update(reason)
+    if(!saved && image && innerWidth<=780)el('[data-upload]').scrollIntoView({block:'start'})
+  }
+  panel.applyLogo=(image,data)=>showFile(image,data?.logo||'',data,'shared')
+  async function decode(file){
+    await window.artworkReady
+    return panel.readLogo(file)
   }
   async function upload(f){
     if(!f)return
-    edit()
+    if(form.hidden)edit()
     const ticket=++revision
     hint.classList.remove('bad')
     hint.textContent='Creazione dell’anteprima…'
     try{
-      await (decoder??=script('artwork.js').catch(e=>{decoder=null;throw e}))
-      const image=await panel.readLogo(f)
+      const image=await decode(f)
       if(ticket===revision)showFile(image,f.name)
     }catch(error){
       if(ticket!==revision)return
@@ -83,17 +106,21 @@
   el('[data-remove]').onclick=()=>{revision++;showFile(null,'');el('.art-drop').focus({preventScroll:true})}
   slider.oninput=()=>{
     state.scale=slider.valueAsNumber
-    el('output').textContent=state.scale+'%'
+    slider.nextElementSibling.textContent=state.scale+'%'
     update('scale')
   }
   function choose(button){
     const key=button.dataset.designOption
     select('[data-design-option="'+key+'"]',b=>b===button)
-    if(key==='size')el('[data-measurement]').textContent=button.dataset.measure
+    if(key==='size'){
+      el('[data-measurement]').textContent=button.dataset.measure
+      el('[data-weight]').textContent=button.value
+    }
     state[key]=key==='gift'?button.value==='With gift box':button.value
-    if(key!=='material')button.closest('.option-group').querySelector('.option-head span').textContent=button.textContent.trim()
+    if(key==='finish')el('[data-color]').textContent=button.title
+    else button.closest('.option-group').querySelector('.option-head span').textContent=button.textContent.trim()
     // Keep an explicitly selected finish when comparing the two metals.
-    else if(!chosenFinish)choose(el(state.material==='Aluminium'?'[value="Silver"]':'[value="Gold"]'))
+    if(key==='material'&&!chosenFinish)choose(el(state.material==='Aluminium'?'[value="Silver"]':'[value="Gold"]'))
   }
   form.addEventListener('click',e=>{
     const button=e.target.closest('button')
@@ -112,10 +139,21 @@
     }else if(button.dataset.ink){
       select('[data-ink]',b=>b===button)
       state.ink=button.dataset.ink
+      hint.textContent='Trascina il logo sul coperchio nella vista dall’alto.'
       update('ink')
     }
   })
   const params=new URLSearchParams(location.search)
+  panel.resume=async data=>{
+    const ticket=++revision
+    const image=data.logoFile?await decode(data.logoFile):null
+    if(ticket!==revision)return
+    for(const value of [data.material,data.finish,data.size,data.gift?'With gift box':'Tin only'])choose(el('[value="'+value+'"]'))
+    chosenFinish=true
+    showFile(image,data.logo,data,'resume')
+    el('[data-pose=studio]').click()
+  }
+  if(params.has('progetto') || params.has('voce'))el('[data-work=resume]').click()
   if(params.get('material')==='aluminium')choose(el('[value="Aluminium"]'))
   if(params.get('gift')==='1')choose(el('[value="With gift box"]'))
   update()
@@ -123,6 +161,7 @@
   if(compare)compare.oninput=()=>compare.parentElement.style.setProperty('--cut',compare.value+'%')
   const story=document.getElementById('assembly')
   const fallback=()=>{
+    preview()
     story?.classList.remove('travel')
     if(el('.proof-note'))return
     const note=document.createElement('span')
@@ -137,10 +176,11 @@
   let watch
   function load(){
     watch?.disconnect()
+    preview()
     state.ready??=new Promise(done=>{
       panel.addEventListener('design-ready',done,{once:true})
       model.addEventListener('unavailable',done,{once:true})
-      script('packing.js').catch(()=>{fallback();done()})
+      script('packing.js').catch(()=>model.dispatchEvent(new Event('unavailable')))
     })
   }
   if(panel.dataset.home!=='true')load()

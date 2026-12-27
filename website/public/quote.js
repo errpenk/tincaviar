@@ -50,7 +50,6 @@
   const save = find('save')
   const send = find('send')
   const noPreview = find('no-preview')?.querySelector('input')
-  const download = find('download')
   const status = find('status')
   let review, lastSend, sending = false
   let design
@@ -69,7 +68,7 @@
     if(design)designer.dispatchEvent(new Event('preview'))
     find('design').hidden = !design
     customize.hidden = category() !== 'custom' || !!design?.logo
-    customize.textContent = design ? 'Scegli il logo' : 'Personalizza la lattina in 3D con il tuo logo'
+    customize.textContent = design ? 'Scegli il logo' : 'Personalizza la lattina con il tuo logo'
     save.hidden = typeof design?.preview !== 'function'
     find('error').textContent = ''
     if (!design) return
@@ -77,11 +76,11 @@
     preferred.value = size
     find('package').textContent = [design.material==='Aluminium'?'Alluminio':'Banda stagnata', size, 'colore '+(colors[finish] || finish), gift ? 'con cofanetto' : 'solo lattina'].join(' · ')
     find('art').textContent = logo
-      ? 'Logo · ' + logo.replace(/[\r\n]/g, ' ') + ' · ' + (colors[ink] || ink) + ' · scala ' + scale + '%'
+      ? 'Logo · ' + logo.replace(/[\r\n]/g, ' ') + ' · ' + (colors[ink] || ink) + ' · scala ' + scale + '% · ' + design.rotation + '° · X ' + Math.round(design.x*100) + '% · Y ' + Math.round(design.y*100) + '%'
       : 'Nessun logo selezionato'
     find('attachment').textContent = logo
-      ? 'Nel passaggio successivo puoi verificare il logo e l’anteprima 3D.'
-      : 'Nel passaggio successivo puoi verificare l’anteprima 3D.'
+      ? 'Nel passaggio successivo puoi verificare il logo nell’anteprima.'
+      : 'Nel passaggio successivo puoi verificare l’anteprima.'
     if (/\.svg$/i.test(logo)) find('attachment').textContent += ' Il logo SVG verrà convertito in un PNG con sfondo trasparente.'
   }
   save.addEventListener('click', async () => {
@@ -89,7 +88,7 @@
     save.disabled = true
     find('error').textContent = ''
     try {
-      const blob = review?.preview || await current.preview()
+      const blob = review?.preview || await workshop.designPreview(current)
       if (!dialog.open || current !== design) return
       if (!blob?.size) throw new Error()
       const link = document.createElement('a')
@@ -99,19 +98,29 @@
       setTimeout(() => URL.revokeObjectURL(link.href), 30000)
     } catch {
       const notice = review ? status : find('error')
-      notice.textContent = 'Impossibile salvare l’anteprima 3D. Puoi comunque rivedere la richiesta.'
+      notice.textContent = 'Impossibile salvare l’anteprima. Puoi comunque rivedere la richiesta.'
     } finally {
       save.disabled = false
     }
   })
+  const guidance = {
+    'oem-caviar-tins': ['Per ogni grafica indica formato, finitura e quantità. Ti proponiamo le opzioni di stampa e ti confermiamo i minimi d’ordine.', 'Logo, colori di riferimento e varianti'],
+    'printed-caviar-tins': ['Indicaci dove vuoi applicare il logo. Verifichiamo le opzioni di stampa e di etichettatura per il formato scelto.', 'Posizione del logo e colori'],
+    'custom-caviar-tins': ['Per la tua grafica verifichiamo la finitura, la tecnica di stampa e la quantità minima.', 'Colori di riferimento e varianti del logo'],
+    'caviar-gift-boxes': ['Per abbinare la chiave e l’inserto, indicaci il formato della lattina e il numero di cofanetti.', 'Misure della lattina chiusa e accessori'],
+    'wholesale-caviar-tins': ['Specifica i pezzi per formato e la data di consegna desiderata. Per ordini periodici valutiamo condizioni dedicate.', 'Formati, frequenza e data di consegna'],
+    'caviar-tins-china': ['Il team di Shanghai verifica con i fornitori le specifiche e le condizioni di esportazione per la tua destinazione.', 'Formati, finiture e documenti richiesti'],
+    'machines-accessories': ['Descrivici come lavori il caviale. Ti aiutiamo a individuare gli strumenti compatibili con le tue lattine.', 'Modello, diametro e tipo di chiusura']
+  }
   function updateOrder() {
     const stock = category() === 'tins'
     const estimate = ['requestTin', 'accessory', 'project'].includes(category())
     syncDesign()
     find('stock').hidden = !stock
-    find('note').hidden = !estimate && category() !== 'accessories'
-    notes.placeholder = category() === 'accessory' ? 'Utilizzo, specifiche o data di consegna desiderata' : 'Logo, data di consegna desiderata o altre esigenze'
-    find('note').textContent = service()?'Descrivi il tuo progetto. Ti confermeremo i servizi disponibili e le tempistiche.':'Indica le caratteristiche e l’uso previsto. Ti confermeremo disponibilità e tempi di consegna.'
+    const [message, hintNotes] = guidance[product.value] || []
+    find('note').hidden = stock
+    notes.placeholder = hintNotes || (category() === 'accessory' ? 'Utilizzo, specifiche o data di consegna desiderata' : 'Data di consegna desiderata o altre esigenze')
+    find('note').textContent = message || (service() ? 'Raccontaci il tuo progetto. Ti confermeremo servizi disponibili e tempistiche.' : 'Descrivici le tue esigenze. Verifichiamo con te specifiche, disponibilità e tempi di consegna.')
     find('presets').hidden = product.value !== 'special-caviar-tins'
     for (const field of [quantity, preferred]) {
       field.disabled = stock || (service() && field===quantity)
@@ -193,7 +202,7 @@
 
   document.addEventListener('click', event => {
     const trigger = event.target.closest('[data-quote]')
-    if (!trigger) return
+    if (!trigger || trigger.hasAttribute("data-work")) return
     event.preventDefault()
     const data = trigger.dataset
     if (data.quote) selectProduct(data.quote)
@@ -261,6 +270,19 @@
         event.clientY < rect.top || event.clientY > rect.bottom) dialog.close()
   })
 
+  find('to-bag').onclick=async()=>{
+    for(const input of [quantity,...rows().map(r=>r.input)]){
+      if(!input.disabled&&!input.reportValidity())return
+    }
+    const items=category()==='tins'
+      ?rows().map(({select,input})=>({size:select.value,quantity:input.valueAsNumber}))
+      :[{preferred:design?'':preferred.value.trim(),quantity:workshop.readQuantity(quantity),unit:category()==='custom'?'lattine':format()[2]}]
+    const contact=Object.fromEntries(['company','fullName','email','destination'].map(key=>[key,form.elements[key].value.trim()]).filter(([,v])=>v))
+    const records=items.map(item=>({...item,slug:product.value,notes:notes.value.trim()}))
+    dialog.close()
+    await workshop.add(records,!!design,contact)
+  }
+
   function orderDetails() {
     if (category() === 'tins') {
       const items = rows()
@@ -284,22 +306,18 @@
     for (const item of find('files').children) {
       const open = item === card && expand
       item.setAttribute('aria-expanded', open)
-      item.title = (open ? 'Riduci ' : 'Ingrandisci ') + (item.matches('.tq-logo') ? 'il logo' : 'l’anteprima 3D')
+      item.title = (open ? 'Riduci ' : 'Ingrandisci ') + 'l’anteprima'
     }
     card.scrollIntoView({block:'nearest'})
   })
   function clearReview() {
     review?.urls.forEach(url => URL.revokeObjectURL(url))
     review = null
-    for (const name of ['logo', 'preview']) {
-      const card = find(name)
-      card.setAttribute('aria-expanded', 'false')
-      card.title = name === 'logo' ? 'Ingrandisci il logo' : 'Ingrandisci l’anteprima 3D'
-      card.querySelector('img').removeAttribute('src')
-      card.hidden = true
-    }
-    download.hidden = find('files').hidden = true
-    download.removeAttribute('href')
+    const card = find('preview')
+    card.setAttribute('aria-expanded', 'false')
+    card.title = 'Ingrandisci l’anteprima'
+    card.querySelector('img').removeAttribute('src')
+    card.hidden = find('files').hidden = true
     find('delivery').textContent = ''
     find('compose')?.removeAttribute('href')
     if (send) {
@@ -308,6 +326,11 @@
     }
   }
   function attach(name, file) {
+    if(name==='logo'){
+      // Keep client source artwork private. Only branded proofs are downloadable.
+      review.logo=file
+      return
+    }
     const url = URL.createObjectURL(file)
     review.urls.push(url)
     review[name] = file
@@ -315,11 +338,6 @@
     card.querySelector('img').src = url
     card.querySelector('.tq-filename').textContent = file.name
     card.hidden = find('files').hidden = false
-    if (name === 'logo') {
-      download.href = url
-      download.download = 'TinCaviar-logo.' + (file.type.split('/')[1] || 'png')
-      download.hidden = false
-    }
   }
   async function deliveryMode() {
     try {
@@ -340,10 +358,11 @@
     showStep(true)
     const mode = send && deliveryMode()
     if (send) send.textContent = 'Preparazione della richiesta…'
-    else if (design) find('delivery').textContent = 'Creazione dell’anteprima 3D…'
+    else if (design) find('delivery').textContent = 'Creazione dell’anteprima…'
     if (design) {
       const {size, finish, gift, logo, scale, ink, logoFile} = design
       details.design = {size, material:design.material, finish, gift, logo, scale, ink}
+      if (logo) Object.assign(details.design,{x:design.x,y:design.y,rotation:design.rotation})
       if (logo && !logoFile?.size) {
         status.textContent = 'File del logo non trovato. Chiudi il modulo e seleziona di nuovo il logo.'
         find('delivery').textContent = ''
@@ -351,18 +370,13 @@
         return
       }
       if (logo) attach('logo', logoFile)
-      let blob
-      try {
-        await design.ready
-        if(review!==current||!dialog.open)return
-        blob=await design.preview?.()
-      } catch { /* Require an explicit opt-out below. */ }
+      const blob=await workshop.designPreview(design)
       if (review !== current || !dialog.open) return
       if (blob?.size) attach('preview', new File([blob], 'TinCaviar-3D.png', {type:'image/png'}))
       else if (send) find('no-preview').hidden = false
       else {
         save.hidden = true
-        status.textContent = 'L’anteprima 3D non è disponibile. Puoi comunque verificare gli altri dati.'
+        status.textContent = 'L’anteprima non è disponibile. Puoi comunque verificare gli altri dati.'
       }
     }
     // The preview offers a local draft. Only the visitor's email app can send it.

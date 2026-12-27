@@ -33,6 +33,7 @@
   trigger.onclick=async()=>{
     await prepareMenu()
     if(menu.open)return
+    print()
     menu.showModal()
     if(!menu.dataset.preview){
       menu.dataset.preview='loading'
@@ -61,17 +62,30 @@
   }
   // Keep below-fold resources off the critical path. Deep links request them immediately.
   const home=document.querySelector('[data-home=true]')
+  // Only the artwork module reads local designs. No file data goes in page URLs.
+  const print=()=>window.artworkReady??=asset('artwork.js')
+  if(document.body.hasAttribute('data-print'))print()
+  function stored(){try{if(localStorage['tc-print'])print()}catch{}}
+  stored()
+  addEventListener('pageshow',stored)
+  addEventListener('storage',e=>{if(e.key==='tc-print')print()})
   const sections=all(home?'#designer,#compare,#assembly,#network,#dining,#faq':'#delivery.network,#anatomy')
+  let workshopStyles
   const near=el=>{
     if(el.id==='anatomy')return asset('packing.js')
     if(el.id==='compare')asset('compare.js')
     if(el.id==='dining')asset('dining.js')
     if(el.id==='network'||el.id==='delivery')asset('network.js')
-    if(home)return asset('styles/'+(el.id==='designer'?'options':el.id)+'.css',true)
+    // Both panels precede the first sticky chapter. Settle their height together,
+    // even on browsers without scroll anchoring. The comparison script waits.
+    if(home && (el.id==='designer'||el.id==='compare')){
+      return workshopStyles??=Promise.all(['options','compare'].map(name=>asset('styles/'+name+'.css',true)))
+    }
+    if(home)return asset('styles/'+el.id+'.css',true)
   }
   const lazy=window.IntersectionObserver&&new IntersectionObserver(entries=>{
     for(const entry of entries)if(entry.isIntersecting)load(entry.target)
-  },{rootMargin:'1550px'})
+  },{rootMargin:'1100px'})
   const jobs=new Map()
   function load(el){
     if(!jobs.has(el)){
@@ -107,6 +121,7 @@
     e.preventDefault()
     e.stopImmediatePropagation()
     if(pending) return
+    print()
     pending=true
     button.setAttribute('aria-busy','true')
     try{
@@ -120,43 +135,12 @@
       pending=false
     }
   },true)
-})()
 
-// Use native scroll position so anchors, trackpads and touch all follow the same path.
-;(() => {
-  const motion=matchMedia('(prefers-reduced-motion: reduce)')
-  // Campaign stills already have their final framing in the 3D camera.
-  const photos=[...document.querySelectorAll('.banner,.feature:not(.portrait) .feature-media')]
-    .filter(frame=>!frame.querySelector('img[src*="/campaign/"]'))
-  if(!photos.length || !window.IntersectionObserver)return
-  const nearby=new Set()
-  let tick=0
-  function move(){
-    tick=0
-    if(motion.matches)return
-    for(const frame of nearby){
-      const img=frame.querySelector('img')
-      const rect=frame.getBoundingClientRect()
-      const progress=(innerHeight-rect.top)/(innerHeight+rect.height)
-      const amplitude=.045
-      img.style.transform='translateY('+((progress-.5)*amplitude*155)+'%) scale('+(1+amplitude*1.95)+')'
-    }
+  if(document.querySelector('.banner,.feature:not(.portrait) .feature-media'))asset('parallax.js').catch(()=>{})
+  function count(){
+    try{document.getElementById('bag-count').textContent=localStorage.getItem('tc-count')||''}catch{}
   }
-  function queue(){
-    if(!tick && !motion.matches && nearby.size)tick=requestAnimationFrame(move)
-  }
-  const observer=new IntersectionObserver(changes=>{
-    for(const change of changes){
-      if(change.isIntersecting)nearby.add(change.target)
-      else nearby.delete(change.target)
-    }
-    queue()
-  },{rootMargin:'60px'})
-  photos.forEach(photo=>observer.observe(photo))
-  motion.addEventListener('change',()=>{
-    for(const f of photos)f.querySelector('img').style.removeProperty('transform')
-    queue()
-  })
-  window.addEventListener('scroll',queue,{passive:true})
-  window.addEventListener('resize',queue)
+  count()
+  addEventListener('pageshow',count)
+  addEventListener('storage',count)
 })()

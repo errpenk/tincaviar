@@ -131,17 +131,81 @@ def special_tin(key):
     tin(0,0,0,.95*r-.029,z-.003 if ajar else z+.105*r,champagne,open=True)
     lid(0,.61*r if ajar else 0,z,r,gold)
 
+def angle(key,view,default):
+    if key=='roe': return (3.15,-8,5.55) if view=='main' else (-2,-6,16)
+    return default
+
+
+def easy_open():
+    from accessories import mesh, die, subtract
+    tin(0,0,0,1.35,.59,open=True)
+    # Keep the original rolled edge and stamp three concentric steps into
+    # the gold sheet. Each bead is continuous with the flat panel beside it.
+    cyl('Cover',(0,0,.598),1.36,.066,gold,.031,n=192)
+    rim(0,0,.665,1.33,gold,.023)
+    profile=[(1.34,.619),(1.34,.644),(1.327,.663),(1.315,.666),
+             (1.304,.663),(1.296,.651),(1.285,.64),(1.265,.639),
+             (1.249,.644),(1.224,.663),(1.212,.666),(1.194,.666),
+             (1.185,.662),(1.18,.653),(1.174,.653),(1.169,.661),(1.157,.664)]
+    for r in (.985,.704,.395):
+        profile.extend([(r+.075,.664),(r+.047,.664),(r+.032,.661),
+                        (r+.015,.649),(r,.64),(r-.018,.639),(r-.036,.645),
+                        (r-.057,.66),(r-.078,.664),(r-.099,.664)])
+    segments=192
+    sheet=[(r*cos(tau*i/segments),r*sin(tau*i/segments),z)
+           for r,z in profile for i in range(segments)]
+    faces=[]
+    for k in range(len(sheet)-segments):
+        j=k+1 if (k+1)%segments else k+1-segments
+        faces.append((k,j,j+segments,k+segments))
+    faces.append(tuple(range(len(sheet)-segments,len(sheet))))
+    faces.append(tuple(reversed(range(segments))))
+    mesh('Stamped lid',sheet,faces,gold)
+    for s in (-1,1):
+        ball('Locating dimple',(s*.525,-.078,.658),(.127,.113,.064),gold)
+
+    # The upper and lower arcs share tangent shoulders. The finger opening
+    # and the slit around the rivet tongue are punched through one sheet.
+    def arc(x,y,rx,ry,a,b,n):
+        return [(x+rx*cos(a+(b-a)*i/n),y+ry*sin(a+(b-a)*i/n)) for i in range(n+1)]
+    outline=arc(0,-.245,.406,.368,-.212,pi+.212,64)
+    outline+=arc(0,-.898,.257,.214,pi+.186,tau-.186,48)
+    finger=arc(0,-.245,.31,.277,0,tau,96)[:-1]
+    tab=die('Pull tab',outline,.697,.717,gold)
+    subtract(tab,die('Finger aperture',finger,.68,.74,gold))
+    slit=arc(0,-.85,.161,.161,-.635,pi+.635,68)
+    slit+=arc(0,-.85,.147,.147,pi+.635,-.635,68)
+    subtract(tab,die('Tongue relief',slit,.68,.74,gold))
+    for s in (-1,1):
+        subtract(tab,cyl('Relief hole',(s*.124,-.942,.71),.022,.08,gold,0,n=32))
+    bevel(tab,.004)
+
+    # Fold the outside and inside edges of the tab back on themselves.
+    def rolled_edge(path,width):
+        verts,faces=[],[]
+        steps=12
+        for i,p in enumerate(path):
+            x,y=Vector(path[(i+1)%len(path)])-Vector(path[i-1])
+            normal=Vector((y,-x)).normalized()
+            for j in range(steps):
+                a=tau*j/steps
+                u,v=Vector(p)+normal*width*cos(a)
+                verts.append((u,v,.716+.019*sin(a)))
+                k=i*steps+j
+                next_j=i*steps+(j+1)%steps
+                faces.append((k,(k+steps)%(len(path)*steps),(next_j+steps)%(len(path)*steps),next_j))
+        mesh('Folded tab edge',verts,faces,gold)
+    rolled_edge(outline,.018)
+    rolled_edge(finger,.022)
+    cyl('Rivet stem',(0,-.85,.68),.077,.08,champagne,.008)
+    cyl('Rivet flange',(0,-.85,.724),.119,.022,gold,.01)
+    rim(0,-.85,.735,.097,champagne,.008)
+    ball('Rivet crown',(0,-.85,.732),(.175,.175,.041),gold)
+
+
 def build(key):
     if key=='easy-open':
-        tin(0,0,0,1.35,.59)
-        rim(0,0,.661,1.128,champagne,.009)
-        # A pressed ring pull with a riveted nose.
-        o=ring('Pull ring',(0,.17,.707),.39,.246,.046,gold,.016)
-        o.scale.x=.75
-        box('Nose',(0,-.246,.7),(.498,.39,.04),gold,.019)
-        box('Thumb',(0,-.421,.699),(.372,.184,.042),gold,.018)
-        cyl('Rivet',(0,-.27,.724),.098,.041,champagne,.018)
-        cyl('Rivet cap',(0,-.27,.744),.065,.017,gold,.008)
+        easy_open()
     elif key=='ot':
         original_tin('ot-1700',-1.06,1.09)
         original_tin('ot-1000',1.06,-1.09)
@@ -167,9 +231,16 @@ def build(key):
         cyl('Shrink wrap',(0,0,.8),1.33,1.61,glass,.066)
         ring('Seal strip',(0,0,1.34),1.336,1.33,.142,white,.002)
     elif key=='roe':
-        tin(0,0,0,1.25,.61,champagne,gold,True)
         from roe import caviar
-        caviar(0,0,1.25,.61,582,orange=True)
+        from machines import place
+        tin(0,0,0,1.15,.69,champagne,gold,True)
+        caviar(0,0,1.15,.69,582,orange=True)
+        def lid():
+            cyl('Pressed lid',(0,0,0),1.155,.044,champagne,.018,n=160)
+            ring('Skirt',(0,0,.058),1.166,1.139,.131,gold,.009)
+            rim(0,0,.117,1.153,gold,.018)
+            ring('Inner lip',(0,0,.027),1.14,1.074,.022,champagne,.008)
+        place(lid,(.24,1.58,1.133),tilt=76)
     elif key=='empty':
         tin(-.7,.38,0,1.04,.5,open=True)
         cyl('Lid',(1.01,-.88,.028),.969,.056,gold,.023)

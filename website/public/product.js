@@ -7,17 +7,19 @@
   const film=one('.film',roll)
   const shots=all('.shot',roll)
   const nav=one('.film-actions',roll)
-  const info=one('.product-info>div')
-  const viewer=one('.product-model')
-  const toggle=one('[data-viewer]')
   const modal=one('.photo-view')
   const enlarge=one('[data-enlarge]',modal)
+  const zoomLayer=document.createElement('span')
   const full=new Image()
-  const desktop=matchMedia('(prefers-reduced-motion:no-preference) and (min-width:811px) and (min-height:545px)')
+  zoomLayer.append(full)
+  enlarge.append(zoomLayer)
+  // Reuse the resolved source, including offline, without preloading distant slides.
+  function backdrop(layer,photo){
+    layer.style.setProperty('--scene-image','url("'+photo.src+'")')
+  }
   const pad=n=>String(n).padStart(2,'0')
   const count=i=>pad(i+1)+' / '+pad(shots.length)
   const limit=n=>Math.min(shots.length-1,Math.max(0,n))
-  const header=one('.header')
   film.tabIndex=0
   film.setAttribute('aria-label','Galleria del prodotto. Usa le frecce per scorrere e Invio per ingrandire.')
   film.addEventListener('keydown',e=>{
@@ -26,25 +28,17 @@
       go(at+(e.key==='ArrowRight'?1:-1))
     }else if(e.key==='Enter')inspect(at)
   })
-  let linked=false,at=-1,frame=0
-  function model(show){
-    if(!viewer || (show && toggle.hidden))return
-    stage.classList.toggle('viewing-model',show)
-    viewer.inert=!show
-    film.inert=nav.inert=show
-    toggle.setAttribute('aria-pressed',show)
-    toggle.textContent=show?'Torna alla galleria':'Anteprima 3D'
+  let at=-1
+  // The custom gallery has room beside the image for the active caption.
+  // Keep the original in each figure for the stacked phone layout.
+  const sideCaption=roll.classList.contains('editorial')?document.createElement('div'):null
+  if(sideCaption){
+    sideCaption.className='gallery-copy'
+    sideCaption.setAttribute('aria-live','polite')
+    roll.append(sideCaption)
   }
-  toggle?.addEventListener('click',()=>model(viewer.inert))
-  if(viewer){
-    const showroom=one('#showroom')
-    // Let assembly.js start the model only when its panel becomes visible.
-    toggle.hidden=!(window.WebGL2RenderingContext && window.IntersectionObserver)
-    const unavailable=()=>{model(false);toggle.hidden=true}
-    showroom.addEventListener('unavailable',unavailable)
-    one('canvas',showroom).addEventListener('webglcontextlost',unavailable)
-    one('canvas',showroom).addEventListener('webglcontextrestored',()=>{toggle.hidden=false})
-  }
+  const credit=one('.render-note strong',stage)
+  const renderLabel=credit.textContent
   function mark(root,n){
     for(const button of all('[data-shift]',root)){
       const target=n+Number(button.dataset.shift)
@@ -55,54 +49,32 @@
     if(index===at)return
     at=index
     stage.classList.toggle('light-frame',shots[at].classList.contains('rendered'))
-    model(false)
+    credit.textContent=shots[at].dataset.credit||renderLabel
+    if(sideCaption)sideCaption.replaceChildren(...all('figcaption > *',shots[at]).map(el=>el.cloneNode(true)))
     shots.forEach((s,n)=>{
       s.setAttribute('aria-hidden',n!==at)
-      if(Math.abs(n-at)<=1)one('img',s).loading='eager'
+      if(Math.abs(n-at)<=1){
+        const photo=one('img',s)
+        photo.loading='eager'
+        if(photo.parentElement.classList.contains('scene'))backdrop(photo.parentElement,photo)
+      }
     })
     all('[data-index]',nav).forEach((b,n)=>b.setAttribute('aria-current',n===at))
     one('.photo-count',nav).textContent=count(at)
     mark(nav,at)
   }
 
-  // The desktop gallery follows native page scroll. Short screens, touch
-  // layouts and reduced motion use a horizontal scroll-snap strip instead.
-  const stride=()=>Math.max(1,(roll.offsetHeight-stage.offsetHeight)/(shots.length-1))
+  // Horizontal browsing leaves vertical scrolling free for the 3D section.
+  function go(index,behavior='auto'){
+    film.scrollTo({left:film.clientWidth*limit(index),behavior})
+  }
   function position(){
-    frame=0
-    if(!linked){
-      select(limit(Math.round(film.scrollLeft/Math.max(1,film.clientWidth))))
-      return
-    }
-    const progress=limit((header.offsetHeight-roll.getBoundingClientRect().top)/stride())
-    select(Math.round(progress))
-    shots[at].style.setProperty('--drift',1.03-.06*(progress-at))
+    select(limit(Math.round(film.scrollLeft/Math.max(1,film.clientWidth))))
   }
-  function queue(){
-    if(!frame)frame=requestAnimationFrame(position)
-  }
-  function mode(){
-    linked=desktop.matches && stage.offsetHeight<=innerHeight-header.offsetHeight
-      && (!info || info.offsetHeight<=innerHeight-header.offsetHeight)
-    roll.classList.toggle('linked-photos',linked)
-    film.scrollLeft=linked?0:Math.max(at,0)*film.clientWidth
-    queue()
-  }
-  function go(index){
-    if(linked){
-      const start=scrollY+roll.getBoundingClientRect().top-header.offsetHeight
-      scrollTo({top:start+limit(index)*stride()})
-    }else film.scrollTo({left:film.clientWidth*limit(index)})
-  }
-  roll.style.setProperty('--slides',shots.length)
   nav.hidden=false
-  mode()
   position()
-  if(info)new ResizeObserver(mode).observe(info)
-  desktop.addEventListener('change',mode)
-  addEventListener('resize',mode)
-  addEventListener('scroll',queue,{passive:true})
-  film.addEventListener('scroll',queue,{passive:true})
+  film.addEventListener('scroll',position,{passive:true})
+  new ResizeObserver(position).observe(film)
   nav.addEventListener('click',e=>{
     const button=e.target.closest('button')
     if(!button)return
@@ -119,18 +91,34 @@
     enlarge.setAttribute('aria-pressed',active)
     enlarge.setAttribute('aria-label',active?'Riduci':'Ingrandisci')
   }
-  function inspect(index){
-    current=limit(index)
-    magnify(false)
+  let shown=0
+  async function inspect(index){
+    const target=current=limit(index)
     const photo=one('img',shots[current])
+    // Keep the photo, background and caption together during slow or rapid turns.
+    if(modal.open && !photo.complete){
+      photo.loading='eager'
+      modal.setAttribute('aria-busy','true')
+      try{await photo.decode()}catch{}
+      if(!modal.open || target!==current)return
+    }
+    modal.removeAttribute('aria-busy')
+    if(modal.open && !photo.naturalWidth){current=shown;return}
+    shown=current
+    magnify(false)
     full.src=photo.src
     full.alt=photo.alt
-    if(!full.isConnected)enlarge.append(full)
+    if(zoomLayer.classList.toggle('scene',!!photo.closest('.scene')))backdrop(zoomLayer,photo)
     one('p',modal).textContent=count(current)+' · '+photo.alt
     mark(modal,current)
     if(!modal.open)modal.showModal()
   }
   one('[data-close]',modal).addEventListener('click',()=>modal.close())
+  modal.addEventListener('close',()=>{
+    modal.removeAttribute('aria-busy')
+    go(shown,'instant')
+    position()
+  })
   for(const btn of all('[data-shift]',modal)){
     btn.addEventListener('click',()=>inspect(current+Number(btn.dataset.shift)))
   }
@@ -210,10 +198,7 @@
       input.value=quantity()+Number(btn.dataset.countStep)
       update()
     }))
-    all('.format input').forEach(el=>el.addEventListener('change',()=>{
-      update()
-      model(true)
-    }))
+    all('.format input').forEach(el=>el.addEventListener('change',update))
     window.addEventListener('pageshow',update)
     update()
   }

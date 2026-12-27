@@ -12,13 +12,14 @@
   const arrows=hero.querySelectorAll('.campaign-arrows button')
   const play=hero.querySelector('.play-toggle')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let slide=0,start,visible=false,paused=false,auto
+  let slide=0,waiting=null,start,visible=false,paused=false,auto
   function schedule(){
     clearTimeout(auto)
     const run=visible && !paused && !document.hidden && !start &&
       !document.querySelector('dialog[open]') && !captions.matches(':focus-within,:has(a:hover)')
+    if(!run && waiting?.automatic)waiting=null
     captions.setAttribute('aria-live',run?'off':'polite')
-    if(run)auto=setTimeout(()=>step(1),2000)
+    if(run && !waiting)auto=setTimeout(()=>step(1,true),4200)
   }
   function playback(stop){
     paused=stop
@@ -27,8 +28,22 @@
     play.setAttribute('aria-label',paused?'Avvia la presentazione':'Metti in pausa la presentazione')
     schedule()
   }
-  function step(delta){
-    slide=(slide+delta+titles.length)%titles.length
+  async function step(delta,automatic=false){
+    clearTimeout(auto)
+    const job=waiting={index:waiting && !waiting.automatic?waiting.index:slide,automatic}
+    // Keep the displayed frame, caption and links together until a replacement is ready.
+    for(let n=0;n<titles.length;n++){
+      job.index=(job.index+delta+titles.length)%titles.length
+      if(job.index===slide)break
+      const photo=photos[job.index]
+      const img=photo.querySelector('img')||photo
+      try{await img.decode()}catch{}
+      if(waiting!==job)return
+      if(img.complete && img.naturalWidth)break
+    }
+    waiting=null
+    if(job.index===slide)return schedule()
+    slide=job.index
     for(let i=0;i<titles.length;i++){
       titles[i].inert=i!==slide
       photos[i].setAttribute('aria-hidden',i!==slide)
@@ -37,7 +52,7 @@
     hero.style.setProperty('--slide',slide*100+'%')
     schedule()
   }
-  playback(reduced.matches)
+  playback(reduced.matches || navigator.connection?.saveData)
   play.onclick=()=>playback(!paused)
   reduced.addEventListener('change',()=>playback(reduced.matches))
   document.addEventListener('visibilitychange',schedule)
@@ -71,13 +86,15 @@
   const stories=[...document.querySelectorAll('.series')].map(section=>{
     const cues=[...section.querySelectorAll('.chapter')]
     const frames=cues.map(c=>c.firstElementChild)
+    const nav=section.querySelector('.chapter-nav')
     const reel=document.createElement('div')
     reel.className='reel'
     function setup(){
       section.classList.toggle('linked',motion.matches)
       if(motion.matches){
         section.prepend(reel)
-        reel.append(...frames)
+        // Keep the pagination on the same sticky stage as the text and images.
+        reel.append(...frames,nav)
         frames.forEach((frame,i)=>{
           frame.inert=i>0
           frame.hidden=i>1
@@ -90,6 +107,7 @@
           frame.hidden=false
           frame.removeAttribute('style')
         })
+        section.append(nav)
         reel.remove()
       }
     }

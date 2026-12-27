@@ -6,12 +6,13 @@ with place(), without parenting, so the studio can measure the whole outline.
 from math import cos, sin, pi, radians
 import bpy
 from mathutils import Vector, Matrix
-from studio import box,cyl,ring,mat,bevel,steel,chrome,gold,black,white,rubber,glass
+from studio import box,cyl,ring,mat,bevel,steel,chrome,gold,black,white,rubber
 
 FRONT = (pi/2,0,0)
 SIDE = (0,pi/2,0)
 
 
+inox=mat('Cabinet steel','#c6c5c3',.78,.342)
 graphite=mat('Gunmetal','#3d4043',.69,.29)
 lens=mat('Display glass','#0d1417',.18,.103)
 lamp=mat('Display warm white','#ffe9b0',.18,.21)
@@ -27,6 +28,16 @@ def place(make, xyz, factor=1, angle=0, tilt=0):
         o.location=Vector(xyz)+R @ (o.location * factor)
         o.rotation_euler=(R @ o.rotation_euler.to_matrix()).to_euler()
         o.scale*=factor
+
+
+def hinged(make,pivot,axis,angle,part_id=1):
+    before=set(bpy.data.objects)
+    place(make,pivot,angle=angle if axis=='Z' else 0,tilt=angle if axis=='X' else 0)
+    for part in set(bpy.data.objects)-before:
+        part['hinge_id']=part_id
+        part['hinge_axis']=axis
+        part['hinge_angle']=angle
+        part['hinge_pivot']=pivot
 
 
 def contour(w,d,r,z,n=10):
@@ -71,37 +82,11 @@ def feet(x,y,h=.12,r=.112):
             cyl('Threaded stem',(i,j,h*.77),r*.82,h*.54,steel,.006,n=48)
 
 
-def bolt(x,y,z,r=.026):
-    cyl('Fastener',(x,y,z),r,.012,chrome,.004,FRONT,n=24)
-    cyl('Hex socket',(x,y-.006,z),r*.48,.004,rubber,.0004,FRONT,n=6)
-
-
 def vents(x,y,z,n,pitch,h):
     for i in range(n):
         pos=y+(i-(n-1)/2)*pitch
         box('Louver rim',(x,pos,z),(.011,pitch*.55,h),steel,.005)
         box('Air intake',(x+.003,pos,z),(.012,pitch*.42,h-.015),black,.005)
-
-
-def key(x,y,z,glyph,r=.072):
-    # Matching physical buttons across the panel family.
-    cyl('Bezel',(x,y,z),r,.042,steel,.007,FRONT,n=48)
-    cyl('Push button',(x,y-.011,z),r*.84,.046,black,.008,FRONT,n=48)
-    y-=.035
-    if glyph=='power':
-        ring('Power symbol',(x,y,z),r*.435,r*.333,.005,gold,.001,FRONT,n=40)
-        box('Break',(x,y-.004,z+r*.39),(r*.34,.006,r*.35),black,.001)
-        box('Power symbol',(x,y-.008,z+r*.38),(r*.085,.004,r*.58),gold,.001)
-    else:
-        box('Minus',(x,y,z),(r*.82,.006,r*.108),white,.002)
-        if glyph=='+':
-            box('Plus',(x,y-.001,z),(r*.108,.006,r*.82),white,.002)
-
-
-def bars(x,y,z,w,h):
-    pad((x,y,z),w,h,.019,lens,h*.08,.004,FRONT)
-    for i in range(10):
-        box('Display bar',(x+(i-4.5)*w*.08,y-.01,z),(w*.051,.005,h*.49),lamp if i<6 else graphite,.002)
 
 
 def tin(x,y,z,r=.36,cap=False):
@@ -115,104 +100,137 @@ def tin(x,y,z,r=.36,cap=False):
         ring('Lid trim',(x,y,z+.673*r),.915*r,.897*r,.009*r,gold,.002*r,n=80)
 
 
+def gasket(name,loc,w,d,r,thickness,height,material,rot=(0,0,0)):
+    # A continuous rounded rectangular section, open in the middle.
+    from accessories import mesh
+    profiles=[(w,d,r,-height/2),(w,d,r,height/2)]
+    profiles.extend((w-2*thickness,d-2*thickness,r-thickness,z)
+                    for z in (height/2,-height/2))
+    loops=[contour(*p) for p in profiles]
+    n=len(loops[0])
+    faces=[]
+    for i in range(4):
+        k,l=n*i,n*((i+1)%4)
+        faces.extend((k+j,k+(j+1)%n,l+(j+1)%n,l+j) for j in range(n))
+    ob=mesh(name,[v for loop in loops for v in loop],faces,material,False)
+    ob.location=loc
+    ob.rotation_euler=rot
+    return bevel(ob,min(height,thickness)*.29)
+
+
 def sealer():
-    feet(1.13,1.08)
-    pad((0,0,.165),2.71,2.52,.118,black,.116,.024)
-    pad((0,0,.576),2.84,2.64,.745,steel,.103,.02)
-    pad((0,0,.962),2.817,2.617,.034,graphite,.099)
-    pad((0,0,.995),2.834,2.634,.049,chrome,.114)
-    pad((0,0,1.032),2.816,2.616,.045,black,.115)
-    # Chamber and fitting plate, visible beneath the formed canopy.
-    pad((0,0,1.057),2.753,2.553,.021,steel,.138,.005)
-    cyl('Seat',(0,-.08,1.092),.905,.06,chrome,.019)
-    cyl('Inlay',(0,-.08,1.118),.857,.057,rubber,.012)
-    ring('Tool guide',(0,-.08,1.15),.729,.706,.021,steel,.005)
-    tin(0,-.08,1.141,.544,True)
-    # A thin, double sided shell avoids an optically solid block.
-    profiles=[(2.785,2.583,.11,1.055),(2.737,2.535,.163,1.501)]
-    for j in range(1,11):
-        a=j*pi/20
-        inset=.51*(1-cos(a))
-        profiles.append((2.737-inset,2.535-inset,.163-.069*(1-cos(a)),1.501+.252*sin(a)))
-    profiles += [(w-.057,d-.057,r-.024,z-.027 if z>1.5 else z-.004)
-                 for w,d,r,z in reversed(profiles)]
-    # Build open underside with annular foot by removing loft's caps.
-    hood=shell('Formed transparent lid',(0,0,0),profiles,glass,0)
-    import bmesh
-    bm=bmesh.new()
-    bm.from_mesh(hood.data)
-    bm.faces.ensure_lookup_table()
-    bm.faces.remove(bm.faces[-1])
-    bm.faces.ensure_lookup_table()
-    bm.faces.remove(bm.faces[0])
-    edges=[e for e in bm.edges if e.is_boundary]
-    bmesh.ops.bridge_loops(bm,edges=edges)
-    for f in bm.faces: f.smooth=len(f.verts)==4
-    bm.to_mesh(hood.data)
-    bm.free()
-    for x in (-.96,.96):
-        box('Lid hinge',(x,1.3,1.028),(.255,.18,.27),graphite,.035)
-        cyl('Hinge pin',(x,1.33,1.14),.099,.296,chrome,.012,SIDE,n=48)
-    pad((0,-1.301,1.061),.73,.177,.084,black,.041,.018)
-    box('Grip inlay',(0,-1.39,1.06),(.56,.011,.018),gold,.004)
-    vents(1.418,0,.574,21,.092,.441)
-    # Inset tactile controls.
-    pad((0,-1.322,.58),2.35,.483,.018,chrome,.047,.005,FRONT)
-    pad((0,-1.334,.58),2.306,.443,.025,black,.038,.007,FRONT)
-    bars(-.65,-1.351,.58,.723,.267)
-    for i,g in enumerate(['-','+','power']):
-        key(-.077+i*.239,-1.36,.58,g,.087)
-    x=.824
-    cyl('Control collar',(x,-1.364,.58),.158,.048,steel,.01,FRONT)
-    cyl('Rotary dial',(x,-1.438,.58),.137,.142,gold,.009,FRONT)
-    cyl('Dial face',(x,-1.51,.58),.119,.018,graphite,.006,FRONT)
-    box('Dial marker',(x,-1.52,.674),(.011,.005,.046),white,.002)
-    for j in range(17):
-        a=(j-8)*.309
-        box('Dial tick',(x+sin(a)*.188,-1.349,.58+cos(a)*.188),
-            (.006,.004,.026 if j%4==0 else .015),steel,.001,(0,a,0))
-    for x in (-1.239,1.239):
-        for z in (.317,.835): bolt(x,-1.32,z)
-
-
-def weight_display(x,y,z,factor=1):
-    # Seven-segment readout shown at tare, no implied capacity.
-    def display():
-        pad((0,0,0),.91,.307,.037,lens,.029,.006,FRONT)
-        for k in (-.257,-.062,.116):
-            for dz in [-.094,.094]:
-                box('Bar',(k,-.021,dz),(.094,.007,.015),lamp,.003)
-            for dx in [-.054,.054]:
-                for dz in [-.047,.047]:
-                    box('Bar',(k+dx,-.021,dz),(.014,.007,.081),lamp,.003)
-        box('Decimal',(-.155,-.021,-.088),(.02,.007,.02),lamp,.003)
-        # Mode indicator.
-        box('Unit icon',(.32,-.021,-.08),(.10,.007,.012),steel,.002)
-        for i in range(3):
-            box('Level',(.284+.036*i,-.021,.067),(.025,.007,.042),steel,.002)
-    place(display,(x,y,z),factor)
+    feet(1.23,.89,.16,.118)
+    pad((0,0,.172),2.79,2.095,.079,rubber,.115,.019)
+    shell('Vacuum chamber',(0,0,0),[
+        (3.0,2.30,.084,.204),(3.0,2.30,.084,1.19),
+        (2.647,1.936,.121,1.19),(2.62,1.91,.132,.836)
+    ],inox,.029)
+    gasket('Vacuum seal',(0,0,1.212),2.915,2.203,.163,.086,.055,rubber)
+    pad((0,0,.883),2.59,1.88,.085,white,.124,.012)
+    for x in (-.812,0,.812):
+        for y in (-.439,.439):
+            tin(x,y,.926,.362)
+    # Flat clear pressure lid on twin pins. Tag the hinge in the asset so
+    # the interactive viewer can use exactly this opening angle.
+    acrylic=mat('Clear pressure plate','#f3f6fa',0,.055)
+    bs=acrylic.node_tree.nodes.get('Principled BSDF').inputs
+    bs['Transmission Weight'].default_value=1
+    bs['IOR'].default_value=1.485
+    pivot=(0,1.155,1.298)
+    for x in (-.985,.985):
+        box('Hinge bracket',(x,1.166,1.117),(.26,.108,.295),graphite,.027)
+        cyl('Pivot',(x,1.155,1.298),.072,.317,chrome,.009,SIDE,n=40)
+    def lid():
+        pad((0,-1.155,0),3.015,2.298,.115,acrylic,.104,.027)
+        gasket('Milled return',(0,-1.155,.054),2.93,2.218,.128,.037,.026,acrylic)
+        for x in (-.985,.985):
+            box('Lid hinge plate',(x,-.099,-.064),(.23,.211,.045),steel,.011)
+            for dx in (-.069,.069):
+                cyl('Lid screw',(x+dx,-.138,.061),.024,.018,chrome,.004,n=24)
+    hinged(lid,pivot,'X',-68)
+    vents(1.498,.206,.508,14,.082,.362)
+    for y in (-.874,.864):
+        for z in (.353,1.036):
+            cyl('Rivet',(1.503,y,z),.026,.018,chrome,.004,SIDE,n=24)
+    # Analogue dial with recessed enamel scale, pointer and stop.
+    pad((0,-1.155,.692),2.225,.74,.032,chrome,.058,.009,FRONT)
+    pad((0,-1.174,.692),2.193,.703,.023,black,.046,.006,FRONT)
+    x,z=-.603,.689
+    cyl('Dial housing',(x,-1.206,z),.287,.064,steel,.016,FRONT)
+    cyl('Enamel dial',(x,-1.238,z),.258,.023,white,.008,FRONT)
+    ring('Polished bezel',(x,-1.248,z),.281,.253,.03,chrome,.008,FRONT)
+    for j in range(29):
+        a=(j-14)*.157
+        box('Gauge tick',(x+sin(a)*.215,-1.252,z+cos(a)*.215),
+            (.009,.004,.046 if j%4==0 else .024),black,0,(0,a,0))
+    box('Needle',(x-.057,-1.258,z+.047),(.237,.008,.014),black,.003,(0,.694,0))
+    cyl('Hub',(x,-1.265,z),.026,.012,graphite,.004,FRONT,n=32)
+    pad((.401,-1.189,.829),.805,.221,.023,lens,.029,.005,FRONT)
+    for i in range(3):
+        x=.067+i*.332
+        pad((x,-1.197,.534),.223,.202,.03,steel,.032,.006,FRONT)
+        pad((x,-1.212,.534),.206,.184,.023,rubber,.026,.004,FRONT)
+        if i==1:
+            box('Stop',(x,-1.226,.534),(.072,.009,.072),white,.004)
+        else:
+            cyl('Button icon',(x,-1.226,.534),.058,.009,white,.002,FRONT,n=3).rotation_euler.y=pi/2 if i==0 else 0
 
 
 def scale():
-    feet(.923,1.091,.118,.123)
-    pad((0,0,.163),2.293,2.733,.103,rubber,.136,.024)
-    pad((0,0,.206),2.352,2.796,.075,chrome,.162,.007)
-    pad((0,.138,.416),2.34,2.503,.376,steel,.134,.042)
-    pad((0,.24,.601),2.276,2.24,.099,black,.113,.016)
-    pad((0,.24,.667),2.158,2.135,.121,graphite,.132,.029)
-    pad((0,.24,.757),2.42,2.338,.137,steel,.149,.032)
-    # Returned edge of the removable weigh pan.
-    pad((0,.24,.716),2.431,2.347,.045,chrome,.151,.009)
-    pad((0,.24,.79),2.388,2.306,.092,steel,.129,.033)
-    def controls():
-        pad((0,.063,0),2.338,.511,.285,steel,.107,.041,FRONT)
-        pad((0,-.078,0),2.293,.462,.056,chrome,.102,.018,FRONT)
-        pad((0,-.103,0),2.238,.409,.037,black,.073,.011,FRONT)
-        weight_display(-.085,-.124,0)
-        key(-.851,-.131,0,'power',.138)
-        key(.618,-.131,0,'-',.114)
-        key(.918,-.131,0,'+',.114)
-    place(controls,(0,-1.167,.389),tilt=-37)
+    display=mat('LCD grey','#abb39e',.16,.27)
+    ink=mat('LCD ink','#101519',.05,.34)
+    brushed=mat('Brushed inox','#c7c6c3',.79,.335)
+    bs=brushed.node_tree.nodes.get('Principled BSDF')
+    tex=brushed.node_tree.nodes.new('ShaderNodeTexNoise')
+    coord=brushed.node_tree.nodes.new('ShaderNodeTexCoord')
+    stretch=brushed.node_tree.nodes.new('ShaderNodeVectorMath')
+    stretch.operation='MULTIPLY'
+    stretch.inputs[1].default_value=(2,290,280)
+    tex.inputs['Scale'].default_value=2
+    bump=brushed.node_tree.nodes.new('ShaderNodeBump')
+    bump.inputs['Strength'].default_value=.21
+    bump.inputs['Distance'].default_value=.0007
+    link=brushed.node_tree.links.new
+    link(coord.outputs['Object'],stretch.inputs[0])
+    link(stretch.outputs[0],tex.inputs['Vector'])
+    link(tex.outputs['Fac'],bump.inputs['Height'])
+    link(bump.outputs[0],bs.inputs['Normal'])
+    feet(.97,.98,.109,.13)
+    pad((0,0,.136),2.34,2.52,.08,rubber,.132,.02)
+    pad((0,0,.19),2.42,2.61,.086,brushed,.149,.019)
+    # Incline the front face by 45 degrees while the rear wall stays vertical.
+    body=pad((0,0,.42),2.42,2.61,.44,brushed,.148,.044)
+    for vertex in body.data.vertices:
+        if vertex.co.y<0 and vertex.co.z>0:vertex.co.y+=.44
+    pad((0,.241,.655),2.1,1.93,.107,rubber,.135,.021)
+    pad((0,.241,.714),2.24,2.033,.073,steel,.129,.014)
+    pad((0,.241,.779),2.435,2.19,.137,brushed,.168,.038)
+    def panel():
+        pad((-.35,-.002,0),1.22,.375,.026,rubber,.051,.009,FRONT)
+        pad((-.35,-.014,0),1.183,.345,.015,display,.042,.006,FRONT)
+        for x in [-.44,-.201]:
+            for z in [-.099,.099]:
+                box('Segment',(x,-.023,z),(.102,.004,.018),ink,.002)
+            for dx in [-.06,.06]:
+                for z in [-.049,.049]:
+                    box('Segment',(x+dx,-.023,z),(.018,.004,.084),ink,.002)
+        cyl('Decimal',(-.327,-.023,-.092),.016,.005,ink,.001,FRONT,n=20)
+        for x in [.495,.858]:
+            pad((x,-.007,0),.296,.306,.029,rubber,.068,.011,FRONT)
+            pad((x,-.019,0),.271,.281,.026,steel,.059,.011,FRONT)
+        ring('Power',(.495,-.034,0),.081,.065,.005,ink,.001,FRONT,n=48)
+        box('Break',(.495,-.038,.074),(.066,.005,.033),steel,.002)
+        box('Switch',(.495,-.043,.061),(.018,.006,.097),ink,.002)
+        box('Tare',(.858,-.034,.065),(.122,.005,.021),ink,.002)
+        box('Tare',(.858,-.034,0),(.022,.005,.145),ink,.002)
+        bpy.ops.object.text_add(location=(-.056,-.024,-.056),rotation=FRONT)
+        g=bpy.context.object
+        g.data.body='g'
+        g.data.size=.195
+        g.data.extrude=.002
+        g.data.materials.append(ink)
+        bpy.ops.object.convert(target='MESH')
+    place(panel,(0,-1.085,.42),tilt=-45)
 
 
 def mould():
@@ -235,175 +253,351 @@ def mould():
     place(lambda:die(.531,.34,8),(.018,-.956,0))
 
 
+def empty_tin(x,y,z,r):
+    # Drawn gold cup with a fine rolled rim.
+    cyl('Cup base',(x,y,z+.042*r),.995*r,.084*r,gold,.021*r,n=64)
+    ring('Cup wall',(x,y,z+.31*r),r,.964*r,.56*r,gold,.012*r,n=64)
+    ring('Rolled rim',(x,y,z+.58*r),1.019*r,.957*r,.053*r,gold,.021*r,n=64)
+    ring('Foot seam',(x,y,z+.081*r),1.005*r,.96*r,.036*r,gold,.014*r,n=64)
+
+
+def paddle(material):
+    from accessories import sculpt
+    sculpt('Portion spatula',[
+        (-.65,.018,.024,0,.009),(-.63,.085,.023,0,.016),
+        (-.58,.116,.022,0,.021),(-.46,.125,.022,0,.022),
+        (-.28,.101,.022,0,.021),(-.11,.062,.025,0,.019),
+        (.13,.062,.023,0,.022),(.51,.083,.024,0,.023),
+        (.61,.077,.024,0,.021),(.65,.038,.024,0,.018),
+        (.65,.005,.024,0,.004)],material,.59)
+
+
 def station():
-    place(sealer,(-.784,.194,0),.55,6)
-    place(scale,(.746,.252,0),.434,-10)
-    tin(.759,.358,.434*.836,.259)
-    # Output group at the front of the bench.
-    for i,(x,y) in enumerate([(-.095,-.832),(.541,-.881),(1.166,-.806)]):
-        for j in range((2,1,1)[i]):
-            tin(x,y,j*.179,.267,True)
+    from roe import caviar
+    blue=mat('Midnight enamel','#102345',.4,.29)
+    shell('Repacking tray',(0,0,0),[
+        (3.51,2.77,.172,0),(3.59,2.85,.19,.023),
+        (3.68,2.94,.207,.135),(3.68,2.94,.207,.154),
+        (3.611,2.871,.192,.154),(3.514,2.774,.166,.057),
+        (3.466,2.726,.151,.044)
+    ],inox,.008)
+    floor=.044
+    x,y,r=-.799,.435,.774
+    cyl('Original tin base',(x,y,floor+.022),r,.044,gold,.009,n=96)
+    ring('Original tin wall',(x,y,floor+.251),r,r-.017,.461,blue,.006,n=128)
+    ring('Lacquered interior',(x,y,floor+.245),r-.016,r-.023,.45,gold,.002,n=128)
+    for z in (.034,.478):
+        ring('Gold seam',(x,y,floor+z),r+.007,r-.025,.025,gold,.009,n=128)
+    caviar(x,y,r,floor+.488,371,subdivisions=2,packed=True)
+    place(scale,(.84,.438,floor),.515)
+    empty_tin(.84,.563,floor+.8475*.515,.293)
+    for xx in (-1.176,-.431):
+        empty_tin(xx,-.81,floor,.300)
+    cyl('Loose lid',(.326,-.688,floor+.034),.308,.068,gold,.014,n=80)
+    ring('Lid bead',(.326,-.688,floor+.069),.301,.279,.014,gold,.006,n=80)
+    place(lambda:paddle(white),(.969,-1.154,floor),.915,4)
 
 
-def handle(x,y,z,w,material,depth=.152,r=.037):
-    for i in [-1,1]:
-        a=x+i*(w/2-r*1.35)
-        cyl('Pull mount',(a,y-.007,z),r*1.12,.025,graphite,.006,FRONT,n=40)
-        cyl('Pull arm',(a,y-depth/2,z),r*.76,depth,material,.008,FRONT,n=40)
-    cyl('Pull',(x,y-depth,z),r,w,material,r*.29,SIDE,n=48)
+def standby(x,y,z,w,h):
+    """Inactive controller, without implied process settings."""
+    pad((x,y,z),w,h,.035,lens,h*.14,.005,FRONT)
+    for i in [-1,0,1]:
+        box('Standby segment',(x+w*i*.143,y-.019,z),(w*.093,.005,h*.054),lamp,0)
 
 
-def sterilizer():
-    feet(1.118,.829,.127,.104)
-    pad((0,0,.172),2.608,1.971,.122,graphite,.106,.017)
-    shell('Sterilizer housing',(0,0,0),[
-        (2.736,2.127,.075,.216),(2.736,2.127,.075,1.056),
-        (2.433,1.812,.066,1.056),(2.433,1.812,.066,.646)
-    ],white,.015)
-    shell('Basket',(0,0,0),[
-        (2.408,1.789,.066,.654),(2.408,1.789,.066,1.058),
-        (2.356,1.737,.06,1.058),(2.356,1.737,.06,.696)
-    ],steel,.01)
-    pad((0,0,.715),2.32,1.692,.036,graphite,.061,.01)
-    for i in range(-14,15):
-        cyl('Rack wire',(i*.077,0,.74),.011,1.666,chrome,.002,FRONT,n=12)
-    for i in range(-2,3):
-        cyl('Rack divider',(0,i*.37,.735),.015,2.281,steel,.003,SIDE,n=16)
-    for x in [-.747,0,.747]:
-        for y in [-.393,.393]:
-            tin(x,y,.75,.344)
-    # Ribbed, hinged lid with a polished liner.
-    def lid():
-        pad((0,-1.03,.024),2.735,2.083,.116,white,.082,.026)
-        pad((0,-1.03,-.034),2.513,1.904,.049,graphite,.072,.012)
-        pad((0,-1.03,-.06),2.388,1.766,.054,steel,.057,.015)
-        for x in [-1.052,1.052]:
-            pad((x,-1.032,-.087),.105,1.622,.017,graphite,.041,.002)
-            pad((x,-1.032,-.097),.073,1.541,.027,white,.029,.006)
-        handle(0,-2.066,.022,.971,steel,.157,.041)
-        for x in (-.923,.923):
-            for y in (-1.771,-.272):
-                cyl('Liner fastener',(x,y,-.089),.035,.014,chrome,.004,n=24)
-                cyl('Hex socket',(x,y,-.097),.016,.005,graphite,.001,n=6)
-    place(lid,(0,1.004,1.119),tilt=-81)
-    for x in [-.84,.84]:
-        cyl('Lid hinge',(x,1.014,1.087),.073,.434,chrome,.013,SIDE,n=40)
-        box('Support',(x,.982,1.045),(.382,.14,.088),graphite,.016)
-    vents(1.368,.29,.573,12,.075,.406)
-    pad((0,-1.063,.622),2.504,.602,.015,steel,.039,.004,FRONT)
-    pad((0,-1.075,.622),2.468,.566,.02,white,.027,.005,FRONT)
-    pad((-.526,-1.088,.614),1.136,.334,.036,black,.064,.008,FRONT)
-    key(-.916,-1.112,.614,'power',.099)
-    bars(-.41,-1.112,.614,.632,.215)
-    handle(.536,-1.091,.63,.916,gold,.136,.049)
+def sterilizer(closed=False):
+    feet(.88,.636,.122,.098)
+    # The profile is swept from the back wall towards the opening.
+    shell('Insulated cabinet',(0,0,1.103),[
+        (2.12,1.974,.043,-.817),(2.12,1.974,.043,.818),
+        (1.862,1.74,.048,.818),(1.862,1.74,.048,-.654)
+    ],inox,.019,FRONT)
+    gasket('Door seal',(0,-.83,1.103),1.967,1.85,.092,.032,.036,rubber,FRONT)
+    box('Top fascia',(0,0,2.26),(2.119,1.633,.338),inox,.022)
+    box('Fascia gap',(0,-.802,2.088),(2.044,.021,.013),graphite,.004)
+    standby(-.094,-.823,2.26,.972,.178)
+    cyl('Selector rim',(.718,-.839,2.26),.125,.065,graphite,.012,FRONT)
+    cyl('Selector',(.718,-.889,2.26),.114,.095,steel,.013,FRONT)
+    box('Index',(.718,-.939,2.344),(.009,.005,.038),black,.001)
+    # Concentric fan guard and side runners visible through the open door.
+    cyl('Fan inlet',(0,.646,1.526),.33,.039,rubber,.01,FRONT,n=72)
+    for radius in (.10,.153,.207,.261,.315):
+        ring('Fan guard',(0,.608,1.526),radius,radius-.015,.014,steel,.004,FRONT,n=64)
+    for a in range(4):
+        box('Radial guard',(0,.598,1.526),(.014,.012,.645),steel,.003,(0,a*pi/4,0))
+    cyl('Fan hub',(0,.59,1.526),.063,.025,graphite,.005,FRONT,n=32)
+    for side in (-1,1):
+        for i in range(6):
+            box('Tray slide',(side*.897,-.084,.433+i*.236),(.066,1.273,.039),steel,.009)
+        for y in (-.583,.41):
+            box('Shelf support',(side*.912,y,1.073),(.041,.032,1.52),chrome,.009)
+    for z in (.47,1.178):
+        for y in [-.703,.495]:
+            cyl('Shelf crossbar',(0,y,z),.018,1.787,chrome,0,SIDE,n=12)
+        for i in range(32):
+            cyl('Rack wire',(-.861+.0555*i,-.104,z+.013),.008,1.203,steel,0,FRONT,n=10)
+        for i in range(13):
+            cyl('Shelf wire',(0,-.648+i*.091,z-.002),.007,1.76,steel,0,SIDE,n=10)
+    for x in (-.558,0,.558):
+        empty_tin(x,-.29,1.199,.236)
+    place(lambda:paddle(steel),(.064,-.427,.491),.922,8)
+    # Curved pair of metal tweezers on the lower shelf.
+    for sign in (-1,1):
+        box('Forceps',(-.053,-.006+sign*.043,.515),(1.13,.027,.048),steel,.009,(0,0,sign*.066))
+    for z in (.44,1.77):
+        box('Hinge mount',(1.062,-.818,z),(.075,.134,.198),steel,.013)
+        cyl('Hinge pin',(1.068,-.901,z),.052,.243,chrome,.008,n=32)
+    def door():
+        box('Insulated door',(-1.064,0,0),(2.106,.155,1.958),inox,.03)
+        pad((-1.064,.078,0),1.857,1.717,.035,steel,.066,.013,FRONT)
+        gasket('Inner return',(-1.064,.098,0),1.789,1.651,.064,.043,.017,chrome,FRONT)
+        pad((-1.064,.099,0),1.687,1.554,.027,inox,.053,.011,FRONT)
+        for z in (-.43,.43):
+            cyl('Pull boss',(-1.887,-.146,z),.051,.15,steel,.008,FRONT,n=32)
+        cyl('Door pull',(-1.887,-.223,0),.044,.954,steel,.013,n=32)
+    pivot=(1.068,-.901,1.103)
+    if closed: place(door,pivot)
+    else: hinged(door,pivot,'Z',124)
+    vents(1.055,.069,2.25,14,.061,.17)
+
+
+def caster():
+    cyl('Swivel plate',(0,0,.246),.105,.046,steel,.006,n=32)
+    cyl('Swivel collar',(0,0,.212),.072,.048,chrome,.008,n=32)
+    cyl('Tyre',(0,-.031,.106),.106,.087,rubber,.018,SIDE,n=44)
+    for side in (-1,1):
+        cyl('Wheel hub',(side*.046,-.031,.106),.073,.022,steel,.006,SIDE,n=40)
+        box('Wheel fork',(side*.066,-.017,.152),(.022,.082,.141),inox,.009,(.36,0,0))
+        cyl('Axle',(side*.081,-.031,.106),.031,.015,graphite,.004,SIDE,n=24)
+    box('Brake pedal',(0,-.135,.179),(.117,.089,.02),graphite,.005,(.29,0,0))
 
 
 def cold_table():
-    feet(1.271,.471,.231,.077)
-    box('Ventilated base',(0,0,.264),(2.87,1.234,.09),graphite,.013)
-    box('Cabinet',(0,.043,.907),(2.96,1.224,1.23),steel,.019)
-    box('Door reveals',(0,-.578,.89),(2.926,.07,1.164),rubber,.01)
-    for x in [-.913,.164]:
-        box('Cold door',(x,-.625,.898),(1.057,.115,1.176),steel,.019)
-        box('Grip channel',(x,-.688,1.344),(.951,.039,.145),graphite,.014)
-        box('Grip rail',(x,-.718,1.393),(.957,.055,.063),steel,.01)
-        box('Hem',(x,-.724,1.361),(.936,.048,.009),chrome,.004)
-        for z in (.37,1.43):
-            box('Hinge tab',(x-.5,-.692,z),(.054,.031,.083),chrome,.006)
-    box('Condenser cover',(1.081,-.623,.891),(.731,.106,1.183),steel,.016)
-    pad((1.081,-.681,1.292),.599,.256,.024,black,.031,.004,FRONT)
-    bars(.999,-.699,1.292,.298,.112)
-    key(1.251,-.693,1.292,'power',.075)
-    for i in range(13):
-        z=.431+i*.053
-        box('Grille',(1.081,-.681,z),(.567,.024,.029),rubber,.005)
-        box('Louver',(1.081,-.69,z+.014),(.556,.019,.016),chrome,.005,(.32,0,0))
-    vents(1.479,-.007,.706,20,.046,.576)
-    # Continuous work surface and upstand.
-    box('Seal',(0,0,1.532),(2.963,1.328,.04),black,.01)
-    box('Bench',(0,0,1.592),(3.066,1.427,.108),steel,.019)
-    box('Rear trim',(0,.671,1.703),(3.061,.072,.182),steel,.014)
-    for x,y,n in [(-1.06,.139,3),(-.637,.081,2),(-.917,-.255,1)]:
-        for i in range(n):
-            tin(x,y,1.646+i*.117,.174)
+    for x in (-1.384,1.384):
+        for y in (-.501,.501):
+            place(caster,(x,y,0),angle=(-17 if x<0 else 21)+(180 if y>0 else 0))
+    box('Ventilated base',(0,0,.286),(3.085,1.294,.067),graphite,.012)
+    # Two insulated bays with separate hinges at their outer edges.
+    box('Compressor housing',(1.192,.047,.954),(.813,1.309,1.254),inox,.018)
+    box('Back',(-.4,.65,.954),(2.395,.102,1.254),inox,.012)
+    for z in (.37,1.533):
+        box('Insulated deck',(-.4,.003,z),(2.396,1.213,.093),inox,.01)
+    for x in (-1.555,-.4,.755):
+        box('Cold room upright',(x,.004,.95),(.084,1.213,1.163),inox,.01)
+    for side,x in [(-1,-.985),(1,.184)]:
+        gasket('Magnetic seal',(x,-.608,.95),1.144,1.162,.045,.028,.025,rubber,FRONT)
+        for z in (.754,1.106):
+            for sign in (-1,1):
+                box('Rack runner',(x+.494*sign,.025,z-.027),(.046,1.079,.034),steel,.005)
+            for y in (-.497,.55):
+                cyl('Stainless shelf rail',(x,y,z),.015,1.012,chrome,.002,SIDE,n=16)
+            for i in range(22):
+                cyl('Shelf rod',(x+(i-10.5)*.046,.026,z+.012),.0075,1.058,steel,0,FRONT,n=10)
+            for y in (-.244,.026,.296):
+                cyl('Rack brace',(x,y,z),.008,1.012,chrome,0,SIDE,n=10)
+        pivot=(x+side*.573,-.713,.95)
+        for z in (.409,1.366):
+            box('Hinge tab',(pivot[0],-.656,z),(.041,.114,.079),steel,.006)
+            cyl('Door pin',(pivot[0],pivot[1],z),.022,.106,chrome,.004,n=24)
+        def door():
+            dx=-side*.573
+            box('Cold door',(dx,.041,0),(1.136,.107,1.196),inox,.017)
+            pad((dx,.1,0),1.025,1.036,.044,steel,.045,.009,FRONT)
+            gasket('Door liner',(dx,.124,0),.99,.991,.05,.024,.016,chrome,FRONT)
+            pad((dx,.122,0),.939,.942,.012,inox,.044,.005,FRONT)
+            box('Grip channel',(dx,-.012,.51),(1.088,.02,.111),graphite,.009)
+            box('Grip rail',(dx,-.046,.554),(1.131,.067,.056),steel,.011)
+            box('Returned hem',(dx,-.07,.527),(1.115,.019,.011),chrome,.004)
+        hinged(door,pivot,'Z',side*113,1 if side<0 else 2)
+    box('Condenser cover',(1.186,-.663,.95),(.794,.106,1.201),inox,.016)
+    pad((1.186,-.721,1.365),.573,.181,.028,rubber,.028,.005,FRONT)
+    standby(1.135,-.737,1.365,.401,.143)
+    for sign in [-1,1]:
+        cyl('Control arrow',(1.399,-.74,1.365+sign*.037),.024,.012,white,.001,
+            (pi/2,0 if sign==1 else pi,0),n=3)
+    for i in range(11):
+        z=.446+i*.069
+        box('Grille',(1.186,-.716,z),(.637,.015,.04),rubber,.005)
+        box('Louver',(1.186,-.726,z+.019),(.633,.021,.019),steel,.005,(.32,0,0))
+    vents(1.592,.011,.787,20,.047,.55)
+    box('Seal',(0,0,1.578),(3.195,1.369,.037),black,.009)
+    box('Worktop',(0,0,1.644),(3.315,1.515,.102),inox,.015)
+    box('Rear plenum',(0,.684,1.824),(3.31,.14,.269),inox,.013)
+    for side in (-1,1):
+        box('Raised side',(side*1.615,-.064,1.824),(.074,1.369,.269),inox,.011)
+    for i in range(27):
+        for z in (1.833,1.885):
+            box('Air slot',((i-13)*.11,.612,z),(.086,.009,.025),rubber,.004)
 
 
 def cooler():
-    ivory=mat('Warm grey polyethylene','#e6e4dc',0,.47)
-    charcoal=mat('Marine charcoal','#252d31',0,.37)
-    feet(1.059,.589,.1,.132)
-    shell('Casing',(0,0,0),[
-        (2.505,1.56,.158,.073),(2.575,1.63,.176,.162),
-        (2.659,1.714,.205,1.3),(2.728,1.783,.188,1.358),
-        (2.728,1.783,.188,1.524)
-    ],ivory,.027)
-    pad((0,0,1.531),2.651,1.706,.062,charcoal,.168,.017)
-    pad((0,0,1.68),2.758,1.816,.255,white,.193,.041)
-    pad((0,0,1.799),2.581,1.646,.065,white,.134,.021)
-    # Integrated side pull handles and elastomer latches.
-    for sign in (-1,1):
-        for y in [-.478,.478]:
-            box('Handle rest',(sign*1.396,y,1.388),(.36,.188,.273),ivory,.049)
-            cyl('Through pin',(sign*1.578,y,1.362),.05,.011,graphite,.004,SIDE,n=40)
-        box('Carry rail',(sign*1.516,0,1.379),(.144,1.089,.154),charcoal,.058)
-        box('Grip',(sign*1.526,0,1.391),(.156,.642,.17),rubber,.048)
-        x=sign*.841
-        pad((x,-.903,1.425),.236,.636,.089,charcoal,.079,.014,FRONT)
-        pad((x,-.945,1.414),.144,.44,.066,rubber,.038,.019,FRONT)
-        cyl('Catch',(x,-.971,1.657),.067,.268,graphite,.023,SIDE,n=48)
-        cyl('Latch paddle',(x,-.958,1.151),.069,.323,black,.023,SIDE,n=48)
-        for y in [-1,1]:
-            cyl('Latch pin',(x+.135*y,-.971,1.658),.036,.008,steel,.003,SIDE,n=32)
-        box('Latch marker',(x,-.98,1.361),(.082,.012,.019),gold,.004)
-        box('Grip stop',(x,.91,1.538),(.386,.117,.23),charcoal,.028)
-    pad((0,-.897,1.631),.81,.108,.073,charcoal,.053,.006,FRONT)
-    # Drain plug.
-    cyl('Drain flange',(1.31,-.383,.312),.129,.08,ivory,.013,SIDE)
-    cyl('Drain cap',(1.375,-.383,.312),.109,.089,charcoal,.016,SIDE)
-    box('Thumb grip',(1.43,-.383,.312),(.052,.155,.037),graphite,.014)
+    foam=mat('Expanded polystyrene','#f3f3f5',0,.76)
+    nodes=foam.node_tree.nodes
+    link=foam.node_tree.links.new
+    coord=nodes.new('ShaderNodeTexCoord')
+    cells=nodes.new('ShaderNodeTexVoronoi')
+    cells.feature='DISTANCE_TO_EDGE'
+    cells.inputs['Scale'].default_value=47
+    bump=nodes.new('ShaderNodeBump')
+    bump.inputs['Strength'].default_value=.7
+    bump.inputs['Distance'].default_value=.009
+    link(coord.outputs['Object'],cells.inputs['Vector'])
+    ramp=nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].color=(.58,.59,.62,1)
+    ramp.color_ramp.elements[1].position=.118
+    ramp.color_ramp.elements[1].color=(.98,.98,1,1)
+    link(cells.outputs['Distance'],ramp.inputs[0])
+    link(ramp.outputs[0],nodes.get('Principled BSDF').inputs['Base Color'])
+    link(cells.outputs['Distance'],bump.inputs['Height'])
+    link(bump.outputs[0],nodes.get('Principled BSDF').inputs['Normal'])
+    # Hollow moulding with a rebate for the removable lid.
+    shell('Insulated walls',(0,0,0),[
+        (2.79,1.98,.082,0),(2.8,1.99,.084,1.21),
+        (2.627,1.817,.063,1.21),(2.627,1.817,.063,1.146),
+        (2.42,1.61,.062,1.146),(2.401,1.591,.068,.173)
+    ],foam,.019)
+    shell('Plug lid',(.12,1.39,.989),[
+        (2.8,1.99,.084,-.085),(2.8,1.99,.084,.085),
+        (2.614,1.804,.06,.085),(2.614,1.804,.06,.145),
+        (2.40,1.59,.05,.145),(2.40,1.59,.05,.179)
+    ],foam,.016,(radians(77),0,0))
 
 
 def ice_packs():
-    ice=mat('Chilled polymer','#9cbccc',0,.31)
-    blue=mat('Cooling insert','#718fa0',0,.29)
-    mark=mat('Embossed symbol','#d8e6e8',0,.32)
-    def pack():
-        pad((0,0,.922),1.136,1.844,.231,ice,.118,.043,FRONT)
-        pad((0,0,.922),1.149,1.844,.042,blue,.116,.016,FRONT)
-        pad((0,-.121,.922),1.026,1.728,.044,ice,.093,.017,FRONT)
-        # Molded gripping ribs.
-        for x in (-.371,-.246,-.121,.004,.129,.254,.379):
-            for z in (.488,1.356):
-                pad((x,-.145,z),.075,.604,.044,ice,.037,.019,FRONT)
-        # Raised snowflake.
+    from accessories import mesh
+    from math import exp
+    # White opaque laminate around a frozen core. Patchy rime catches
+    # the light at two scales without tinting the whole pack blue.
+    ice=mat('Frozen pouch','#edf0f1',0,.44)
+    film=mat('Welded film','#f4f6f7',0,.33)
+    mark=mat('Frost emboss','#9daeb7',.23,.37)
+    tree=ice.node_tree
+    bs=tree.nodes.get('Principled BSDF')
+    bs.inputs['Coat Weight'].default_value=.15
+    bs.inputs['Coat Roughness'].default_value=.33
+    coords=tree.nodes.new('ShaderNodeTexCoord')
+    def crystals(scale,detail):
+        node=tree.nodes.new('ShaderNodeTexNoise')
+        node.inputs['Scale'].default_value=scale
+        node.inputs['Detail'].default_value=detail
+        tree.links.new(coords.outputs['Object'],node.inputs['Vector'])
+        return node.outputs['Fac']
+    frost=crystals(5,5)
+    frost_ramp=tree.nodes.new('ShaderNodeValToRGB')
+    frost_ramp.color_ramp.elements[0].position=.32
+    frost_ramp.color_ramp.elements[0].color=(.56,.62,.65,1)
+    frost_ramp.color_ramp.elements[1].position=.69
+    frost_ramp.color_ramp.elements[1].color=(1,1,1,1)
+    tree.links.new(frost,frost_ramp.inputs[0])
+    fine=crystals(130,2)
+    flecks=tree.nodes.new('ShaderNodeMixRGB')
+    flecks.blend_type='MULTIPLY'
+    flecks.inputs[0].default_value=.31
+    tree.links.new(frost_ramp.outputs[0],flecks.inputs[1])
+    tree.links.new(fine,flecks.inputs[2])
+    tree.links.new(flecks.outputs[0],bs.inputs['Base Color'])
+    tree.links.new(frost,bs.inputs['Roughness'])
+    grit=tree.nodes.new('ShaderNodeBump')
+    grit.inputs['Strength'].default_value=.44
+    grit.inputs['Distance'].default_value=.006
+    tree.links.new(fine,grit.inputs['Height'])
+    tree.links.new(grit.outputs[0],bs.inputs['Normal'])
+
+    def pouch(upper):
+        # The frozen centres stack flat. Only the film puckers at the weld.
+        a=radians(-5 if upper else 9)
+        dx,dy=(-.21,-.29) if upper else (.21,.29)
+        base=.244 if upper else 0
+        def surface(x,y,z):
+            u=x*cos(a)-y*sin(a)+dx
+            v=x*sin(a)+y*cos(a)+dy
+            margin=max(abs(x)/1.22,abs(y)/.765)
+            edge=exp(-((margin-.962)/.065)**2)
+            along=x if abs(y)/.765>abs(x)/1.22 else y
+            crease=sin(42*along+7*margin)+.52*cos(67*along-9*margin)
+            corner=min(abs(x)/1.22,abs(y)/.765)**4
+            z+=edge*(.004+.008*corner)*crease
+            z+=.007*exp(-((margin-.79)/.13)**2)*sin(7*x+y)*cos(10*y-3*x)
+            return u,v,base+z
+
+        # Loft rounded rectangular sections from the flat base to a firm
+        # crown. Include the straight sides in the sampling of each loop.
+        def loft(name,profile,m,closed=False):
+            verts,faces=[],[]
+            for w,h,r,z in profile:
+                ring=[]
+                for k in range(4):
+                    sx,sy=((1,1),(-1,1),(-1,-1),(1,-1))[k]
+                    for i in range(9):
+                        t=pi*.5*(k+i/8)
+                        ring.append((sx*(w-r)+r*cos(t),sy*(h-r)+r*sin(t)))
+                    n=36 if k%2==0 else 24
+                    for i in range(1,n):
+                        q=1-2*i/n
+                        ring.append((sx*(w-r)*q,sy*h) if k%2==0 else (sx*w,sy*(h-r)*q))
+                verts.extend(surface(x,y,z) for x,y in ring)
+            n=len(ring)
+            for k in range(len(profile) if closed else len(profile)-1):
+                a=k*n
+                b=(a+n)%len(verts)
+                for i in range(n):
+                    j=(i+1)%n
+                    faces.append((a+i,a+j,b+j,b+i))
+            if not closed:
+                faces.append(tuple(reversed(range(n))))
+                faces.append(tuple(range(len(verts)-n,len(verts))))
+            mesh(name,verts,faces,m)
+
+        loft('Frozen core',[
+            (.25,.16,.07,.002),(.70,.40,.12,.002),(.98,.56,.14,.006),
+            (1.105,.651,.105,.015),(1.149,.692,.090,.034),
+            (1.187,.731,.075,.082),(1.207,.752,.061,.105),
+            (1.22,.765,.055,.113),(1.22,.765,.055,.123),
+            (1.199,.743,.069,.136),(1.173,.719,.086,.173),
+            (1.146,.692,.092,.203),(1.11,.659,.10,.220),
+            (1.043,.605,.112,.228),(.91,.522,.129,.232),
+            (.78,.46,.14,.235),(.56,.34,.12,.239),(.31,.20,.09,.241),
+            (.09,.06,.04,.241)],ice)
+        loft('Thermal weld',[(1.215+t,.760+t,.052+t,z) for t,z in [
+            (0,.112),(.079,.111),(.083,.114),(.083,.121),(.078,.124),
+            (.066,.124),(.061,.127),(.057,.124),(.034,.124),(.030,.127),
+            (.026,.124),(.012,.124),(0,.121)]],film,True)
+        # A single shallow embossed snowflake with continuous branches.
+        outline=[]
         for i in range(6):
-            a=i*pi/3
-            def arm(length,r,t,g):
-                box('Frost',(r*sin(a)+t*cos(a),-.154,.922+r*cos(a)-t*sin(a)),
-                    (.015,.022,length),mark,.005,(0,a+g,0))
-            arm(.214,.107,0,0)
-            for s in (-1,1): arm(.099,.146,.032*s,s*.78)
-        # Sealed fill neck.
-        cyl('Neck',(.343,0,1.845),.084,.057,blue,.008,n=48)
-        cyl('Closure',(.343,0,1.89),.103,.076,white,.014,n=48)
-        cyl('Cap',(.343,0,1.934),.085,.019,white,.005,n=48)
-        ring('Closure band',(.343,0,1.865),.105,.099,.009,steel,.002,n=48)
-    place(pack,(-.729,.437,0),angle=6)
-    place(pack,(.452,-1.035,.119),angle=-13,tilt=-90)
-    place(pack,(.547,-.916,.403),angle=2,tilt=-90)
+            t=i*pi/3+pi/2
+            for x,y in [(.01559,-.009),(.094,-.009),(.157,-.072),
+                        (.170,-.059),(.120,-.009),(.203,-.009),(.203,.009),
+                        (.120,.009),(.170,.059),(.157,.072),(.094,.009)]:
+                outline.append((x*cos(t)-y*sin(t),x*sin(t)+y*cos(t)))
+        n=len(outline)
+        points=[surface(x,y,z) for z in (.239,.245) for x,y in outline]
+        faces=[tuple(reversed(range(n))),tuple(range(n,2*n))]
+        faces.extend((i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n))
+        bevel(mesh('Frost motif',points,faces,mark,False),.0015)
+    pouch(False)
+    pouch(True)
 
 
 def angle(key,view,default):
-    if key=="ice-packs": return (4,-8,5.4) if view=="main" else (-3,-7,7.8)
+    if key=="ice-packs": return (2.4,-8,6.65) if view=="main" else (-2,-6,16)
+    if key=='cooler': return (3.5,-8,5.6) if view=='main' else (-4,-7,11)
     if key=='scale': return (3.3,-8,4.35) if view=='main' else (-2,-7,8)
-    if key=='sterilizer' and view=='main': return (4,-8,5.75)
+    views={
+        'station':((.8,-8,9.7),(-1,-3,19)),
+        'sealer':((2.9,-8,5.18),(-2.2,-6,9)),
+        'sterilizer-closed':((-2.5,-9,2.46),(4.5,-9,3.8)),
+        'sterilizer':((-2.5,-9,2.46),(-4.3,-9,4.2)),
+        'cold-table':((.82,-9,2.58),(-2.2,-9,3.8))
+    }
+    if key in views:return views[key][int(view=='detail')]
     return default
 
 
 def build(key):
     products = {
         'sealer': sealer, 'station': station, 'scale': scale, 'mould': mould,
-        'sterilizer': sterilizer, 'cold-table': cold_table,
+        'sterilizer': sterilizer, 'sterilizer-closed': lambda:sterilizer(True), 'cold-table': cold_table,
         'cooler': cooler, 'ice-packs': ice_packs,
     }
     products[key]()

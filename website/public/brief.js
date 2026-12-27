@@ -23,6 +23,8 @@
     if(count)count.textContent=pad(n+1)+' / '+pad(shots.length)
     angles.forEach((button,i)=>button.setAttribute('aria-current',i===n))
     shots.forEach((shot,i)=>shot.parentElement.tabIndex=i===n?0:-1)
+    // Keep Enter on the visible shot after an arrow key or a swipe.
+    if(frames.contains(document.activeElement))shots[n].parentElement.focus({preventScroll:true})
   }
   angles.forEach((button,i)=>button.onclick=()=>frames.scrollTo({left:i*frames.clientWidth}))
   function magnify(on,x=50,y=50){
@@ -30,6 +32,34 @@
     focus.classList.toggle('zoomed',on)
     zoom.setAttribute('aria-pressed',on)
     zoom.setAttribute('aria-label',on?'Ripristina l’immagine':'Ingrandisci il dettaglio')
+  }
+  // Keep the gallery usable even before the 3D viewer loads or without WebGL.
+  const door=document.querySelector('[data-gallery-door]')
+  if(door){
+    const viewer=document.querySelector('#showroom')
+    const fallback=viewer.querySelector('.model-still')
+    const photos=shots.map(img=>{
+      const caption=img.closest('figure').querySelector('figcaption')
+      return {img,src:img.src,alt:img.alt,caption,title:caption.textContent}
+    })
+    function showDoor(open){
+      viewer.dataset.door=open?'open':'closed'
+      door.setAttribute('aria-expanded',String(open))
+      door.textContent=open?'Chiudi sportello':'Apri sportello'
+      photos.forEach(({img,src,alt,caption,title},i)=>{
+        img.src=open?src:src.replace('/studio/sterilizer','/studio/sterilizer-closed')
+        img.alt=open?alt:alt+' · sportello chiuso'
+        caption.textContent=open?title:i?'Vista laterale':'Sportello chiuso'
+      })
+      fallback.src=shots[0].src
+      fallback.alt=shots[0].alt
+      if(dialog.open)select(current)
+    }
+    viewer.addEventListener('doorchange',event=>showDoor(event.detail))
+    door.addEventListener('click',()=>{
+      const open=viewer.dataset.door==='closed'
+      viewer.dispatchEvent(new CustomEvent('doorchange',{detail:open}))
+    })
   }
   let current=0
   function select(n){
@@ -53,7 +83,7 @@
       const key=tone==='gold'?'vacuum':'vacuum-'+tone
       shots.forEach((img,i)=>{
         img.src=new URL(key+(i?'-detail':'')+'.webp',img.src).href
-        img.alt='Lattina sottovuoto color '+button.textContent.trim().toLowerCase()+' in 3D · '+(i?'dettaglio':'vista d’insieme')
+        img.alt='Lattina sottovuoto color '+button.textContent.trim().toLowerCase()+' · '+(i?'dettaglio':'vista d’insieme')
       })
     })
   }

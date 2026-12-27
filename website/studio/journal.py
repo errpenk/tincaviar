@@ -6,6 +6,7 @@ from math import cos, sin, radians
 from mathutils import Matrix, Vector
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 bpy.ops.wm.read_factory_settings(use_empty=True)
+from imprints import render_frame
 from studio import mat,box,cyl,ring,gold,configure_device
 from retail import royal
 from tins import tin,champagne
@@ -188,4 +189,4 @@ for key in list(studies) if keys=='all' else keys.split(','):
     bpy.ops.object.delete(use_global=False)
     studies[key]()
     scene.render.filepath=os.path.abspath(os.path.join(destination,'guide-'+key+'.webp'))
-    bpy.ops.render.render(write_still=True)
+    render_frame()

@@ -95,7 +95,6 @@ html:has(#tq-dialog[open]){overflow:hidden}
 .tq-file strong{display:block;color:#111;font-weight:500;font-size:13px}
 .tq-file span{display:block;color:#666;font-size:12px}
 .tq-file img{width:76px;height:64px;flex:none;object-fit:contain;background:#0c0b09}
-.tq-logo img{padding:5px;background:#797977}
 .tq-file:after{content:'+';position:absolute;top:0;right:0;font:400 16px/24px var(--sans);width:24px;text-align:center;color:#111;background:white}
 #tq-dialog .tq-file:is(:hover,[aria-expanded=true]){border-color:#111}
 #tq-dialog .tq-file[aria-expanded=true]{grid-column:1/-1;display:block;cursor:zoom-out;padding:10px}
@@ -106,7 +105,6 @@ html:has(#tq-dialog[open]){overflow:hidden}
 .tq-no-preview{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
 .tq-no-preview input{width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:#111}
 .tq-tools{margin-top:14px;gap:4px 20px;align-items:center;justify-content:center}
-.tq-tools .tq-download{display:grid;place-items:center;min-height:44px}
 .tq-contact{margin-top:18px;text-align:center}
 .tq-receipt p{margin-bottom:20px}
 .tq-reference{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -124,7 +122,7 @@ html:has(#tq-dialog[open]){overflow:hidden}
  .tq-files:has(.tq-file:not([hidden])+.tq-file:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
  #tq-dialog .tq-file{display:block;padding:10px}
  .tq-file img{height:74px;width:100%;margin-bottom:8px}
- .tq-logo[hidden]+.tq-preview[aria-expanded=false] img{height:clamp(110px,17svh,148px)}
+ .tq-preview[aria-expanded=false] img{height:clamp(110px,17svh,148px)}
  .tq-tools{gap:4px 14px}
 }
 @media(pointer:coarse) and (max-width:1024px){
@@ -137,13 +135,13 @@ html:has(#tq-dialog[open]){overflow:hidden}
  #tq-dialog :is(input,select,textarea){scroll-margin-top:54px}
 }
 @media(prefers-reduced-motion:no-preference){
- #tq-dialog[open]{animation:enter-inquiry .42s var(--ease)}
+ #tq-dialog[open]{animation:enter-inquiry .3s ease-in-out}
  #tq-dialog[open]::backdrop{animation:dim-inquiry .35s}
- @keyframes enter-inquiry{from{transform:translateX(100%)}}
+ @keyframes enter-inquiry{from{transform:var(--tq-exit,translateX(100%))}}
  @keyframes dim-inquiry{from{opacity:0}}
  @supports (transition-behavior:allow-discrete) and (overlay:auto){
   #tq-dialog:not([open]){
-    transform:translateX(100%);pointer-events:none;
+    transform:var(--tq-exit,translateX(100%));pointer-events:none;
     transition:transform .32s var(--ease),display .32s allow-discrete,overlay .32s allow-discrete;
   }
   #tq-dialog:not([open])::backdrop{
@@ -154,3 +152,5 @@ html:has(#tq-dialog[open]){overflow:hidden}
  .tq-review:not([hidden]),.tq-form:not([hidden]),.tq-receipt:not([hidden]){animation:show-review .35s var(--ease)}
  @keyframes show-review{from{opacity:0;transform:translateY(6px)}}
 }
+
+@media(max-width:780px){#tq-dialog{--tq-exit:translateY(100%)}}

@@ -69,6 +69,32 @@ test('CMS images resolve in public and keep their Italian alternative text',()=>
     for(const photo of p.gallery)assert(photo.alt && files.has(photo.src),p.slug)
   }
   for(const slide of snapshot.home.slides)assert(slide.alt && files.has(slide.src))
-  assert.deepEqual(productBySlug.get('digital-scale').gallery,[])
+  for(const slug of ['fish-roe-tins','ot-caviar-tin-opener','digital-scale','insulated-cooler-box','cooling-packs',
+    'caviar-repacking-equipment','vacuum-sealer-for-caviar-tins','tin-tool-sterilizer','refrigerated-workstation']){
+    assert.equal(productBySlug.get(slug).gallery.length,2,slug)
+  }
   assert.doesNotMatch(raw,/localhost|127\.0\.0\.1|github\.io|storeId|cartBase/)
+})
+
+test('recommendations keep related products distinct and retain the equipment pairings',()=>{
+  const required={
+    'vacuum-caviar-tins':['vacuum-sealer-for-caviar-tins'],
+    'original-caviar-tins':['ot-caviar-tin-opener'],
+    'original-tin-1000g':['ot-caviar-tin-opener'],
+    'original-tin-1700g':['ot-caviar-tin-opener'],
+    'stapled-caviar-tins':['ot-caviar-tin-opener'],
+    'caviar-repacking-equipment':['digital-scale','plastic-repacking-spoon','caviar-spatula'],
+    'insulated-cooler-box':['cooling-packs'],
+    'caviar-gift-boxes':['custom-caviar-tins','caviar-tin-opener']
+  }
+  for(const product of products){
+    const cards=product.related.filter(slug=>productBySlug.has(slug))
+    assert.equal(cards.length,5,product.slug)
+    assert.equal(new Set(cards).size,cards.length,product.slug)
+    assert(!cards.includes(product.slug),product.slug)
+    for(const slug of required[product.slug]||[]){
+      assert(cards.includes(slug),slug)
+      assert(productBySlug.get(slug).related.includes(product.slug),slug)
+    }
+  }
 })

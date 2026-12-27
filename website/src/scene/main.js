@@ -1,21 +1,23 @@
 import {
   PerspectiveCamera, Scene, TextureLoader, WebGLRenderer
 } from 'three'
-import {proportions} from './formats.js'
+import {proportions,lidSeat} from './formats.js'
 import {anatomy} from './anatomy.js'
 import {comparison} from './compare.js'
 import {rotationHint} from './gesture.js'
 import {showroom} from './showroom.js'
+import {loadStudy} from './catalogue.js'
 import {branding} from './branding.js'
 import {studio} from './studio.js'
 import {tin} from './tin.js'
 import {casework,tinOffset} from './gift.js'
 import {giftPrint} from './label.js'
 import {carton} from './carton.js'
+import {fitBuffer} from './display.js'
 
 const base=document.currentScript.src
 const designer=document.querySelector('#designer')
-for(const section of document.querySelectorAll('#assembly,#showroom,.comparison figure,#anatomy')){
+for(const section of document.querySelectorAll('#assembly,#showroom,#sample-view,.comparison figure,#anatomy')){
   if(designer && section.id!=='showroom'){
     const watcher=new IntersectionObserver(([entry])=>{
       if(!entry.isIntersecting)return
@@ -91,14 +93,15 @@ function mount(section){
     const gift=casework(kit)
     // Keep the shipper tape on TinCaviar artwork when a buyer changes the retail lid.
     const outer=carton({...kit,foil:kit.material(4,[.91,.72,.41],logo)})
-    let aspect=1,coverage=1
+    let {aspect}=proportions(),coverage=.9
     if(designer){
       const view=designer.querySelector('#showroom')
       const design=designer.tinDesign
       const brand=branding(kit,view,design)
       brand.add(pack.print,true)
       brand.add(gift.flap)
-      const sync=()=>{
+      const sync=event=>{
+        if(['placement','ink','scale'].includes(event?.detail))return brand.apply()
         const shape=proportions(design.size)
         aspect=shape.aspect
         coverage=shape.coverage
@@ -113,6 +116,9 @@ function mount(section){
       view.addEventListener('design',sync)
       sync()
     }else{
+      pack.resize(1,aspect)
+      gift.resize(aspect)
+      outer.resize(aspect)
       pack.setMaterial('Tinplate',true)
       giftPrint(kit,pack,true,refresh)
     }
@@ -126,8 +132,7 @@ function mount(section){
       if(!width||!height)return
       if(w!==width||h!==height){
         w=width;h=height
-        const ratio=Math.min(Math.max(1.38,devicePixelRatio),2,Math.sqrt(1610000/(w*h)))
-        renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
+        fitBuffer(renderer,w,h,1.38,1610000)
         camera.aspect=w/h
         camera.updateProjectionMatrix()
       }
@@ -142,7 +147,7 @@ function mount(section){
       if(pack.body.visible){
         pack.body.position.x=tinOffset*step(p,.399,.505)
         pack.fill(clamp(p/.214),cap)
-        pack.lid.position.set(.68*(1-align),.545*aspect+1.79*(1-cap)+.18*Math.sin(Math.PI*align),-1.42*(1-align))
+        pack.lid.position.set(.68*(1-align),lidSeat*aspect+1.79*(1-cap)+.18*Math.sin(Math.PI*align),-1.42*(1-align))
         pack.lid.rotation.set(.765*(1-align),-.18*(1-align),-.16*(1-align))
         pack.shade.material.opacity=.96*(1-seat)
         pack.glow.material.opacity=.94*(1-seat)
@@ -167,7 +172,7 @@ function mount(section){
   function fallback(){
     if(section.id==='anatomy')return section.classList.remove('depicted')
     if(compare)return section.classList.remove('rendered')
-    if(section.id==='showroom')return section.dispatchEvent(new Event('unavailable'))
+    if(section.id==='showroom'||section.id==='sample-view')return section.dispatchEvent(new Event('unavailable'))
     section.classList.remove('ready','travel')
     caption(0)
   }
@@ -175,15 +180,17 @@ function mount(section){
   async function start(){
     const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'})
     if(!gl)return fallback()
-    const logo=await new TextureLoader().loadAsync(new URL('images/tincaviar-pdf26.png',base).href)
-    logo.anisotropy=4
+    if(section.dataset.mesh)await loadStudy(section)
+    const logo=section.dataset.mesh?null:await new TextureLoader().loadAsync(new URL('images/tincaviar-pdf26.png',base).href)
+    if(logo)logo.anisotropy=4
     const renderer=new WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
     if(section.id==='anatomy')return anatomy(section,renderer,logo,reduced)
     if(compare)return comparison(section,renderer,logo,reduced)
-    if(section.id==='showroom'){
+    if(section.id==='showroom'||section.id==='sample-view'){
       showroom(section,renderer,logo,reduced)
-      rotationHint(section)
-      designer?.dispatchEvent(new Event('design-ready'))
+      const editor=section.closest('#designer')
+      rotationHint(section,editor || section)
+      editor?.dispatchEvent(new Event('design-ready'))
       return
     }
     const draw=sceneSetup(renderer,logo,resize)

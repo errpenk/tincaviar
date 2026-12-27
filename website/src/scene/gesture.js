@@ -1,4 +1,4 @@
-// One short invitation per visit. Never intercept a pointer or move the model.
+// One short invitation each time the viewer comes into view.
 export function rotationHint(view,controls=view,slider){
   const canvas=view.querySelector('canvas')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -27,7 +27,9 @@ export function rotationHint(view,controls=view,slider){
         <circle cx="80" cy="63" r="8" fill="#eac27d" stroke="none" opacity=".38"/>
         <path d="M78 109c-6-4-10-12-17-20-4-5 1-10 6-6l9 7V64a4 4 0 0 1 8 0v11a4 4 0 0 1 8 0v3a4 4 0 0 1 8 0v4a4 4 0 0 1 8 0v8c0 8-3 14-6 19ZM84 75v4M92 78v3M100 82v2" fill="#201c16" transform="rotate(-10 80 63)"/>
       </g></svg>`
-    if(view.dataset.model==='gift'){
+    if(view.matches('.design-model')){
+      cue.style.cssText+=';left:15%;top:clamp(92px,18%,135px);width:clamp(74px,18%,114px)'
+    }else if(view.dataset.mesh || view.dataset.model==='gift' || view.closest('.live')){
       cue.style.cssText+=';left:14%;top:12%;width:clamp(74px,18%,114px)'
     }
     view.append(cue)
@@ -41,10 +43,16 @@ export function rotationHint(view,controls=view,slider){
   }
   for(const name of ['pointerdown','keydown','click'])controls.addEventListener(name,dismiss,true)
   canvas.addEventListener('webglcontextlost',dismiss)
-  new IntersectionObserver(([entry])=>{
-    if(!entry.isIntersecting){
-      shown=false
-      clear()
-    }else if(!shown && entry.intersectionRatio>=.5)show()
-  },{threshold:[0,.5]}).observe(canvas)
+  new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting || entry.intersectionRatio<.04){
+        shown=false
+        clear()
+      }else if(!shown && entry.intersectionRatio>=.5){
+        // The editor can also be moving artwork on a flat lid.
+        if(view.matches('.placing') || view.querySelector('[data-pose]:not([data-pose="studio"])[aria-pressed="true"]'))continue
+        show()
+      }
+    }
+  },{threshold:[0,.04,.5],rootMargin:slider?'0px':'-56px 0px 0px'}).observe(canvas)
 }

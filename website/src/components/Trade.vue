@@ -1,16 +1,19 @@
 <script setup>
 import {storeVariants,cartBase} from '../storefront.mjs'
 const {item} = defineProps(['item'])
+const oem=item.slug==='oem-caviar-tins'
+const steps=String(item.blocks.length+Number(oem)).padStart(2,'0')
 </script>
 <template>
   <section class="banner trade-head">
     <img :src="item.image" :alt="item.alt" fetchpriority="high">
     <div class="wrap">
+      <small v-if="oem || item.slug==='caviar-tins-china'" class="service-label">{{item.name}}</small>
       <h1>{{item.heading}}</h1>
       <p>{{item.intro}}</p>
       <div class="trade-actions">
         <button type="button" class="btn" :data-quote="item.slug" :data-notes="item.note">{{item.cta}}</button>
-        <a v-if="item.slug==='oem-caviar-tins'" class="text-link" href="/custom-caviar-tins/">Carica il logo per l’anteprima 3D</a>
+        <a v-if="oem" class="text-link" href="/custom-caviar-tins/">Prova il tuo logo sul coperchio</a>
         <a v-else-if="item.slug==='wholesale-caviar-tins'" class="text-link" href="#planner">Calcola cartoni e importo</a>
         <a v-else class="text-link" href="/distribution/#delivery">Scopri le spedizioni internazionali</a>
       </div>
@@ -19,9 +22,9 @@ const {item} = defineProps(['item'])
   <section v-if="item.slug==='wholesale-caviar-tins'" class="planner" aria-labelledby="planner-title">
     <div class="wrap">
       <div>
-        <h2 id="planner-title">Calcola il costo della fornitura</h2>
+        <h2 id="planner-title">Stima il costo della fornitura</h2>
         <p>Scegli il formato e indica quante lattine ti servono. Il calcolo arrotonda per eccesso al cartone intero. Puoi chiedere un unico preventivo per più formati e per eventuali sconti sulle quantità.</p>
-        <a href="/downloads/tincaviar-formats.csv" class="text-link" download>Scarica la tabella dei formati (CSV)</a>
+        <a href="/downloads/tincaviar-formats.csv" class="text-link" download>Scarica le quantità per cartone (CSV)</a>
       </div>
       <form id="planner" :data-cart-base="cartBase" aria-labelledby="planner-title">
         <div class="planner-inputs">
@@ -53,7 +56,7 @@ const {item} = defineProps(['item'])
         <img :src="s.image" :alt="s.alt" loading="lazy" decoding="async">
       </div>
       <div class="trade-text">
-        <span class="trade-index" aria-hidden="true">{{String(i+1).padStart(2,'0')}} / {{String(item.blocks.length).padStart(2,'0')}}</span>
+        <span class="trade-index" aria-hidden="true">{{String(i+1).padStart(2,'0')}} / {{steps}}</span>
         <h2>{{s.heading}}</h2><p>{{s.body}}</p>
         <button v-if="s.note" type="button" class="bare text-link" :data-quote="s.inquiry||item.slug" :data-notes="s.note">{{s.link}}</button>
         <a v-else class="text-link" :href="s.href">{{s.link}}</a>
@@ -63,6 +66,7 @@ const {item} = defineProps(['item'])
   <section class="feature reverse">
     <div class="feature-media"><img loading="lazy" :src="item.feature.image" :alt="item.feature.alt"></div>
     <div class="feature-copy">
+      <span v-if="oem" class="trade-index" aria-hidden="true">{{steps}} / {{steps}}</span>
       <h2>{{item.feature.heading}}</h2>
       <p>{{item.feature.body}}</p>
       <button class="bare text-link" :data-quote="item.slug" :data-notes="item.feature.note">{{item.feature.cta}}</button>

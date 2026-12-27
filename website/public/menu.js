@@ -1,9 +1,12 @@
-// Update the editorial panel only when a desktop visitor lingers on a link.
+// Commit a single decoded preview, its caption and its link together.
 (()=>{
   const menu=document.getElementById('menu')
   const feature=menu.querySelector('.menu-feature')
   const base=document.currentScript.src
-  const motion=matchMedia('(prefers-reduced-motion:no-preference)')
+  const frame=feature.querySelector('.menu-frame')
+  const title=feature.querySelector('span')
+  const action=feature.querySelector('small')
+  const fallback={href:feature.href,title:title.textContent,action:action.textContent}
   if(document.getElementById('dimensions')){
     const links=menu.querySelectorAll('[data-catalog="caviar-tins"] a')
     function currentSection(){
@@ -16,47 +19,57 @@
     addEventListener('hashchange',currentSection)
     currentSection()
   }
-  let timer,current
-  async function show(link){
-    const src=link.dataset.preview
-    const photo=src?new Image():document.createElement('div')
-    if(src){
+  let current,timer
+  async function select(link,opening=false){
+    if(!menu.open||!feature.offsetWidth||(!opening&&current===link))return
+    current=link
+    const src=link?link.dataset.preview:feature.dataset.defaultPreview
+    const url=src&&new URL(src.slice(1),base).href
+    let photo=frame.firstElementChild
+    if(opening&&photo?.src!==url)frame.replaceChildren()
+    if(url&&photo?.src!==url){
+      photo=new Image()
       photo.alt=''
-      photo.src=new URL(src.slice(1),base).href
-      try{await photo.decode()}catch{return}
-    }else{
+      photo.src=url
+      try{await photo.decode()}catch{photo=null}
+    }
+    if(!menu.open||current!==link)return
+    if(!url||!photo){
+      photo=document.createElement('div')
       photo.className='no-photo'
       photo.textContent='Immagine non disponibile'
     }
-    if(!menu.open||current!==link)return
-    feature.href=link.href
-    feature.querySelector('span').textContent=link.textContent==='Tutti'?link.closest('.menu-group').querySelector('.menu-title').textContent:link.textContent
-    feature.querySelector('small').textContent='Scopri di più'
-    const frame=feature.querySelector('.menu-frame')
-    const previous=frame.lastElementChild
-    if(photo.src===previous.src)return
-    if(!motion.matches)return frame.replaceChildren(photo)
-    frame.append(photo)
-    const reveal=photo.animate([{opacity:0,transform:'scale(1.035)'},{opacity:1,transform:'none'}],{duration:480,easing:'cubic-bezier(.22,.61,.36,1)'})
-    reveal.onfinish=()=>previous.remove()
-  }
-  function select(link,delay=120){
-    if(!link||link===current||!feature.offsetWidth)return
-    clearTimeout(timer)
-    current=link
-    timer=setTimeout(()=>show(link),delay)
+    feature.href=link?.href||fallback.href
+    title.textContent=link?.textContent==='Tutti'?link.closest('.menu-group').querySelector('.menu-title').textContent:link?.textContent||fallback.title
+    action.textContent=link?'Scopri di più':fallback.action
+    if(photo!==frame.firstElementChild)frame.replaceChildren(photo)
   }
   function preview(e){
-    select(e.target.closest('a[data-preview]'))
+    clearTimeout(timer)
+    const link=e.target.closest('a[data-preview]')
+    if(!link)return
+    if(e.type==='focusin')return select(link)
+    // Ignore entries the pointer crosses on its way down the menu.
+    timer=setTimeout(()=>{if(link.matches(':hover'))select(link)},90)
   }
   menu.addEventListener('pointerover',preview)
   menu.addEventListener('focusin',preview)
-  for(const section of menu.querySelectorAll('details')){
-    function overview(){
-      if(section.open)select(section.querySelector('a[aria-current]')||section.querySelector('a[data-preview]'),0)
-    }
-    section.addEventListener('toggle',overview)
-    overview()
+  function overview(section){
+    return section.querySelector('a[aria-current]')||section.querySelector('a[data-preview]')
   }
-  menu.addEventListener('close',()=>{current=null;clearTimeout(timer)})
+  for(const section of menu.querySelectorAll('details')){
+    section.addEventListener('toggle',()=>{if(section.open)select(overview(section))})
+  }
+  // The dialog stays in the DOM between visits. Re-evaluate the active category
+  // on every open, including after a filter change or a viewport resize.
+  function sync(){
+    if(!menu.open||!feature.offsetWidth){clearTimeout(timer);current=undefined;return}
+    if(current!==undefined)return
+    const expanded=menu.querySelector('details[open]')
+    const active=expanded?overview(expanded):menu.querySelector('details a[aria-current]')||menu.querySelector('nav a[aria-current]')
+    select(menu.querySelector('a[data-preview]:hover')||active,true)
+  }
+  new MutationObserver(sync).observe(menu,{attributes:true,attributeFilter:['open']})
+  new ResizeObserver(sync).observe(feature)
+  sync()
 })()

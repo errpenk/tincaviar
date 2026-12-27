@@ -1,6 +1,7 @@
 [
   {
     "slug": "empty-caviar-tins",
+    "related": ["custom-caviar-tins","caviar-tin-opener","caviar-gift-boxes","vacuum-caviar-tins","caviar-traceability-labels"],
     "key": "empty",
     "name": "Lattine vuote per caviale",
     "category": "tins",
@@ -17,7 +18,7 @@
       ],
       [
         "Chiusura",
-        "Ermetica"
+        "Ermetica, da verificare con il coperchio scelto"
       ],
       [
         "Ordine minimo",
@@ -47,7 +48,7 @@
         "src": "/images/campaign/portion.webp",
         "alt": "Tre lattine vuote di diametro diverso",
         "title": "Dalla degustazione alla ristorazione",
-        "caption": "Il diametro e l’altezza cambiano in base al formato."
+        "caption": "Lattine dello stesso diametro possono avere altezze diverse. Confronta le misure nella tabella."
       },
       {
         "src": "/images/brochure-hand.jpg",
@@ -57,8 +58,8 @@
       }
     ],
     "support": {
-      "heading": "Verifica le misure prima di ordinare",
-      "text": "A parità di peso netto, il diametro e l’altezza della lattina chiusa possono variare. Indicaci le misure del modello che usi. Verifica i disegni di corpo e coperchio, le specifiche dei metalli e del rivestimento interno e la documentazione per il contatto alimentare.",
+      "heading": "Le misure per il tuo laboratorio",
+      "text": "A parità di peso, diametro e altezza possono variare. Inviaci le misure della lattina che usi. Ti aiutiamo a confrontare i disegni di corpo e coperchio e a richiedere la documentazione sui materiali.",
       "note": "Vorrei conferma del diametro, dell’altezza e del rivestimento interno della lattina scelta. Potete indicarmi la documentazione disponibile per il contatto alimentare, il costo dei campioni e i tempi di consegna?",
       "specTitle": "Lattine vuote standard",
       "moreTitle": "Formati speciali e materiali",
@@ -85,6 +86,7 @@
   },
   {
     "slug": "custom-caviar-tins",
+    "related": ["caviar-gift-boxes","caviar-tin-opener","printed-caviar-tins","caviar-traceability-labels","empty-caviar-tins"],
     "key": "custom",
     "name": "Lattine personalizzate per caviale",
     "category": "custom",
@@ -113,7 +115,7 @@
         "src": "/products/tc-etichetta.jpg",
         "alt": "Lattina CaviarEat con etichetta scura",
         "title": "Lo spazio per il logo",
-        "caption": "Posiziona il marchio al centro e disponi lungo il bordo la varietà, il peso netto e le altre informazioni sul prodotto."
+        "caption": "Nell’esempio CaviarEat, il marchio occupa il centro dell’etichetta e il nome della varietà segue il profilo del coperchio."
       },
       {
         "src": "/images/campaign/case.webp",
@@ -136,12 +138,12 @@
       }
     ],
     "support": {
-      "heading": "Il tuo logo e i colori della lattina",
-      "text": "Prova il tuo logo sulle finiture oro, argento e nero. Indica modello e quantità nella richiesta di preventivo per conoscere i colori e le tecniche di stampa disponibili.",
+      "heading": "I colori del tuo marchio",
+      "text": "Prova la grafica su oro, argento e nero. Hai un colore di riferimento? Indicaci il codice e il formato. Valutiamo con te la fattibilità e la tecnica di stampa più adatta.",
       "note": "Vorrei conoscere i colori disponibili, le tecniche di personalizzazione del logo, l’ordine minimo e i tempi di consegna per il modello scelto.",
       "specTitle": "Personalizzazione",
       "moreTitle": "Grafica e stampa",
-      "more": "Riserva uno spazio al numero di lotto e ai dati di tracciabilità. Indica quante etichette ti servono per ciascuna grafica.",
+      "more": "Possiamo valutare la stampa o l’etichetta per ciascun formato. Lascia spazio al lotto e ai dati di tracciabilità e specifica la quantità per ogni grafica.",
       "links": [
         {
           "name": "Lattine stampate",
@@ -160,12 +162,13 @@
   },
   {
     "slug": "caviar-gift-boxes",
+    "related": ["custom-caviar-tins","caviar-tin-opener","mother-of-pearl-spoon","empty-caviar-tins","printed-caviar-tins"],
     "key": "gift",
     "name": "Cofanetti regalo per caviale",
     "subtitle": "Inserto e chiave di apertura in base al formato",
     "category": "accessories",
     "summary": "Un cofanetto per la lattina di caviale e la sua chiave di apertura. Verifica dimensioni e quantità prima di ordinare.",
-    "description": "CaviarEat ha scelto un cofanetto nero per la sua lattina dorata e la chiave di apertura. Indicaci il formato della lattina e il numero di cofanetti per verificare le misure dell’inserto e la disponibilità.",
+    "description": "Nel cofanetto CaviarEat, la lattina dorata e la chiave di apertura hanno due sedi distinte. Indicaci il formato della lattina e il numero di cofanetti per verificare le misure dell’inserto e la disponibilità.",
     "seo": {
       "title": "Cofanetti per caviale con inserto e chiave di apertura | TinCaviar",
       "description": "Abbina un cofanetto alla lattina con il tuo marchio e alla chiave di apertura. Verifica le misure dell’inserto e richiedi campioni e quantità minime."
@@ -199,12 +202,12 @@
       }
     ],
     "support": {
-      "heading": "Lattina, chiave e inserto",
-      "text": "Nell’esempio, la lattina e la chiave di apertura hanno ciascuna la propria sede. Per verificare la disponibilità di un cofanetto adatto, indicaci il modello di lattina, il formato e il numero di set desiderati.",
-      "note": "Vorrei conoscere il costo di un campione, le dimensioni e il materiale dell’inserto, l’ordine minimo e i tempi di produzione dei cofanetti.",
+      "heading": "Un cofanetto per la tua linea",
+      "text": "Il diametro esterno e l’altezza della lattina chiusa determinano le misure dell’inserto. Se vuoi aggiungere una chiave, indicaci anche le dimensioni dell’impugnatura.",
+      "note": "Quali accessori comprende il cofanetto? Vorrei conoscere le misure e il materiale dell’inserto, il costo di un campione, l’ordine minimo e i tempi di produzione.",
       "specTitle": "Composizione del cofanetto",
       "moreTitle": "Lattine e accessori",
-      "more": "Per realizzare l’inserto su misura servono l’altezza della lattina chiusa e le dimensioni della chiave di apertura.",
+      "more": "Indica il numero di cofanetti e gli accessori da abbinare. Prima dell’ordine verifica la composizione del set e le misure dell’inserto.",
       "links": [
         {
           "name": "Chiave di apertura",

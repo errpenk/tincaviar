@@ -1,15 +1,13 @@
 <script setup>
 import {dining} from '../dining.mjs'
-const {item,articles,related}=defineProps(['item','articles','related'])
-const source = src => src.startsWith('/images/campaign/') ? 'Rendering 3D'
-  : src.startsWith('/products/') ? 'Foto TinCaviar' : 'Foto dal manuale di riconfezionamento'
+const {item,articles,related,coverTone,detailTone}=defineProps(['item','articles','related','coverTone','detailTone'])
 </script>
 <template>
   <template v-if="articles">
     <section class="journal paper">
       <header>
         <h1>Guide al confezionamento del caviale</h1>
-        <p>Immagini di copertina realizzate in 3D</p>
+        <p>Dal formato della lattina alla posizione del logo, ti aiutiamo a creare una confezione che racconti il tuo marchio.</p>
       </header>
       <a v-for="(post,i) in articles" :key="post.slug" :href="'/'+post.slug+'/'">
         <div class="journal-photo">
@@ -27,7 +25,7 @@ const source = src => src.startsWith('/images/campaign/') ? 'Rendering 3D'
     <header class="guide-head">
       <figure class="journal-photo">
         <img :src="item.image" :alt="item.alt" fetchpriority="high">
-        <figcaption>{{source(item.image)}}</figcaption>
+        <figcaption :class="coverTone">{{item.imageCaption}}</figcaption>
       </figure>
       <div>
         <nav class="crumbs" aria-label="Percorso di navigazione">
@@ -44,7 +42,7 @@ const source = src => src.startsWith('/images/campaign/') ? 'Rendering 3D'
         <a :href="'/'+related.slug+'/'">
           <figure v-if="item.relatedPhoto" class="journal-photo">
             <img :src="item.relatedPhoto" :alt="item.relatedAlt" loading="lazy">
-            <figcaption>{{source(item.relatedPhoto)}}</figcaption>
+            <figcaption :class="detailTone">{{item.relatedCaption}}</figcaption>
           </figure>
           <span class="guide-link">{{related.name}}</span>
         </a>

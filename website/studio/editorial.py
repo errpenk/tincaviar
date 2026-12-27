@@ -3,6 +3,7 @@ import sys,os,math,bpy
 from mathutils import Matrix,Vector
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 bpy.ops.wm.read_factory_settings(use_empty=True)
+from imprints import render_frame
 from studio import *
 from tins import tin,champagne
 from retail import royal
@@ -127,7 +128,7 @@ def shoot(name,ground,azi,elev,padding,wide=False):
                   center=(.696 if wide else .5,.5),width_fraction=.56 if wide else 1)
     sc.render.filepath=os.path.join(out,name+'.webp')
     save_scene(sc)
-    bpy.ops.render.render(write_still=True)
+    render_frame()
 
 def arrange(name):
     if name=='card-empty':
@@ -138,6 +139,9 @@ def arrange(name):
         monogram(-.63,.37,.44,1,.43,.23)
         royal(1.05,-.89,0,.84,.42,.09)
     elif name=='card-gift':acc.gift()
+    elif name=='card-station':
+        from machines import station
+        station()
     elif name=='series':
         dais(-.9,.45,1.22,.63,slate)
         tin(-.9,.45,.63,1.06,.58)
@@ -250,6 +254,8 @@ scenes={
     'card-empty':(basalt,.11,.86,1.22),
     'card-custom':(basalt,.24,.8,1.19),
     'card-gift':(basalt,-.16,.81,1.21),
+    # Match the adjacent gift card's perspective independently of the catalogue.
+    'card-station':(basalt,-.16,.81,1.21),
     'series':(basalt,.41,.62,1.24),
     'shell':(basalt,-.34,.9,1.29),
     'seal':(slate,.34,1.32,1.23),

@@ -161,14 +161,34 @@ void main(){
     }
     // Tinplate retains a bright mirror band. Aluminium diffuses that band
     // over a wider angle, including on the flat inner face and rolled edge.
-    if(tinplate)amount=1.04*amount-.024;
-    if(aluminium>0.)amount=mix(amount,.78,.25);
+    // A broad overhead diffuser and the white sweep reflected in the foot.
+    // Keep the brightest rim facets separate from the soft wall reflection.
+    if(tinplate){
+      float ceiling=beam(r.y-.62,.36)*(.52+.48*beam(r.x+.28,.67));
+      float bounce=beam(r.y+.65,.32)*smoothstep(.0,.13,P.y);
+      amount=.94*amount+.13*ceiling+.12*bounce+.02;
+      if(part==1.)amount+=.13*beam(1.7*x-.26,.18)*smoothstep(.15,.43,h);
+    }
+    if(aluminium>0.){
+      amount=mix(amount,.76,.19)+.10*beam(r.y+.47,.39)-.09*beam(x-.26,.23);
+    }
     vec3 metal=part==0.?tint*vec3(1.,.80,.46):tint;
     // Muted shadows retain a trace of metal colour. Bright sources roll off to white.
     float reflected=max(0.,amount);
-    float gloss=smoothstep(.76,1.62,reflected);
+    float gloss=.94*smoothstep(.74,1.71,reflected);
     rgb=mix(pow(metal,vec3(1.38-.4*min(reflected,1.)))*min(reflected,.986),
       mix(vec3(1.,.99,.926),vec3(.99,1.,1.),smoothstep(.6,.91,tint.b)),gloss);
+    #ifdef GALLERY
+      if(metal.r>.35){
+        float panel=.59+.43*beam(.44*P.x+.57*P.z+1.1*r.x-.47,1.06);
+        float plate=mix(.73+.18*amount,panel,float(facePlate));
+        vec3 base=metal.b>.8?vec3(.56,.57,.59):vec3(.743,.62,.44);
+        vec3 bright=metal.b>.8?vec3(.998,1.,1.):vec3(1.,.971,.909);
+        float body=1.-smoothstep(.01,.18,abs(local.y));
+        rgb=mix(rgb,mix(base,bright,smoothstep(.56,1.04,plate)),float(facePlate)*.95);
+        rgb=mix(rgb,base*(.93+.26*amount)+.13,body*.72);
+      }
+    #endif
     if(metal.r<.35){
       float sheen=mix(.52*gloss,.22*smoothstep(.57,1.08,reflected),aluminium);
       rgb=mix(metal*(.27+.54*reflected),vec3(.77,.78,.8),sheen+.125*rim);
@@ -226,7 +246,14 @@ void main(){
       float stipple=coating(P.xz*56.)+.56*coating(P.xz*112.);
       rgb+=(.049*layer+.023*stipple+.008*noise)*(.83+1.6*ribbon+.56*glow);
     }
-    rgb=mix(rgb,tint*(.7+.23*glow+.41*ribbon),line);
+    // A second, softer flag breaks up the lacquer on the right. The
+    // foil border catches the moving strip independently from the ink.
+    float soft=beam(P.x+.37*P.z-1.1+.77*r.x,.55);
+    rgb+=vec3(.033,.035,.041)*soft+.014*coating(P.xz*94.);
+    #ifdef GALLERY
+      rgb+=vec3(.34,.34,.345)*smoothstep(-1.6,1.3,P.z)+.094;
+    #endif
+    rgb=mix(rgb,tint*(.73+.23*glow+.41*ribbon+.19*soft),line);
   }else if(kind==3.){
     // Stock and paper fibres
     vec2 q=vec2(P.x+P.z,P.y+.79*P.z);
@@ -243,7 +270,11 @@ void main(){
     }
     if(opacity<.003)discard;
     rgb=kind==7.?ink.rgb:tint;
-    if(kind==4.)rgb=mix(tint,vec3(1.,.99,.84),.67*beam(tex.x-.48+.21*tex.y+.46*n.x,.18))*(.94+.07*n.y);
+    if(kind==4.){
+      float sweep=tex.x-.48+.21*tex.y+.46*n.x;
+      float gleam=.73*beam(sweep,.18)+.36*beam(sweep-.45,.065);
+      rgb=mix(tint,vec3(1.,.99,.84),gleam)*(.96+.07*n.y+.055*noise);
+    }
   }else{
     // Fine-grain black paper with satin edges
     float edgeLight=beam(r.y-.43,.64)*beam(r.x+.75,.41);
@@ -261,11 +292,11 @@ void main(){
   gl_FragColor=vec4(clamp(rgb*shade,0.,1.),opacity);
 }`
 
-export function studio(logo){
+export function studio(logo,gallery=false){
   const geom = new Map()
   function material(kind,color,stamp=null,part=0){
     return new ShaderMaterial({
-      vertexShader:vertex,fragmentShader:fragment,
+      vertexShader:vertex,fragmentShader:fragment,defines:gallery?{GALLERY:1}:{},
       uniforms:{kind:{value:kind},part:{value:part},alloy:{value:0},tint:{value:new Vector3(...color)},stamp:{value:stamp},shade:{value:1}},
       side:DoubleSide,transparent:!!stamp,depthWrite:!stamp,forceSinglePass:true
     })

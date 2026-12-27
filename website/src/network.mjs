@@ -10,7 +10,7 @@ export function network(id='network'){
   const detail=id==='delivery'
   return `<section class="network" id="${id}" aria-label="Rete di distribuzione">
     <h2>Rete di distribuzione</h2>
-    <p class="network-info" aria-live="polite">I principali formati sono disponibili a Roma e New York. Da Shanghai seguiamo acquisti ed esportazioni dalla Cina. Confermiamo le condizioni di consegna per ogni ordine.</p>
+    <p class="network-info" aria-live="polite">Verifichiamo per te le scorte a Roma e New York. Per gli ordini dalla Cina, il team di Shanghai coordina i fornitori e segue l’esportazione.</p>
     <div class="atlas">
       <div class="continents"><img loading="lazy" decoding="async" src="/images/store-map.webp" width="1500" height="844" alt="Mappa della rete TinCaviar con le sedi di New York, Roma e Shanghai"></div>
       <svg class="routes" viewBox="150 45 1200 710" fill="none" stroke="#f8d8a2" stroke-width="1.5" aria-hidden="true">

@@ -17,14 +17,22 @@ try {
     return 'url(data:font/woff2;base64,'+data+')'
   })
   writeFileSync(css,styles)
-  // The Three.js texture loader also needs a same-origin source under file://.
-  const scene=join(root,'packing.js')
-  let code=readFileSync(scene,'utf8')
-  for(const [path,type] of [['images/tincaviar-pdf26.png','png'],['products/tc-cofanetto.jpg','jpeg']]){
-    const texture=readFileSync(join(root,path)).toString('base64')
-    code=code.replaceAll(path,'data:image/'+type+';base64,'+texture)
+  // Keep the gallery lighting textures readable on file:// as well.
+  for(const name of readdirSync(join(root,'models'))){
+    const path=join(root,'models',name)
+    const texture=readFileSync(join(root,'images/studio',name.replace('.js','.webp'))).toString('base64')
+    writeFileSync(path,readFileSync(path,'utf8')+'document.currentScript.viewer.catalogue.source="data:image/webp;base64,'+texture+'";')
   }
-  writeFileSync(scene,code)
+  // Both the 3D texture loader and the 2D foil sampler need readable pixels on file://.
+  for(const script of ['packing.js','artwork.js']){
+    const scene=join(root,script)
+    let code=readFileSync(scene,'utf8')
+    for(const [path,type] of [['images/tincaviar-pdf26.png','png'],['products/tc-cofanetto.jpg','jpeg']]){
+      const texture=readFileSync(join(root,path)).toString('base64')
+      code=code.replaceAll(path,'data:image/'+type+';base64,'+texture)
+    }
+    writeFileSync(scene,code)
+  }
   for(const name of readdirSync(root,{recursive:true})){
     if(!name.endsWith('index.html'))continue
     const path=join(root,name)

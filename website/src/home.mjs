@@ -4,7 +4,7 @@ import {dining} from './dining.mjs'
 import {network} from './network.mjs'
 import {icon,linkArrow} from './icons.mjs'
 import {picture} from './layout.mjs'
-import {featured,galleryTile} from './content/catalog.mjs'
+import {featured} from './content/catalog.mjs'
 
 const compare=`<section id="compare" class="comparison paper" aria-labelledby="compare-title">
   <div class="wrap compare-wrap">
@@ -39,7 +39,7 @@ const compare=`<section id="compare" class="comparison paper" aria-labelledby="c
       <details name="services"><summary>Uniformità della verniciatura${icon('plus')}</summary><p>Segui il riflesso lungo il bordo dorato. A sinistra la vernice nera presenta lievi variazioni di tono, a destra la superficie riflette la luce in modo uniforme.</p></details>
       <details name="services"><summary>Spazzolatura del fianco${icon('plus')}</summary><p>Ruota le lattine e osserva il riflesso sul fianco. A sinistra la superficie è ondulata e le striature sono irregolari. A destra la grana è più fine e il riflesso è continuo.</p></details>
       <a class="flow-link" href="/custom-caviar-tins/">Prova il tuo logo sulla lattina <span>${linkArrow()}</span></a>
-      <p class="sample-note">Entrambe le immagini sono rendering 3D. Verifica la finitura sul campione.</p>
+      <p class="sample-note">Ti aiutiamo a scegliere la finitura per il tuo logo. Chiedici un campione per valutare la resa della stampa.</p>
     </div>
   </div>
 </section>`
@@ -52,8 +52,9 @@ const campaign = `<section class="campaign" aria-label="In evidenza su TinCaviar
     </picture>`:`<img src="${src}" fetchpriority="low" alt="${alt}"${i?' aria-hidden="true"':''}>`).join('\n    ')}
   </div>
   <div class="campaign-titles" aria-live="off" aria-atomic="true">
-    ${slides.map(({title,links},i)=>`<div${i?' inert':''}>
+    ${slides.map(({title,links,intro},i)=>`<div${i?' inert':''}>
       <h${i?2:1}>${title}</h${i?2:1}>
+      <p>${intro}</p>
       <div>${links.map(({href,label})=>`<a href="${href}">${label}</a>`).join('')}</div>
     </div>`).join('\n    ')}
   </div>
@@ -71,22 +72,14 @@ const campaign = `<section class="campaign" aria-label="In evidenza su TinCaviar
 const showcase=`<section id="collection" class="showcase paper">
   <div><h2>I nostri prodotti</h2><a class="text-link" href="/caviar-tins/">Scopri le lattine e i cofanetti</a></div>
   <nav aria-label="I nostri prodotti">
-    ${[...featured,{name:'Macchinari e accessori',slug:'machines-accessories'}].map(p=>`<a href="/${p.slug}/">
-      ${p.images?'<div>'+picture('/images/campaign/card-'+p.key+'.webp',p.name+' · Rendering 3D')+'</div>':'<div class="no-photo">Immagine non disponibile</div>'}
+    ${[...featured,{name:'Macchinari e accessori',slug:'machines-accessories',key:'station'}].map(p=>`<a href="/${p.slug}/">
+      <div>${picture('/images/campaign/card-'+p.key+'.webp',p.name)}</div>
       <h3>${p.name}</h3>
     </a>`).join('')}
   </nav>
 </section>`
 
 export const home = (designer,assembly,products,trade)=>campaign+showcase+designer+compare+products+assembly+trade+network()+dining()+faq
-
-export const collection = filter=>`<section class="collection wrap" id="products">
-  <div class="section-title"><h2>Prodotti correlati</h2></div>
-  <div class="product-list related">${featured.filter(p=>p.slug!==filter).map(p=>`<a href="/${p.slug}/" class="catalog-card">
-    <div class="product-photo">${picture(galleryTile(p.slug),p.name)}</div>
-    <h3>${p.name}</h3><span class="text-link">Scopri il prodotto</span>
-  </a>`).join('')}</div>
-</section>`
 
 export const feature = ({heading,body,src,alt,action,style=''})=>`
   <section class="feature ${style}">
@@ -95,7 +88,7 @@ export const feature = ({heading,body,src,alt,action,style=''})=>`
   </section>`
 
 const anatomy = `<figure id="anatomy" class="cutaway" aria-label="Come è fatta una lattina per caviale">
-    <div class="cutaway-view" role="img" aria-label="Vista esplosa della lattina in 3D. Dall’alto si vedono il coperchio, la guarnizione e il corpo.">
+    <div class="cutaway-view" role="img" aria-label="Vista esplosa della lattina. Dall’alto si vedono il coperchio, la guarnizione e il corpo.">
       <img src="/images/cutaway.webp" loading="lazy" decoding="async" alt="Vista esplosa della lattina dorata per caviale">
       <canvas aria-hidden="true"></canvas>
       <span class="cutaway-label">Coperchio</span>
@@ -113,19 +106,19 @@ export const faq = `<section class="faq wrap" id="faq">
 </section>`
 
 export const rangeLinks = `<nav class="range-links" aria-label="Trova il prodotto adatto">
-  <section><h2>Modelli e aperture</h2>
+  <section><img loading="lazy" src="/images/brochure-hand.jpg" alt=""><h2>Modelli e aperture</h2>
     <a href="/vacuum-caviar-tins/">Lattine sottovuoto</a>
     <a href="/original-caviar-tins/">Original Tin (OT)</a>
     <a href="/traditional-caviar-tins/">Lattine tradizionali</a>
     <a href="/easy-open-caviar-tins/">Lattine ad apertura facilitata</a>
     <a href="/blog/how-to-open-a-caviar-tin/">Come aprire una lattina</a></section>
-  <section><h2>Materiali e personalizzazione</h2>
+  <section><img loading="lazy" src="/images/brochure-liner.webp" alt=""><h2>Materiali e personalizzazione</h2>
     <a href="/tinplate-caviar-tins/">Lattine in banda stagnata</a>
     <a href="/aluminium-caviar-tins/">Lattine in alluminio</a>
     <a href="/printed-caviar-tins/">Stampa personalizzata</a>
     <a href="/pre-sterilized-caviar-tins/">Lattine presterilizzate</a>
     <a href="/oem-caviar-tins/">OEM e marchio privato</a></section>
-  <section><h2>Confezionamento e forniture</h2>
+  <section><img loading="lazy" src="/images/warehouse.jpg" alt=""><h2>Confezionamento e forniture</h2>
     <a href="/machines-accessories/">Macchinari e accessori</a>
     <a href="/cold-chain-packaging/">Trasporto refrigerato</a>
     <a href="/caviar-tins-china/">Forniture dalla Cina</a>

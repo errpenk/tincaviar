@@ -8,6 +8,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from accessory_sets import scene, position, strip, caviar
 from tins import tin, champagne
 from accessories import gift, opener, spoons
+from imprints import render_frame
 from studio import frame_product, save_scene, gold, box, black
 import woodland, tidepool
 from habitat import assets
@@ -116,7 +117,7 @@ def shoot(name):
         path=name+'-banner'+('-portrait' if tall else '')+'.webp'
         scene.render.filepath=os.path.abspath(os.path.join(out,path))
         save_scene(scene)
-        bpy.ops.render.render(write_still=True)
+        render_frame()
 
 for name in selection[0].split(',') if selection else ('gift','tools'):
     shoot(name)

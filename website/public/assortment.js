@@ -1,0 +1,130 @@
+(()=>{
+  // Keep the first row in the HTML. Load later rows and recommendations near the viewport.
+  const reveal=image=>{
+    image.src=image.dataset.cover
+    image.removeAttribute('data-cover')
+  }
+  const covers=window.IntersectionObserver && new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting){
+      covers.unobserve(entry.target)
+      reveal(entry.target)
+    }
+  },{rootMargin:'360px'})
+  for(const image of document.querySelectorAll('img[data-cover]')){
+    if(covers)covers.observe(image)
+    else reveal(image)
+  }
+  // Load one alternate on demand. Touch swipes keep the original detail still.
+  const hover=matchMedia('(hover:hover) and (pointer:fine)')
+  for(const image of document.querySelectorAll('.tile-grid [data-src]')){
+    const link=image.closest('a')
+    const frame=image.parentElement
+    let release
+    function reset(){
+      frame.classList.remove('loaded')
+      image.removeAttribute('src')
+    }
+    function load(){
+      clearTimeout(release)
+      if(image.hasAttribute('src'))return
+      const src=hover.matches?image.dataset.hoverSrc:image.dataset.src
+      image.src=src
+      // Start on frame zero only once the full strip is ready.
+      image.decode().then(()=>{
+        if(image.getAttribute('src')===src)frame.classList.add('loaded')
+      },()=>{
+        if(image.getAttribute('src')===src)reset()
+      })
+    }
+    // Let the turn reverse, then release the decoded frames of idle cards.
+    function leave(){
+      clearTimeout(release)
+      if(hover.matches)release=setTimeout(()=>{
+        if(!link.matches(':hover,:focus-visible'))reset()
+      },2000)
+    }
+    hover.addEventListener('change',reset)
+    link.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')load()})
+    link.addEventListener('pointerleave',leave)
+    link.addEventListener('focus',()=>{if(link.matches(':focus-visible'))load()})
+    link.addEventListener('blur',leave)
+    if(frame.classList.contains('swipe')){
+      frame.addEventListener('pointerdown',load)
+      frame.addEventListener('scroll',()=>{
+        load()
+        frame.classList.toggle('detail',frame.scrollLeft>frame.clientWidth/2)
+      },{passive:true})
+    }
+  }
+
+  // The custom page loads its sample via the designer, other pages via assembly.
+  const viewer=document.querySelector('.live .model-view')
+  if(viewer){
+    const live=viewer.closest('.live')
+    const heading=live.querySelector('h2'),instructions=live.querySelector('[data-instructions]')
+    const title=heading.textContent,help=instructions.textContent
+    const links=document.querySelectorAll('a[href="#'+viewer.id+'"]')
+    function still(){
+      for(const link of links)link.hidden=true
+      heading.textContent=viewer.querySelector('.model-still').alt
+      instructions.textContent='Anteprima 3D non disponibile. Puoi consultare le immagini nella galleria.'
+    }
+    viewer.addEventListener('unavailable',still)
+    viewer.addEventListener('available',()=>{
+      for(const link of links)link.hidden=false
+      heading.textContent=title
+      instructions.textContent=help
+    })
+    if(viewer.id==='sample-view'){
+      if(!window.WebGL2RenderingContext || !window.IntersectionObserver)still()
+      else document.querySelector('#designer #showroom').addEventListener('unavailable',still)
+    }
+  }
+
+  // Keep the static contact drafts usable offline. Only include public option
+  // labels from the current product, never artwork or customer information.
+  const contacts=[...document.querySelectorAll('.render-contact a')].map(link=>[link,link.href])
+  if(contacts.length && document.querySelector('.format input,[data-finish],[data-design-option]')){
+    function selection(){
+      const options=document.querySelectorAll('.format input:checked,[data-finish][aria-pressed=true],[data-design-option][aria-pressed=true]')
+      const labels=Array.from(options,option=>option.title || option.textContent.trim() || option.value)
+      const extra=labels.length?encodeURIComponent('\r\nOpzioni visualizzate · '+labels.join(' · ')):''
+      for(const [link,base] of contacts)link.href=base+extra
+    }
+    document.querySelector('#showroom')?.addEventListener('design',selection)
+    document.querySelector('.finishes')?.addEventListener('click',selection)
+    document.querySelector('.size-picker')?.addEventListener('change',selection)
+    window.addEventListener('pageshow',selection)
+    selection()
+  }
+
+  const rail=document.getElementById('related-products')
+  if(!rail)return
+  const tools=rail.nextElementSibling
+  const [back,next]=tools.querySelectorAll('[data-slide]')
+  const marker=tools.querySelector('i')
+  function sync(){
+    const total=rail.scrollWidth
+    const width=rail.clientWidth
+    back.disabled=rail.scrollLeft<1
+    next.disabled=rail.scrollLeft>=total-width-1
+    marker.style.width=width/total*100+'%'
+    marker.style.transform='translateX('+rail.scrollLeft/width*100+'%)'
+  }
+  function advance(step){
+    const stride=rail.children[1].offsetLeft-rail.children[0].offsetLeft
+    rail.scrollBy({left:step*stride})
+  }
+  for(const button of [back,next])button.onclick=()=>advance(Number(button.dataset.slide))
+  rail.addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+    e.preventDefault()
+    const card=e.target.closest('article')
+    const sibling=e.key==='ArrowRight'?card?.nextElementSibling:card?.previousElementSibling
+    if(sibling)sibling.querySelector('a').focus()
+    else if(!card)advance(e.key==='ArrowRight'?1:-1)
+  })
+  rail.addEventListener('scroll',sync,{passive:true})
+  new ResizeObserver(sync).observe(rail)
+  sync()
+})()

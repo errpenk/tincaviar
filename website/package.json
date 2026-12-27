@@ -8,7 +8,7 @@
     "offline": "npm run build && node src/check.mjs && node src/offline.mjs",
     "start": "node src/build.mjs && node src/serve.mjs",
     "mail": "node --env-file-if-exists=.env src/serve.mjs --mail-only",
-    "test": "node src/check.mjs && node --test src/adapters/cms.test.mjs src/inquiries.test.mjs src/scene/tin.test.mjs"
+    "test": "node src/check.mjs && node --test src/adapters/cms.test.mjs src/inquiries.test.mjs src/scene/tin.test.mjs src/workshop/order.test.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
@@ -19,7 +19,9 @@
     "node": "^22.15.0 || >=23.5.0"
   },
   "dependencies": {
+    "fflate": "0.8.2",
     "nodemailer": "11.4.0",
+    "pdf-lib": "1.17.1",
     "sharp": "0.35.6"
   }
 }
