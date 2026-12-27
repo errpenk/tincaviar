@@ -1,10 +1,10 @@
 .pack-frame{position:sticky;top:var(--nav-h);height:var(--frame);overflow:hidden;background:#fff;color:#111;font:400 14px/1.65 var(--sans)}
-.pack-stage{height:100%;width:100%;display:grid;grid-template-columns:42% 58%;align-items:center}
-.pack-visual{position:relative;grid-area:1/2;height:100%;background:radial-gradient(ellipse at 54% 46%,#2a2723,#141414 45%,#080808)}
+.pack-stage{height:100%;width:100%;display:grid;grid-template:var(--pack-layout,"copy visual" / 42% 58%);align-items:center}
+.pack-visual{position:relative;grid-area:visual;height:100%;background:radial-gradient(ellipse at 54% 46%,#2a2723,#141414 45%,#080808)}
 .pack-visual :is(canvas,img){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .pack-visual canvas,.ready .pack-visual img{opacity:0}
 .ready .pack-visual canvas{opacity:1}
-.pack-copy{grid-area:1/1;width:min(100% - 2*var(--gutter),430px);margin:auto}
+.pack-copy{grid-area:copy;width:min(100% - 2*var(--gutter),430px);margin:auto}
 .pack-scenes{display:grid}
 .pack-scenes>div{grid-area:1/1;transition:opacity .32s,transform .52s var(--ease),visibility .32s}
 .pack-scenes>div[aria-hidden=true]{opacity:0;transform:translateY(9px);pointer-events:none;visibility:hidden}
@@ -18,9 +18,8 @@
 .pack-steps button:is(:hover,:focus-visible,[aria-current]){color:#111}
 .pack-steps button[aria-current]{font-weight:600;box-shadow:0 -1px #111}
 @media(max-width:760px) and (orientation:portrait){
-  .pack-stage{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto}
-  .pack-visual{grid-area:1/1}
-  .pack-copy{grid-area:2/1;padding:26px 0 12px}
+  .pack-stage{grid-template:"visual" minmax(0,1fr) "copy" auto / 100%}
+  .pack-copy{padding:26px 0 12px}
   .pack-stage .pack-copy{padding-bottom:max(58px,env(safe-area-inset-bottom) + 46px)}
   .pack-scenes p{margin:12px 0 6px}
   .pack-steps{margin-top:22px}
