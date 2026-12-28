@@ -154,6 +154,9 @@
 .tc-work .tc-products article:first-child{padding-top:0}
 .tc-work .tc-products :is(img,.tc-render){background:transparent}
 .tc-products article>:is(.tc-render[aria-expanded=false],img,.tc-none){aspect-ratio:4/5}
+/* The expand glyph stops 2.25 units short of its 24-unit viewBox, including the stroke. */
+.tc-products .tc-render[aria-expanded=false] .icon{right:0;transform-origin:right center}
+.tc-products .tc-render[aria-expanded=false] .icon path{transform:translateX(2.25px)}
 .tc-work .tc-products article>:is(img,.tc-none){height:auto;object-fit:contain}
 .tc-item{display:flex;flex-direction:column;align-self:stretch;min-width:0;padding-block:5px 0}
 .tc-work .tc-item h3{text-wrap:pretty;letter-spacing:.01em;font:650 16px/1.35 var(--sans)}
