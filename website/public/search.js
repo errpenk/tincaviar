@@ -17,38 +17,20 @@
   }
   const field = one('input',search)
   const list=one('.search-results',search)
-  const start=one('.search-start',search)
-  const sizes=one('.search-sizes',start)
-  const links=one('.search-links',start)
-  const items=all('[data-keywords]',list)
-  const lookup=searchIndex(items.map(item=>({
+  const status=one('#results-count',search)
+  const heading=status.textContent
+  const lookup=searchIndex(all('[data-keywords]',list).map(item=>({
     item,title:item.lastElementChild.textContent,keywords:item.dataset.keywords
   })))
-  // Use the published names and links, including any CMS changes or removals.
-  for(const slug of ['caviar-tins','empty-caviar-tins','custom-caviar-tins','caviar-gift-boxes','machines-accessories','wholesale-caviar-tins']){
-    const item=items.find(a=>a.dataset.path===slug+'/')
-    if(!item)continue
-    const link=document.createElement('a')
-    link.href=item.href
-    link.dataset.path=item.dataset.path
-    link.textContent=item.lastElementChild.textContent
-    links.append(link)
-  }
-  for(const button of all('button',sizes)){
-    if(!lookup(button.textContent).length)button.remove()
-  }
-  for(const group of [sizes,links])group.parentElement.hidden=!group.childElementCount
 
   let matches=[]
   function filterResults() {
     const query=field.value.trim()
-    start.hidden=!!query
-    list.hidden=!query
-    matches=query?lookup(query):[]
+    matches=lookup(query)
     list.replaceChildren(...matches)
     search.scrollTop=0
     const count=matches.length
-    one('#results-count').textContent = !query?'':count ? count+(count===1?' risultato':' risultati') : 'Nessun risultato'
+    status.textContent = !query?heading:count ? count+(count===1?' risultato':' risultati') : 'Nessun risultato'
     one('.search-help').hidden = !query || count>0
   }
   one('.search-trigger').addEventListener('click',()=>{
@@ -56,22 +38,14 @@
     if(saved)history.replaceState(state,'')
     field.value=saved?.query||''
     filterResults()
-    // On touchscreens leave all shortcuts accessible above the keyboard.
-    field.autofocus=!saved && !matchMedia('(pointer:coarse)').matches
+    // On return keep the keyboard down and restore the result the user opened.
+    field.autofocus=!saved
     one('[data-dismiss]',search).autofocus=!field.autofocus
     search.showModal()
     if(saved){
-      const visible=start.hidden?matches:all('a',links)
-      visible.find(item=>item.dataset.path===saved.path)?.focus({preventScroll:true})
+      matches.find(item=>item.dataset.path===saved.path)?.focus({preventScroll:true})
       search.scrollTop=saved.top
-    }
-  })
-  sizes.addEventListener('click',e=>{
-    const button=e.target.closest('button')
-    if(!button)return
-    field.value=button.textContent
-    filterResults()
-    matches[0]?.focus({preventScroll:true})
+    }else field.focus()
   })
   field.addEventListener('input',filterResults)
   field.addEventListener('keydown',e => {

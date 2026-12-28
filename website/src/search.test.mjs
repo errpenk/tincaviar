@@ -27,3 +27,34 @@ test('all terms are required and clearing the query restores catalogue order',()
   assert.deepEqual(lookup('chiave 30g'),[])
   assert.deepEqual(lookup('  '),['guide','stock','special','large','equipment'])
 })
+
+test('bare numbers match the same weight without matching larger numbers or dimensions',()=>{
+  const search=searchIndex([
+    {item:'stock',title:'Lattine vuote',keywords:'10g 50g 100g 250g 500g 1kg 125g'},
+    {item:'ot',title:'Original Tin da 1 kg',keywords:'OT 1000g'},
+    {item:'special',title:'Lattina da 125 g',keywords:'102,4 mm'}
+  ])
+  assert.deepEqual(search('10'),['stock'])
+  assert.deepEqual(search('125'),['special','stock'])
+  assert.deepEqual(search('5'),[])
+  assert.deepEqual(search('102'),[])
+  assert.deepEqual(search('102,4 mm'),['special'])
+})
+
+test('match whole words across punctuation and put the full product name first',()=>{
+  const search=searchIndex([
+    {item:'vacuum',title:'Lattine sottovuoto',keywords:'repacking'},
+    {item:'key',title:'Chiave di apertura per Original Tin',keywords:'OT, utensili'},
+    {item:'ot',title:'Original Tin (OT)',keywords:'1,7 kg'},
+    {item:'original',title:'Original Tin',keywords:'grande formato'},
+    {item:'guide',title:'Guida all’acquisto',keywords:'disponibilità'}
+  ])
+  assert.deepEqual(search('OT'),['ot','key'])
+  assert.deepEqual(search('Original Tin'),['original','key','ot'])
+  assert.deepEqual(search('original tin ot'),['ot','key'])
+  assert.deepEqual(search('OT 1700 g'),['ot'])
+  assert.deepEqual(search('1.7001 kg'),[])
+  assert.deepEqual(search('king'),[])
+  assert.deepEqual(search('...'),[])
+  assert.deepEqual(search("all'acquisto disponibilita"),['guide'])
+})

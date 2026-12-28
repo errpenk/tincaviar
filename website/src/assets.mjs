@@ -3,7 +3,7 @@ import {build,transform} from 'esbuild'
 import sharp from 'sharp'
 import slides from './content/campaign.json' with {type:'json'}
 import {requests} from './content/requests.mjs'
-import {sizes,variants,specialFormats} from './content/formats.mjs'
+import {sizes} from './content/formats.mjs'
 import {studioKeys,galleryTile} from './content/catalog.mjs'
 import {groups} from './content/collections.mjs'
 import {cartDefines} from './storefront.mjs'
@@ -40,10 +40,9 @@ const keywords = {
   'blog/private-label-caviar-packaging':'cites etichette tracciabilità etichettatura marchio labels traceability'
 }
 function searchPanel(pages) {
-  const weights=[...variants,...specialFormats].sort((a,b)=>parseInt(a.id)-parseInt(b.id))
   const rows=pages.filter(p=>p.slug).map(p=>{
     const group=groups.find(g=>g.items.includes(p.slug))
-    const tokens=[p.slug,p.en,group?.name,group?.en,keywords[p.slug],p.description,p.name].filter(Boolean).join(' ').replaceAll('"','&quot;')
+    const tokens=[p.slug,p.en,group?.name,group?.en,keywords[p.slug],p.description].filter(Boolean).join(' ').replaceAll('"','&quot;')
     const photo=p.tile||p.image
     const preview=photo?`<img loading="lazy" alt="" data-path="${photo.slice(1)}">`:'<span class="no-photo" aria-hidden="true">Immagine non disponibile</span>'
     return `<a data-path="${p.slug}/" data-keywords="${tokens}">${preview}<span>${p.name}</span></a>`
@@ -51,13 +50,7 @@ function searchPanel(pages) {
   return `<dialog class="search-panel" aria-labelledby="search-title">
   <div class="search-header"><h2 id="search-title">Cerca su TinCaviar</h2><button class="bare" aria-label="Chiudi la ricerca" data-dismiss>${icon('close')}</button></div>
   <label class="search-box">${icon('search')}<input type="search" aria-label="Cerca" placeholder="Cerca prodotti, formati o servizi" autocomplete="off"></label>
-  <div class="search-start">
-    <section><h3 class="micro">Formati più richiesti</h3>
-      <div class="search-sizes">${weights.map(({size})=>`<button type="button" class="bare">${size}</button>`).join('')}</div>
-    </section>
-    <section><h3 class="micro">Prodotti e servizi</h3><div class="search-links"></div></section>
-  </div>
-  <p class="micro" id="results-count" role="status"></p><div class="search-results" hidden>${rows}</div>
+  <p class="micro" id="results-count" role="status">Prodotti e servizi</p><div class="search-results">${rows}</div>
   <p class="search-help" hidden>Prova con «30 g», «sottovuoto» o «spedizioni».</p></dialog>`
 }
 

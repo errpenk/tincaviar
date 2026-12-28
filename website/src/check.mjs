@@ -254,8 +254,10 @@ for(const name of studioFiles){
   }
 }
 const search=read('search.js')
-assert(search.includes('class="search-sizes"') && search.includes('class="search-links"'))
-for(const size of [...standard.sizes,...specialFormats.map(f=>f.size)])assert(search.includes('>'+size+'</button>'),size)
+assert(search.includes('>Prodotti e servizi</p><div class="search-results">'))
+assert(!search.includes('class="search-start"'))
+const searchPaths=[...search.matchAll(/<a data-path="([^"]+)" data-keywords="/g)].map(([,path])=>path)
+assert.deepEqual(searchPaths.sort(),[...pages.keys()].filter(Boolean).sort())
 const tailoredEquipment=new Set(['station','sealer','scale','sterilizer','cold-table'])
 const examples=new Set(['roe','ot-key',...tailoredEquipment,'cooler','ice-packs'])
 assert.equal([...range].filter(slug=>examples.has(galleryKeys[slug])).length,9)
