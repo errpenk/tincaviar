@@ -9,7 +9,7 @@ import {defaults,choices} from './workshop/options.js'
 import {storeVariants,newsletterAction} from './storefront.mjs'
 import {standard,featured,briefs,galleryKeys,productPhotos,galleryTile,studio,withoutPhoto} from './content/catalog.mjs'
 import {families,groups,directories,tinGroups,tinLinks,equipmentLinks} from './content/collections.mjs'
-import {products,trade} from './content/sections.mjs'
+import {products,trade,faqItems,stories} from './content/sections.mjs'
 import {news} from './content/resources.mjs'
 import {siteURL} from './config.mjs'
 import {dimensions} from './content/dimensions.js'
@@ -471,7 +471,12 @@ assert.deepEqual(oemSteps,['01 / 04','02 / 04','03 / 04','04 / 04'])
 for(const page of [home,pages.get('contact/')]){
   const faq=page.match(/<section [^>]*id="faq">([\s\S]*?)<\/section>/)?.[1]
   assert(faq && !page.includes('cutaway-stage'))
-  assert.match(faq,/class="faq-head">[\s\S]*Leggi la guida all’acquisto<\/a>\s*<figure id="anatomy"[\s\S]*<\/figure>\s*<\/div>\s*<div class="questions">/)
+  assert.match(faq,/class="faq-head">[\s\S]*Leggi la guida all’acquisto<\/a>[\s\S]*<figure id="anatomy"[\s\S]*<\/figure>[\s\S]*<div class="questions">/)
+  for(const [question] of faqItems)assert(faq.includes('<summary>'+question),question)
+  if(page===home){
+    assert(faq.includes('<details class="anatomy-panel">'))
+    assert.equal(faq.split('class="more-answers"')[0].split('name="faq-answer"').length-1,3)
+  }
   const model=faq.match(/<figure id="anatomy"[\s\S]*?<\/figure>/)[0]
   assert.doesNotMatch(model,/cutaway-steps|<button|<figcaption|<progress/)
   assert.equal((model.match(/class="cutaway-label"/g)||[]).length,3)
@@ -506,10 +511,12 @@ for(const key of ['mould','bands','lids','gaskets','inserts',...unavailable]){
   for(const view of ['','-detail','-tile','-hover'])assert(!studioFiles.has(key+view+'.webp'),key)
 }
 assert(home.includes('Spazzolatura del fianco') && home.includes('Colore'))
-const comparisonEnd=home.indexOf('</section>',home.indexOf('id="compare"'))
-assert(home.slice(comparisonEnd).match(/^<\/section>\s*<section id="craft"/))
-const craft=home.slice(comparisonEnd,home.indexOf('</section>',comparisonEnd+10))
-assert.equal((craft.match(/<figure>/g)||[]).length,3)
+const comparison=home.slice(home.indexOf('id="compare"'),home.indexOf('id="assembly"'))
+assert.match(comparison,/class="compare-visual"[\s\S]*id="craft"[\s\S]*class="btn compare-request"/)
+assert(comparison.includes('data-project-summary') && comparison.includes('data-quote="custom-caviar-tins" data-work="add"'))
+const craft=comparison.slice(comparison.indexOf('id="craft"'))
+assert.equal((craft.match(/class="craft-view"/g)||[]).length,3)
+assert.equal((craft.match(/<canvas aria-hidden="true"><\/canvas>/g)||[]).length,3)
 for(const name of ['print','lacquer','brush']){
   const file='images/craft-'+name+'.webp'
   assert(craft.includes(file))
@@ -539,8 +546,10 @@ assert(home.includes('href="#collection"') && home.includes('href="#designer"'))
 for(const section of [products,trade]){
   for(const entry of section.items){
     assert(pages.has(entry.slug+'/'),'Missing section page '+entry.slug)
-    assert(home.includes('id="'+entry.id+'" class="chapter"'),entry.id)
-    assert(home.includes('href="#'+entry.id+'"'),entry.id)
+    assert(home.includes('id="'+entry.id+'"'),entry.id)
+    const row=home.split('<details class="chapter" id="'+entry.slug+'"')[1]?.split('</details>')[0]
+    assert(row && row.includes(entry.heading) && row.includes(entry.body) && row.includes(entry.action),entry.id)
+    assert(row.includes('href="./'+entry.slug+'/"') && home.includes('src=".'+entry.src+'"'),entry.slug)
   }
 }
 assert(!/class="(?:stops|design-tag|compare-label)"/.test(home))
@@ -592,15 +601,19 @@ assert(home.split('href="'+news+'/').length>=8)
 for(const sheet of ['assembly','dining','network','faq'])assert(statSync('dist/styles/'+sheet+'.css').size>0)
 assert.equal(home.match(/id="assembly"/g)?.length,1)
 assert(!home.match(/<div class="design-info">\s*<small>Linea Prestige<\/small>/))
-const newsletter=home.match(/<section id="newsletter"[\s\S]*?<\/section>/)?.[0]
-assert(newsletter && home.indexOf('id="designer"')<home.indexOf(newsletter) && home.indexOf(newsletter)<home.indexOf('id="compare"'))
-assert(newsletter.includes('method="post" action="'+newsletterAction+'"'))
-assert(newsletter.includes('name="contact[tags]" value="newsletter"'))
-assert(/<input type="email" name="contact\[email\]"[^>]+required/.test(newsletter))
-const guideLinks=[...newsletter.slice(newsletter.indexOf('</form>')).matchAll(/<a href="\.\/(blog\/[^"]+\/)"( inert)?>/g)]
+const order=['collection','products','designer','compare','craft','assembly','wholesale','network','dining','faq','newsletter']
+for(const [i,id] of order.entries()){
+  assert.equal(home.split('id="'+id+'"').length,2,id)
+  if(i)assert(home.indexOf('id="'+order[i-1]+'"')<home.indexOf('id="'+id+'"'),id)
+}
+assert.equal(home.split('name="contact[email]"').length,2,'One newsletter subscription in the footer')
+assert(home.indexOf('id="newsletter"')>home.indexOf('<footer'))
+assert(home.includes('name="contact[tags]" value="newsletter"'))
+const guideLinks=[...home.split('id="dining-guides"')[1].split('</nav>')[0].matchAll(/<a href="\.\/(blog\/[^"]+\/)"/g)]
 assert.equal(new Set(guideLinks.map(link=>link[1])).size,3)
-assert.deepEqual(guideLinks.map(link=>!!link[2]),[false,true,true])
 for(const [,path] of guideLinks)assert(pages.has(path),path)
+for(const article of stories)assert(home.includes(article.href)&&home.includes(article.title),article.title)
+assert.match(catalogPage,/class="range-tabs">[\s\S]*?<\/div><div class="range-tools"><a [^>]+>Scegli la confezione<\/a>/)
 for(const path of ['', 'caviar-tins/', 'vacuum-caviar-tins/', 'printed-caviar-tins/', 'caviar-tin-opener/', ...['empty-caviar-tins/', 'custom-caviar-tins/', 'caviar-gift-boxes/']]){
   const page=pages.get(path)
   if(path)assert(page.includes('id="showroom"'),path)

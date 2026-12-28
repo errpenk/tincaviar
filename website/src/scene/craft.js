@@ -244,9 +244,10 @@ export function craft(root,renderer,logo,reduced){
   function paint(now){
     const dt=Math.min(48,now-last)
     last=now
-    // Measure one column so fractional grid rounding cannot reallocate
-    // the shared framebuffer between neighbours.
-    const {clientWidth:w,clientHeight:h}=tiles[0].view
+    // Closed disclosures have zero width. Size the shared target from the open detail.
+    const current=tiles.find(tile=>tile.visible&&tile.view.clientWidth)
+    if(!current)return
+    const {clientWidth:w,clientHeight:h}=current.view
     if(!w||!h)return
     fitBuffer(renderer,w,h,1.5,1100000)
     renderer.getDrawingBufferSize(frame.value)

@@ -20,7 +20,7 @@ import {fitBuffer} from './display.js'
 
 const base=document.currentScript.src
 const designer=document.querySelector('#designer')
-for(const section of document.querySelectorAll('#assembly,#showroom,#sample-view,.comparison figure,#craft,#anatomy')){
+for(const section of document.querySelectorAll('#assembly,#showroom,#sample-view,.comparison .compare-visual,#craft,#anatomy')){
   if(designer && section.id!=='showroom'){
     const watcher=new IntersectionObserver(([entry])=>{
       if(!entry.isIntersecting)return
@@ -32,7 +32,7 @@ for(const section of document.querySelectorAll('#assembly,#showroom,#sample-view
 }
 
 function mount(section){
-  const compare=section.matches('.comparison figure')
+  const compare=section.matches('.comparison .compare-visual')
   const frame=section.firstElementChild
   const macro=section.id==='craft'
   const canvas=macro?document.createElement('canvas'):section.querySelector('canvas')
@@ -43,23 +43,11 @@ function mount(section){
   const stops=[0,.383,.575,1]
   const travelFraction=.945 // Hold the final carton briefly before the next section scrolls in.
   const cuts=[0,.215,.454,.76,1]
-  const copy=Array.from(section.querySelectorAll('.pack-scenes>div'))
   const steps=section.querySelector('.pack-steps')
   const buttons=Array.from(section.querySelectorAll('.pack-steps button'))
-  let current=0
   function caption(p){
     steps.style.setProperty('--progress',p)
-    const n=cuts.slice(1,4).filter(t=>t<=p).length
-    if(n!==current){
-      current=n
-      copy.forEach((text,i)=>{
-        text.setAttribute('aria-hidden',i!==n)
-        text.inert=i!==n
-        if(i===n) buttons[i].setAttribute('aria-current','step')
-        else buttons[i].removeAttribute('aria-current')
-      })
-    }
-
+    section.showPackStep(cuts.slice(1,4).filter(t=>t<=p).length)
   }
 
   // Keyframes define camera azimuth, elevation, focus and minimum framing in each axis.

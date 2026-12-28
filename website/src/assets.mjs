@@ -108,8 +108,6 @@ export async function writeAssets(pages) {
   await Promise.all([...core,...css.map(file=>'styles/'+file)].map(async path=>{
     const disclosures=path==='styles/faq.css'||path==='styles/product.css'
     if(path==='quote.css')return minify(path,(await read(path))+(await read('workshop.css')))
-    // Both scrolling series follow the comparison. Their layout stays in home.css.
-    if(path==='styles/compare.css')return minify(path,(await read(path))+(await read('chapters.css')))
     await minify(path,disclosures?details+await read(path):undefined)
   }))
   await build({entryPoints:['public/product.js'],bundle:true,minify:true,format:'iife',define:cartDefines,

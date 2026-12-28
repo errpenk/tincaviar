@@ -88,8 +88,7 @@
     if(el.id==='compare')asset('compare.js')
     if(el.id==='dining')asset('dining.js')
     if(el.id==='network'||el.id==='delivery')asset('network.js')
-    // Both panels precede the first sticky chapter. Settle their height together,
-    // even on browsers without scroll anchoring. The comparison script waits.
+    // The configuration and its comparison share a project and are adjacent.
     if(home && (el.id==='designer'||el.id==='compare')){
       return workshopStyles??=Promise.all(['options','compare'].map(name=>asset('styles/'+name+'.css',true)))
     }
@@ -108,12 +107,12 @@
   }
   // For a long jump, lay out the preceding scenes before settling the anchor.
   function align(initial){
-    const target=one(':target')
+    const target=document.getElementById(location.hash.slice(1))
     if(!target||!home)return
     const above=sections.filter(el=>el===target||el.compareDocumentPosition(target)&4)
     if(!above.length)return
     Promise.all(above.map(load)).then(()=>{
-      if(target.matches(':target'))target.scrollIntoView({behavior:initial?'instant':'auto'})
+      if(target.id===location.hash.slice(1))target.scrollIntoView({behavior:initial?'instant':'auto'})
     })
   }
   sections.forEach(el=>lazy?lazy.observe(el):load(el))

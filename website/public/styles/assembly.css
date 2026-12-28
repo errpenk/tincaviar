@@ -47,3 +47,32 @@
   .pack-scenes h2{font-size:18px}
   .pack-scenes p{margin-block:4px 0}
 }
+/* The home page keeps all four stops on the original 3D timeline. */
+.compact-pack .pack-steps{visibility:visible;justify-content:space-between;margin:18px 0 24px;border:0;border-bottom:1px solid #dedede}
+.compact-pack .pack-steps:before,.compact-pack .pack-steps button:before{display:none}
+.compact-pack .pack-steps button{min-width:44px;min-height:44px;flex:none;font-weight:500;color:#575757}
+.compact-pack .pack-steps button:is(:hover,:focus-visible,[aria-current]){color:#111}
+.compact-pack .pack-steps button[aria-current]{box-shadow:0 1.5px currentColor}
+.compact-pack .pack-scenes h3{font-size:15px;font-weight:600;line-height:1.45}
+.compact-pack .pack-scenes p{margin:8px 0}
+@media(max-width:760px) and (orientation:portrait){
+  .compact-pack .pack-copy{padding-block:30px max(30px,env(safe-area-inset-bottom))}
+  .compact-pack .pack-steps{margin:10px 0 16px}
+  .compact-pack .pack-scenes h3{font-size:14px}
+  .compact-pack .pack-scenes p{font-size:13px;line-height:1.6;margin:6px 0 4px;color:#555}
+  .compact-pack .flow-link{font-size:13px}
+}
+@media(orientation:landscape) and (max-width:760px){
+  .compact-pack .pack-stage{grid-template-columns:46% 54%}
+  .compact-pack .pack-steps button{font-size:12px}
+}
+@media(max-height:700px){
+  .compact-pack .pack-copy{padding-block:14px max(14px,env(safe-area-inset-bottom))}
+  .compact-pack .pack-steps{margin:5px 0 12px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .compact-pack .pack-copy{padding-block:6px}
+  .compact-pack .pack-copy h2{font-size:18px}
+  .compact-pack .pack-steps{margin:2px 0 8px}
+  .compact-pack .pack-scenes p{margin:4px 0}
+}

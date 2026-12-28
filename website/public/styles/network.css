@@ -22,6 +22,19 @@
 .routes path{transition:opacity .4s,stroke .35s,stroke-width .4s}
 .atlas:has(.chosen) :is(.location:not(.chosen),.routes path:not(.lit)){opacity:.55}
 .network .lit{stroke-width:2;stroke:#111}
+.city-tabs{display:none}
+@media(max-width:850px){
+ #network:has(.city-tabs){display:flex;flex-direction:column;text-align:left;padding-block:var(--section)}
+ #network h2{font-size:20px}
+ #network .atlas{width:100%;margin-block:20px 8px}
+ #network .location{text-align:center}
+ #network .city-tabs{display:flex;gap:clamp(20px,7vw,36px);border-bottom:1px solid #ddd}
+ .city-tabs button{min-height:44px;font:500 13px/1.4 var(--sans);color:#545454;border-bottom:2px solid transparent;margin-bottom:-1px}
+ .city-tabs [aria-pressed=true]{color:#111;border-color:currentColor}
+ #network:has(.city-tabs) .network-info{order:1;max-width:none;margin-inline:0;text-wrap:pretty;min-height:5.4em;font-size:13px}
+ #network .regional{order:2;align-self:start;margin-top:6px;padding-inline:0}
+}
+@media(max-width:374px){#network:has(.city-tabs) .network-info{min-height:7.2em}}
 @media(max-width:820px){.network .network-info{min-height:3.6em}}
 @media(max-width:730px){
  .network{padding-inline:var(--gutter)}

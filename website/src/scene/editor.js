@@ -11,6 +11,8 @@ export function initEditor(panel,readLogo){
   const heads=all('.option-head'),fields=all('[data-field]')
   const buttons=all('[data-design-option]'),choicesUI=all('[data-choice]')
   const summary=Object.fromEntries(all('[data-summary]').map(node=>[node.dataset.summary,node]))
+  const recap=document.querySelector('[data-project-summary]')
+  const recapAction=document.querySelector('.compare-request')
   const hint=el('.file-hint'),boxHint=el('[data-box-hint]'),message=hint.textContent
   const options=state.options={...defaults}
   const picked=new Set()
@@ -23,6 +25,14 @@ export function initEditor(panel,readLogo){
   if(!canGift){
     state.gift=false
     el('[aria-controls=design-gift]').closest('.option-group').hidden=true
+  }
+  if(add && recapAction){
+    const syncAction=()=>{
+      recapAction.disabled=add.disabled
+      recapAction.textContent=add.textContent
+    }
+    new MutationObserver(syncAction).observe(add,{attributes:true,attributeFilter:['disabled'],childList:true})
+    syncAction()
   }
   let undo
   function forgetUndo(){
@@ -85,6 +95,7 @@ export function initEditor(panel,readLogo){
     if(shown.box)text(summary.gift,'Su misura')
     else if(boxOnly)text(summary.gift,o.boxMode==='match' && state.boxMatch?
       state.boxMatch.logo||state.boxMatch.brand||choices.boxMode.plain:choices.boxMode[o.boxMode])
+    if(recap)text(recap,[summary.size,summary.finish,summary.gift].map(n=>n.textContent).join(' · '))
     text(summary.extra,o.other.trim() || o.trace.trim()?'Aggiunte':'')
     for(const field of fields){
       const v=o[field.dataset.field]

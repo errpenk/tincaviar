@@ -20,7 +20,7 @@ const labels={
   th:'表头',td:'表格',label:'标签',legend:'选项组',li:'列表',option:'选项'
 }
 const sections={
-  campaign:'首页轮播',comparison:'工艺对比',assembly:'装箱演示',designer:'定制器',network:'配送网络',
+  campaign:'首页轮播',comparison:'工艺对比',assembly:'装箱演示',designer:'定制器',network:'配送网络',suppliers:'批发供应',
   dining:'原站文章轮播',faq:'常见问题',questions:'常见问题',brief:'产品信息',lookbook:'产品详情',
   'brief-story':'产品说明与规格',live:'360° 预览',pairings:'相关推荐',banner:'页面首屏',
   'render-note':'图片与咨询提示',assortment:'产品分类',planner:'批发计算器','trade-body':'采购服务',
@@ -145,9 +145,11 @@ function bindings(html,record,shared,records,ids){
     if(['svg','style','script','head','canvas','noscript'].includes(tag)||
       has('frames')||has('film')||has('photo-track')||has('angles')||has('density')||
       has('prose')||has('trade-index')||
-      state.parent==='range-bar'&&tag==='span'||
+      tag==='span'&&(state.parent==='range-bar'||node.props.some(p=>p.name==='data-project-summary'))||
       state.articleList&&tag==='a'||tag==='option'&&props['data-variant'])return
-    const owner=tag==='main'?record:state.owner
+    // The homepage subscription copy now appears next to the shared footer form.
+    const homeCopy=record.slug==='@home'&&props.id?.content==='newsletter'
+    const owner=tag==='main'||homeCopy?record:state.owner
     let section=tag==='main'?'正文':state.section
     const named=classes.find(c=>Object.hasOwn(sections,c))
     if(named)section=sections[named]
@@ -186,6 +188,7 @@ function bindings(html,record,shared,records,ids){
         value=owner===shared&&props['aria-label']?.content==='Personalizza'?'/#designer':hrefValue(raw)
         kind='url';label='链接地址';format='url'
       }else if(attr==='alt')label='图片替代文字'
+      else if(attr==='data-short')label='窄屏短标题'
       else if(attr==='data-notes'){label='询价备注';kind='textarea'}
       else if(attr==='data-intro'){label='城市说明';kind='textarea'}
       else if(attr==='data-credit')label='图片来源'

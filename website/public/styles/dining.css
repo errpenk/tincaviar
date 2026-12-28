@@ -5,6 +5,7 @@
 .dining-head .text-link:after{content:none}
 .dining-list{--gap:12px;--columns:3;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% + var(--gap)) / var(--columns) - var(--gap));gap:var(--gap);overflow:auto hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory}
 .dining-list:has(+.dining-controls:not([hidden])){scrollbar-width:none}
+.dining-list[hidden]+.dining-controls{display:none}
 .dining-list a{scroll-snap-align:start;outline-offset:-2px;min-width:0}
 @media(pointer:fine){
  .dining-list{user-select:none;-webkit-user-select:none}
@@ -26,6 +27,16 @@
 .dining-controls .icon{width:22px;height:22px;stroke-width:1.2}
 .dining-track{flex:1;background:#d8d8d8;height:1px;margin-right:clamp(16px,2vw,36px)}
 .dining-track:after{content:'';display:block;width:var(--visible);translate:var(--distance) 0;background:currentColor;height:100%;transition:translate .5s var(--ease)}
+#dining.magazine{padding-block:clamp(32px,5vw,76px);border-top:1px solid var(--line)}
+.magazine .dining-head{margin-bottom:10px}
+.magazine .dining-head h2{font-size:var(--story-title)}
+.magazine .dining-head a{display:inline-flex;align-items:center;gap:12px;min-height:44px}
+.magazine .dining-head .icon{width:17px;rotate:-45deg}
+.dining-tabs{display:flex;gap:clamp(20px,4vw,36px);box-shadow:inset 0 -1px var(--line);margin-bottom:clamp(16px,2vw,28px)}
+.dining-tabs button{font:500 14px/1.35 var(--sans);min-height:48px;color:var(--text)}
+.dining-tabs button[aria-pressed=true]{color:#111;box-shadow:inset 0 -2px currentColor}
+.magazine .dining-photo{aspect-ratio:1.4}
+@media(scripting:none){.magazine .dining-list+.dining-controls+.dining-list{margin-top:32px}}
 @media(min-width:701px) and (max-width:1000px){.dining-list{--columns:2}}
 @media(max-width:700px){
  .dining-head{margin-bottom:20px;align-items:baseline}
@@ -34,6 +45,12 @@
  .dining-list a:last-child{scroll-snap-align:end}
  .dining-list p{font-size:13px;margin-right:8px}
  .dining-photo{aspect-ratio:1}
+  .dining-tabs button{font-size:13px;min-height:44px}
+  .magazine .dining-list{--gap:12px;grid-auto-columns:58%;scroll-padding-right:var(--gutter)}
+  .magazine .dining-list h3{margin:10px 0 0;font-size:13px;gap:5px}
+  .magazine .dining-list h3 .icon{height:12px;width:12px}
+  .magazine .dining-list p{font-size:12px;line-height:1.55}
+  .magazine .dining-controls{margin-top:10px}
 }
 @media(prefers-reduced-motion:no-preference){
  .dining-list:not(.dragging){scroll-behavior:smooth}

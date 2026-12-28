@@ -6,12 +6,37 @@
   const nodes=[...atlas.querySelectorAll('.location')]
   const paths=atlas.querySelectorAll('.routes path')
   const motion=matchMedia('(prefers-reduced-motion:no-preference)')
-  let selected,raf,point
+  const narrow=matchMedia('(max-width:850px)')
+  let selected,pinned,raf,point
+  const tabs=[]
+  if(map.id==='network'){
+    const row=document.createElement('div')
+    row.className='city-tabs'
+    row.setAttribute('role','group')
+    row.setAttribute('aria-label',map.querySelector('h2').textContent)
+    for(const node of nodes){
+      const tab=document.createElement('button')
+      tab.type='button'
+      tab.className='bare'
+      tab.textContent=node.querySelector('strong').textContent
+      tab.setAttribute('aria-pressed','false')
+      tab.onclick=()=>{
+        pinned=pinned===node?null:node
+        select(pinned)
+      }
+      tabs.push(tab)
+      row.append(tab)
+    }
+    atlas.after(row)
+    narrow.addEventListener('change',()=>select(null))
+  }
   function select(city){
+    if(narrow.matches && !city)city=pinned
     if(selected===city)return
     selected=city
     const n=nodes.indexOf(city)
     nodes.forEach(el=>el.classList.toggle('chosen',el===city))
+    tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',i===n))
     paths.forEach((path,i)=>path.classList.toggle('lit',i===n||i===n-1))
     info.textContent=city?.dataset.intro||intro
     if(motion.matches)info.animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:280})

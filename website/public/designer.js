@@ -35,6 +35,23 @@
   const compare=document.querySelector('.wipe input')
   if(compare)compare.oninput=()=>compare.parentElement.style.setProperty('--cut',compare.value+'%')
   const story=document.getElementById('assembly')
+  // The four shipping steps are readable even if the 3D module cannot start.
+  if(story){
+    const buttons=story.querySelectorAll('.pack-steps button')
+    const scenes=story.querySelectorAll('.pack-scenes>div')
+    story.showPackStep=n=>{
+      if(buttons[n].hasAttribute('aria-current'))return
+      buttons.forEach((button,i)=>{
+        if(i===n)button.setAttribute('aria-current','step')
+        else button.removeAttribute('aria-current')
+        scenes[i].setAttribute('aria-hidden',i!==n)
+        scenes[i].inert=i!==n
+      })
+    }
+    buttons.forEach((button,i)=>button.onclick=()=>{
+      if(!story.classList.contains('ready'))story.showPackStep(i)
+    })
+  }
   const fallback=()=>{
     preview()
     story?.classList.remove('travel')

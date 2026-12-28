@@ -85,6 +85,7 @@ const request = item.inquiry || ''
         <a :href="salesWhatsApp">WhatsApp +39 347 639 8457</a>
         <button class="bare text-link" :data-quote="request">Richiedi un preventivo</button>
         <a class="shop-news" :href="newsletter">Iscriviti alla newsletter <span v-html="linkArrow(true)"></span></a>
+        <p v-if="!item.slug" id="newsletter">Lascia la tua e-mail per ricevere le novità sui prodotti TinCaviar e idee per personalizzare le tue confezioni.</p>
         <form method="post" :action="newsletterAction" aria-label="Iscriviti alla newsletter">
           <input type="hidden" name="form_type" value="customer">
           <input type="hidden" name="utf8" value="✓">

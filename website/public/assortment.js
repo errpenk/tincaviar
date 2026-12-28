@@ -31,7 +31,7 @@
           const top=link.closest('article').offsetTop-saved.top
           window.scrollTo({top,behavior:'instant'})
         })
-      }else if(navigation==='reload' && (!location.hash || location.hash==='#all' || document.querySelector('[data-series]:target'))){
+      }else if(navigation==='reload' && (!location.hash || location.hash==='#all' || document.querySelector('[data-filter]:target'))){
         requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))
       }
     })

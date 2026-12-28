@@ -22,6 +22,8 @@ export function anchorFor(previous,props,classes){
   const target=(props.href||props['data-href'])?.content.replace(/^(?:\.\.?\/)+/,'/').replace(/^\/#/,'#')
   // The same photo disclosure now follows the actions on brief product pages.
   if(has('render-note')&&previous==='main')return 'gallery-top'
+  // The text stays with its category even when only the tab carries the hash.
+  if(props['data-series'])return props['data-series'].content
   if(has('location'))return props['aria-label'].content.split(',')[0]
   if(has('issue'))return 'issue'
   if((previous==='issue'&&target)||props['data-preview'])return (has('menu-title')?'menu:':'link:')+target

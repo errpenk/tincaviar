@@ -31,7 +31,7 @@ function render(component, props) {return renderToString(createSSRApp(component,
 async function view(item){
   const {slug,type,product}=item
   if(slug==='')return {
-    body:home(await render(Designer,{home:true}),assembly,await render(Series,{group:products}),await render(Series,{group:trade})),
+    body:home(await render(Designer,{home:true}),await render(Assembly,{home:true}),await render(Series,{group:products}),await render(Series,{group:trade})),
     css:'designer home',motion:true,script:'stories'
   }
   if(slug==='blog')return {body:await render(Journal,{item,articles:item.items.map(get)}),css:'journal dining',script:'dining'}
