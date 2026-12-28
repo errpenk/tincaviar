@@ -11,9 +11,9 @@
 .questions summary{list-style:none;padding:clamp(22px,1.8vw,32px) 0;display:flex;align-items:center;justify-content:space-between;gap:18px;font:400 clamp(15px,1.1vw,17px)/1.6 var(--sans);transition:color .28s}
 .questions summary::-webkit-details-marker{display:none}
 .questions summary .icon{width:18px;height:18px;stroke-width:1.35;transition:rotate .4s var(--ease)}
-.questions details[open]>summary .icon{rotate:45deg}
-.questions details[open]>summary{font-weight:500}
-@media(hover:hover) and (pointer:fine){.questions summary:hover,.questions p a:hover,.faq .text-link:hover{color:#606060}}
+.questions details[open] .icon{rotate:45deg}
+.questions details[open] summary{font-weight:500}
+.questions summary:hover,.questions p a:hover,.faq .text-link:hover{color:#606060}
 .questions p{padding:0 7% 26px 0;color:var(--text);font:400 14px/1.85 var(--sans);max-width:42em}
 .questions .text-link{padding-block:9px 0;display:flex;width:fit-content}
 @media(max-width:850px){
@@ -64,19 +64,4 @@
 @media(min-width:851px) and (max-height:640px){
   #faq .faq-head{position:static;max-height:none}
   .cutaway{max-height:320px}
-}
-.anatomy-panel{width:100%;margin-top:18px}
-.anatomy-panel summary{display:flex;align-items:center;justify-content:space-between;font:500 14px/1.45 var(--sans);min-height:50px;border-top:1px solid var(--line)}
-.anatomy-panel summary::-webkit-details-marker{display:none}
-.anatomy-panel .icon{width:17px;height:17px}
-.anatomy-panel[open] .icon{clip-path:inset(45% 0)}
-.anatomy-panel .cutaway{max-width:400px;margin-inline:auto}
-.questions .more-answers>summary{font-size:14px;text-decoration:underline;text-underline-offset:5px}
-.questions .more-answers details:last-of-type{border-bottom:none}
-@media(max-width:850px){
- #faq:has(.anatomy-panel){gap:0;padding-block:36px}
- #faq:has(.anatomy-panel) h2{font-size:20px}
- #faq:has(.anatomy-panel) summary{font-size:13px;min-height:48px;padding-block:12px;font-weight:500}
- #faq:has(.anatomy-panel) p{font-size:13px;line-height:1.65}
- .anatomy-panel summary{padding-right:5px}
 }

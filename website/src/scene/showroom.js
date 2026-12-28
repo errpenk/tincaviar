@@ -26,11 +26,6 @@ export function showroom(view,renderer,logo,reduced) {
   const normal=new Vector3()
   const designs=new Map()
   const design=view.closest('#designer')?.tinDesign
-  // Reuse a settled frame of the actual design, without starting a second renderer.
-  const recap=design && document.querySelector('.project-recap canvas')
-  const thumbnail=recap?.getContext('2d')
-  let recapDirty=!!thumbnail
-  if(thumbnail)view.addEventListener('design',()=>{recapDirty=true})
   const brand=!view.dataset.mesh && branding(kit,view,design)
   const toggle=view.querySelector('[data-lid]')
   const pullTab=view.dataset.mesh==='easy-open'
@@ -313,14 +308,6 @@ export function showroom(view,renderer,logo,reduced) {
     draw(smooth(lift),angle-.4*entry*entry-.21*accent,.1*scroll+tilt+.052*accent,entry)
     view.classList.add('ready')
     if(started!==null || overhead!==top || profile!==side || Math.abs(spin-angle)>.0009 || entry>0 || lift!==Number(open) || rightLift!==Number(rightOpen))request()
-    else if(thumbnail && recapDirty){
-      const size=Math.max(canvas.width,canvas.height)
-      const w=recap.width*canvas.width/size,h=recap.height*canvas.height/size
-      thumbnail.clearRect(0,0,recap.width,recap.height)
-      thumbnail.drawImage(canvas,(recap.width-w)/2,(recap.height-h)/2,w,h)
-      recap.hidden=false
-      recapDirty=false
-    }
   }
   // Against each side of the camera frustum, bound the two cylinders and
   // the hinged case in local coordinates. This also covers a tilted lid

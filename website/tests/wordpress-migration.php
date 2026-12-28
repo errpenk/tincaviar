@@ -33,17 +33,12 @@ foreach ( $table['v21'] as $slug => $later ) {
         $counts[ $version ] += count( $keys );
         foreach ( $map as $key => $target ) {
             $subject = "$version $slug $key -> $target";
-            $removed = isset( $retired[ $target ] );
-            $check( $removed !== isset( $rows[ $slug ]['fields'][ $target ] ), "Invalid or reused slot $subject" );
+            $check( isset( $rows[ $slug ]['fields'][ $target ] ), "Missing slot $subject" );
             if ( isset( $earlier[ $key ] ) && $earlier[ $key ] !== $target ) {
                 // A 2.1 site can still hold 2.0 overrides. Never guess which slot to edit.
                 $expected = array( 'value' => $key, 'targets' => array( $earlier[ $key ], $target ) );
                 $check( $expected === ( $result['pending'][ $key ] ?? null ), "Ambiguity lost for $subject" );
                 $counts['ambiguous']++;
-            } elseif ( $removed ) {
-                // A legacy edit of a removed field is still visible for review.
-                $expected = array( 'value' => $key, 'targets' => array( $target ) );
-                $check( $expected === ( $result['pending'][ $key ] ?? null ), "Retired slot lost for $subject" );
             } else {
                 $check( $key === ( $result['fields'][ $target ] ?? null ), "Wrong destination for $subject" );
             }
@@ -58,7 +53,7 @@ foreach ( $table['v21'] as $slug => $later ) {
         $counts['retired']++;
     }
 }
-$check( array( '2.0' => 2637, '2.1' => 2860, 'ambiguous' => 53, 'retired' => 41 ) === $counts, 'Incomplete legacy maps' );
+$check( array( '2.0' => 2637, '2.1' => 2860, 'ambiguous' => 53, 'retired' => 15 ) === $counts, 'Incomplete legacy maps' );
 
 // Different generations can address the same slot. Preserve both edits for review.
 $edits = array( 'f_5fdd9568a19cce87' => '0', 'f_3c9d38133d9d3796' => '' );
@@ -87,16 +82,9 @@ foreach ( $result['fields'] as $key => $value ) {
 }
 $html = TinCaviar\render_page( $rows['@home'], $rows );
 $check( false !== strpos( $html, 'id="compare-title">My comparison</h2>' ), 'Comparison title missing' );
-$check( false !== strpos( $html, 'id="newsletter">Lascia la tua e-mail' ), 'Footer newsletter overwritten' );
+$check( false !== strpos( $html, 'id="newsletter-title">Iscriviti alla newsletter</h2>' ), 'Newsletter title overwritten' );
 $check( preg_match( '~<div class="wipe"[^>]*>\s*<img [^>]*src="/brand.jpg"[^>]*>\s*<img [^>]*src="/plain.jpg"~', $html ), 'Wrong comparison images' );
-$check( preg_match( '~id="wholesale-caviar-tins"[^>]*>(?:(?!</details>).)*?<div class="chapter-copy"><img [^>]*src="/carton.jpg"~s', $html ), 'Wrong wholesale image' );
-$check( preg_match( '~id="empty-caviar-tins"[^>]*><summary><img [^>]*src="/empty.jpg"~', $html ), 'Wrong empty tin image' );
-
-// Changing one label must not overwrite other occurrences or the narrow-screen variant.
-$rows['caviar-tins']['fields']['tc00684']['value'] = 'Full vacuum label';
-$rows['caviar-tins']['fields']['tc02887']['value'] = 'Short label';
-$catalog = TinCaviar\render_page( $rows['caviar-tins'], $rows );
-$check( preg_match( '~<a [^>]*data-filter="vacuum"[^>]*data-short="Short label"[^>]*>Full vacuum label</a>~', $catalog ), 'Category label mismatch' );
-$check( 1 === substr_count( $catalog, 'Full vacuum label' ) && 1 === substr_count( $catalog, 'Short label' ), 'Leaking category label' );
+$check( false !== strpos( $html, 'class="chapter-media"><img src="/carton.jpg"' ), 'Wrong wholesale image' );
+$check( false !== strpos( $html, 'class="fit chapter-media"><img src="/empty.jpg"' ), 'Wrong empty tin image' );
 
 echo 'Read-only migration checks passed ' . json_encode( $counts ) . PHP_EOL;

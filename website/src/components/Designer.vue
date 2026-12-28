@@ -165,8 +165,7 @@ const rows=[
           </div>
           <div class="project-links">
             <button type="button" class="bare text-link" data-work="library" data-quote="">Progetti salvati</button>
-            <a v-if="home" class="text-link" href="#compare">Confronta le finiture</a>
-            <a v-else class="text-link" href="#gallery">Guarda le foto</a>
+            <a v-if="!home" class="text-link" href="#gallery">Guarda le foto</a>
             <button type="button" class="bare text-link" data-quote="custom-caviar-tins" data-work="bag">Vedi la richiesta</button>
           </div>
           <button type="button" hidden data-work="resume" data-quote=""></button>

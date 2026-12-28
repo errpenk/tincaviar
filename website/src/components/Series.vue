@@ -1,26 +1,26 @@
 <script setup>
-import {icon,linkArrow} from '../icons.mjs'
+import {linkArrow} from '../icons.mjs'
 const {group} = defineProps(['group'])
-const catalog=group.id==='products'
-const cover=group.items.at(-1)
 </script>
 <template>
-  <component :is="catalog?'details':'section'" :class="catalog?'model-index':'suppliers paper'" :id="group.id">
-    <summary v-if="catalog">Modelli, chiusure e accessori <i v-html="icon('plus')"></i></summary>
-    <img v-else class="supply-cover" :src="cover.src" :alt="cover.alt" loading="lazy" decoding="async">
-    <div class="chapters">
-      <h2 v-if="!catalog">{{group.title}}</h2>
-      <details v-for="(row,i) of group.items" :key="row.slug" class="chapter" :id="i?row.id:row.slug" :name="group.id">
-        <summary>
-          <img v-if="catalog" :src="row.src" :alt="row.alt" loading="lazy" decoding="async">
-          {{row.heading}} <i v-html="icon('plus')"></i>
-        </summary>
-        <div class="chapter-copy">
-          <img v-if="!catalog && row!==cover" :src="row.src" :alt="row.alt" loading="lazy" decoding="async">
-          <p>{{row.body}}</p>
-          <a class="flow-link" :href="'/'+row.slug+'/'">{{row.action}} <span v-html="linkArrow()"></span></a>
-        </div>
-      </details>
+  <section class="series" :class="{paper:group.id==='wholesale'}" :aria-label="group.title">
+    <div class="cues">
+      <div v-for="(row,i) in group.items" :key="row.id" :id="row.id" class="chapter">
+        <article class="spread">
+          <div class="chapter-media" :class="{fit:row.contain}">
+            <img :src="row.src" :alt="row.alt" loading="lazy" decoding="async">
+          </div>
+          <div class="chapter-copy">
+            <small>{{group.title}} / 0{{i+1}}</small>
+            <h2>{{row.heading}}</h2>
+            <p>{{row.body}}</p>
+            <a class="flow-link" :href="'/'+row.slug+'/'">{{row.action}} <span v-html="linkArrow()"></span></a>
+          </div>
+        </article>
+      </div>
     </div>
-  </component>
+    <nav class="chapter-nav" :aria-label="'Sezioni di '+group.title">
+      <a v-for="row in group.items" :key="row.id" :href="'#'+row.id" :aria-label="row.name" :title="row.name"></a>
+    </nav>
+  </section>
 </template>

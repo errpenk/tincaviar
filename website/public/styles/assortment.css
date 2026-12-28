@@ -5,7 +5,7 @@
 .range-header p{overflow-wrap:anywhere}
 .range-bar+.tile-grid{padding-top:clamp(18px,1.8vw,30px)}
 /* Deep links select a series at the top, even before JS runs. */
-.range-tabs [data-filter]{scroll-margin-top:100vh}
+.range-header [data-series]{scroll-margin-top:100vh}
 :root{--range-h:60px}
 .range-bar{display:flex;align-items:center;gap:20px;position:sticky;top:var(--nav-h);z-index:5;padding-inline:var(--gutter);box-shadow:inset 0 -1px #dedede;background:#fff;font-size:13px}
 .range-bar nav{display:flex;gap:clamp(20px,2.1vw,36px);white-space:nowrap;min-width:0;overflow:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-inline:16px}
@@ -81,6 +81,7 @@ html:not(.using-pointer) .tile-grid article a:focus-visible::before{content:'';p
 .supply-spread .text-link{color:#111}
 @media(min-width:811px) and (max-width:1380px){
   .range-bar nav{gap:20px}
+  #range .range-bar [data-filter="retail"]{max-width:10em;justify-content:center}
   .range-bar nav :is(a,button){flex-shrink:1;white-space:normal;text-align:center;text-wrap:balance;line-height:1.35}
 }
 @media(min-width:811px) and (max-width:1100px){
@@ -153,59 +154,6 @@ html:not(.using-pointer) .tile-grid article a:focus-visible::before{content:'';p
   .range-bar nav{padding-inline:12px;scroll-padding-inline:12px}
   .density{box-shadow:-4px 0 6px #fff}
   .equipment .tile-reference{top:8px;left:8px;right:32px;font-size:10px}
-}
-/* The tin catalogue has seven categories plus a separate set of tools. */
-#range .range-bar nav{display:contents}
-#range .range-bar nav :is(a,button){min-height:44px;white-space:nowrap;flex-shrink:0}
-.range-tabs,.range-tools{display:flex;align-items:stretch;gap:clamp(16px,1.5vw,26px);height:var(--range-h)}
-.range-tabs{min-width:0;overflow:auto hidden;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-inline:16px}
-.range-tabs a{font-weight:550}
-.range-tools{flex:none;margin-left:auto}
-#range .range-tools :is(a,button){color:#111}
-#range .range-tools .range-back{display:none;margin-left:auto;justify-content:center;width:44px}
-.range-back svg{width:18px;rotate:180deg}
-#range .is-packaging :is(.range-tabs,.density),#range .is-packaging>span{display:none}
-#range .is-packaging{box-shadow:none}
-#range .is-packaging .range-tools{width:100%;margin:0;padding-bottom:6px}
-#range .is-packaging .range-back{display:flex}
-#range .range-tools a[aria-current]:after{bottom:10px;height:1.5px}
-@media(max-width:1024px){
-  #range{--range-h:56px;display:flex;flex-direction:column;--inset:20px}
-  #range .range-header{display:contents}
-  .range-title{display:flex;gap:8px;align-items:baseline;justify-content:space-between;padding:20px var(--inset) 3px}
-  #range .range-title h1{font:600 16px/1.3 var(--sans);min-height:0;letter-spacing:-.25px;text-align:left}
-  .range-title span{font-size:11px;color:#595959;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .range-description{order:1;padding:26px var(--inset) 0}
-  #range .range-description p{margin:0 auto}
-  #range .range-note{order:2;padding:12px var(--inset) 36px}
-  #range .choice{order:3}
-  #range .range-bar{display:grid;grid-template-columns:1fr auto;grid-template-rows:48px 52px;gap:0;padding:0;box-shadow:none;font-size:12.5px}
-  .range-tools,.range-tabs{padding-inline:var(--inset);gap:21px;align-self:stretch;height:auto;grid-column:1/-1;box-shadow:inset 0 -1px #dedede}
-  .range-tabs{grid-row:1;mask-image:linear-gradient(to right,#000 calc(100% - var(--inset)),transparent)}
-  .range-tools{grid-row:2;margin:0;padding-right:10px;gap:19px;font-weight:550}
-  #range .range-bar .density{grid-column:2;grid-row:2;margin:0 10px 0 0;padding:0;box-shadow:none}
-  #range .range-bar .density label{width:44px}
-  #range .range-bar+.tile-grid{padding-top:12px;--columns:2}
-  #range .range-bar:has(input[value="large"]:checked)+.tile-grid{--columns:1;max-width:620px;width:100%;margin-inline:auto}
-  #range .tile-grid :is(a,button){scroll-margin-top:104px}
-  #range[data-visible="2"] .density{display:flex}
-  /* Match the phone's one- and two-column layouts, including landscape. */
-  #range .density svg{display:none}
-  #range .density label:before{content:'';width:14px;height:14px;background:currentColor;color:#ababab}
-  #range .density label+label:before{width:6px;height:6px;translate:-4px -4px;box-shadow:8px 0,0 8px,8px 8px}
-  #range .density label:has(:checked):before{color:#111}
-  #range .density label:has(:focus-visible){outline:2px solid #111;outline-offset:-6px}
-  #range .tools-hidden:not(:has(:focus-visible)){clip-path:inset(0 0 52px)}
-  /* Keep the same flow height so activation never moves the model. */
-  #range .range-bar.is-packaging{display:flex;height:var(--range-h);margin-bottom:calc(100px - var(--range-h))}
-  #range .is-packaging .range-tools{height:100%;box-shadow:none}
-  #range .range-bar.is-packaging .density{display:none}
-}
-@media(max-width:360px){
-  #range{--inset:15px}
-  #range .range-title h1{font-size:14.5px}
-  #range .range-bar{font-size:12px}
-  .range-tools,.range-tabs{gap:16px}
 }
 @media(hover:none) and (pointer:coarse){
   .equipment .swipe{display:flex;overflow:auto hidden;scrollbar-width:none;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}

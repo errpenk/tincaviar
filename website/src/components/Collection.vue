@@ -8,18 +8,13 @@ import {icon} from '../icons.mjs'
 import {tinLinks,tinGroups} from '../content/collections.mjs'
 import {featured} from '../content/catalog.mjs'
 const custom=featured.find(p=>p.key==='custom')
-const categories=tinLinks.filter(row=>row.id)
-const packaging=tinLinks.find(row=>row.href.endsWith('#products'))
-const chart=tinLinks.find(row=>row.dialog)
-const short={empty:'Vuote',vacuum:'Sottovuoto',retail:'Classiche e a linguetta',ot:'Original Tin'}
-const choiceName={empty:'Lattina vuota',custom:'Personalizzata',gift:'Cofanetto'}
 </script>
 <template>
   <section class="assortment paper" id="range">
     <header id="all" class="range-header">
-      <div class="range-title"><h1>Lattine per caviale e cofanetti</h1></div>
-      <div class="range-description" aria-live="polite">
-        <p v-for="row in categories" :key="row.id" :data-series="row.id" :hidden="row.id!=='all'">
+      <h1>Lattine per caviale e cofanetti</h1>
+      <div aria-live="polite">
+        <p v-for="row in tinLinks.filter(row=>row.summary)" :key="row.id" :id="row.id==='all'?null:row.id" :data-series="row.id" :hidden="row.id!=='all'">
           {{row.summary[0]}}<br>{{row.summary[1]}}
         </p>
       </div>
@@ -27,15 +22,10 @@ const choiceName={empty:'Lattina vuota',custom:'Personalizzata',gift:'Cofanetto'
     <TileGrid :items="group" :categories="tinGroups">
       <template #filters>
         <nav aria-label="Categorie di lattine e cofanetti">
-          <div class="range-tabs">
-            <a v-for="row in categories" :key="row.id" :data-filter="row.id" :href="row.href" :id="row.id==='all'?null:row.id"
-              :data-short="short[row.id]" :aria-current="row.id==='all'?'page':null">{{row.name}}</a>
-          </div>
-          <div class="range-tools">
-            <a :href="packaging.href" data-short="Confezione">{{packaging.name}}</a>
-            <button type="button" class="bare" aria-haspopup="dialog" :aria-controls="chart.dialog">{{chart.name}}</button>
-            <a class="range-back" href="#range" aria-label="Torna al catalogo" v-html="icon('arrow')"></a>
-          </div>
+          <template v-for="row in tinLinks" :key="row.href">
+            <button v-if="row.dialog" type="button" class="bare" aria-haspopup="dialog" :aria-controls="row.dialog">{{row.name}}</button>
+            <a v-else :data-filter="row.id" :href="row.href" :aria-current="row.id==='all'?'page':null">{{row.name}}</a>
+          </template>
         </nav>
       </template>
     </TileGrid>
@@ -47,20 +37,20 @@ const choiceName={empty:'Lattina vuota',custom:'Personalizzata',gift:'Cofanetto'
       <div v-html="formatChart"></div>
     </dialog>
     <p class="range-note">Dalle Original Tin (OT) ai piccoli formati per la vendita al dettaglio, puoi richiederci un campione per valutare la confezione.</p>
-    <section class="choice" id="products">
-      <Viewer kind="custom" photo="/images/tincaviar.webp" />
-      <div class="choice-info">
-        <h2>La confezione per il tuo marchio</h2>
-        <p>Confronta la lattina neutra, quella con il tuo logo e il cofanetto regalo. Trascina il modello per osservarlo da ogni lato.</p>
-        <div class="choices" role="group" aria-label="Scegli la confezione">
-          <a v-for="p of featured" :key="p.slug" :href="'/'+p.slug+'/'" :data-choice="p.key">
-            <img :src="'/images/campaign/selector-'+p.key+'.webp'" alt="" loading="lazy"><span :data-short="choiceName[p.key]">{{p.name}}</span>
-          </a>
-        </div>
-        <a class="btn" data-detail :href="'/'+custom.slug+'/'">Personalizza la lattina</a>
-        <a class="browse-range" href="#range">Torna al catalogo</a>
+  </section>
+  <section class="choice" id="products">
+    <Viewer kind="custom" photo="/images/tincaviar.webp" />
+    <div class="choice-info">
+      <h2>La confezione per il tuo marchio</h2>
+      <p>Confronta la lattina neutra, quella con il tuo logo e il cofanetto regalo. Trascina il modello per osservarlo da ogni lato.</p>
+      <div class="choices" role="group" aria-label="Scegli la confezione">
+        <a v-for="p of featured" :key="p.slug" :href="'/'+p.slug+'/'" :data-choice="p.key">
+          <img :src="'/images/campaign/selector-'+p.key+'.webp'" alt="" loading="lazy"><span>{{p.name}}</span>
+        </a>
       </div>
-    </section>
+      <a class="btn" data-detail :href="'/'+custom.slug+'/'">Personalizza la lattina</a>
+      <a class="browse-range" href="#range">Torna al catalogo</a>
+    </div>
   </section>
   <div class="paper">
     <div class="wrap" v-html="rangeLinks"></div>

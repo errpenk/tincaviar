@@ -1,53 +1,19 @@
 (()=>{
-  const section=document.getElementById('dining')
-  if(!section)return
-  const chooser=section.querySelector('.dining-tabs')
-  if(chooser){
-    const buttons=[...chooser.querySelectorAll('button')]
-    function select(current){
-      for(const button of buttons){
-        const selected=button===current
-        const list=document.getElementById(button.getAttribute('aria-controls'))
-        button.setAttribute('aria-pressed',selected)
-        list.hidden=!selected
-      }
-    }
-    for(const button of buttons)button.onclick=()=>select(button)
-    chooser.onkeydown=e=>{
-      if(!['ArrowLeft','ArrowRight'].includes(e.key))return
-      e.preventDefault()
-      const other=buttons.find(b=>b!==e.target)
-      other.focus()
-      select(other)
-    }
-    // Both the campaign and footer link directly to the dining stories.
-    // A second visit to the same hash does not fire hashchange.
-    const dining=()=>select(buttons[1])
-    document.addEventListener('click',e=>{
-      const a=e.target.closest('a')
-      if(a?.hash==='#dining' && a.pathname===location.pathname && !e.defaultPrevented &&
-        !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey)dining()
-    })
-    addEventListener('hashchange',()=>{if(location.hash==='#dining')dining()})
-    select(buttons[location.hash==='#dining'?1:0])
-    chooser.hidden=false
-  }
-})()
-
-document.querySelectorAll('#dining .dining-list').forEach(list=>{
+  const list=document.querySelector('.dining-list')
+  if(!list)return
   const controls=list.nextElementSibling
   const [prev,play,next]=controls.querySelectorAll('button')
   const track=controls.querySelector('.dining-track')
   const cards=[...list.children]
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let stride,columns,timer,settle,drag,deadline,lead=cards[0]
-  const guides=list.id==='dining-guides'
   let paused=reduced.matches,visible=false,hover=false,touch=false,preventClick=false
   // The interval is measured from the start of one turn to the next.
-  const interval=list.closest('.magazine')?6000:2000
+  // Any pause or manual input gives the reader a fresh two seconds.
+  const interval=2000
   function schedule(){
     clearTimeout(timer)
-    if(!stride || list.hidden || controls.hidden || !visible || paused || hover || touch || drag || document.hidden ||
+    if(!stride || !visible || paused || hover || touch || drag || document.hidden ||
       list.matches(':focus-within') || document.querySelector('dialog[open]')){
       deadline=null
       return
@@ -70,13 +36,11 @@ document.querySelectorAll('#dining .dining-list').forEach(list=>{
   // Keep the original links and recycle only offscreen cards at each edge.
   // Counter-scroll by the same distance in the same frame so the loop is seamless.
   function position(){
-    // The short guide rail ends with a partial stride on mobile.
-    if(guides && cards[cards.length-1].getBoundingClientRect().right<=list.getBoundingClientRect().right+1)return cards.length-columns
     return Math.max(0,Math.min(cards.length-columns,Math.round(list.scrollLeft/stride)))
   }
   function align(first,offset=0){
     const shift=first===0 || first>=cards.length-columns-1
-    if(shift && !guides){
+    if(shift){
       if(first===0)list.prepend(list.lastElementChild)
       else for(let i=1;i<first;i++)list.append(list.firstElementChild)
       first=1
@@ -90,28 +54,23 @@ document.querySelectorAll('#dining .dining-list').forEach(list=>{
     return first*stride+offset
   }
   function resize(){
-    if(list.hidden){stride=0;schedule();return}
     const style=getComputedStyle(list)
     columns=Number(style.getPropertyValue('--columns'))
     if(!columns)return // On the homepage the stylesheet is loaded on demand.
     deadline=null
     stride=lead.getBoundingClientRect().width+parseFloat(style.columnGap)
-    const first=Math.min([...list.children].indexOf(lead),cards.length-columns)
+    const first=[...list.children].indexOf(lead)
     list.scrollTo({left:first*stride,behavior:'instant'})
     align(first)
-    controls.hidden=columns>=cards.length
+    controls.hidden=false
     schedule()
   }
   function turn(direction,automatic=false){
     if(!automatic)deadline=null
     if(!stride)return
-    let first=position()+direction
-    if(guides){
-      if(first<0)first=cards.length-columns
-      else if(first>cards.length-columns)first=0
-    }
+    const target=(position()+direction)*stride
     manual()
-    list.scrollTo({left:first*stride})
+    list.scrollTo({left:target})
   }
   // Give native swipes, wheel gestures and button turns time to snap into place.
   function manual(){
@@ -144,14 +103,7 @@ document.querySelectorAll('#dining .dining-list').forEach(list=>{
     const i=cards.indexOf(e.target)
     if(i<0)return
     e.preventDefault()
-    const next=(i+direction+cards.length)%cards.length
-    cards[next].focus({preventScroll:true})
-    if(guides){
-      const start=Math.min(next,cards.length-columns)
-      list.scrollTo({left:start*stride,behavior:'instant'})
-      align(start)
-      return
-    }
+    cards[(i+direction+cards.length)%cards.length].focus({preventScroll:true})
     // Keep focus visible even when the arrow key is held down.
     list.scrollTo({left:(position()+direction)*stride,behavior:'instant'})
     align(position())
@@ -217,4 +169,4 @@ document.querySelectorAll('#dining .dining-list').forEach(list=>{
   new ResizeObserver(resize).observe(list)
   playback(paused)
   resize()
-})
+})()
