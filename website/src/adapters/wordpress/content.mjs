@@ -93,6 +93,11 @@ function bindings(html,record,shared,records,ids){
       const value=node.content.trim()
       if(!value||!/[\p{L}\p{N}]/u.test(value)||/^\d+(\s*\/\s*\d+)?$/.test(value))return
       const {owner,section,tag}=state
+      // The short carton summary and the specification table share one editable value.
+      if(state.parent==='special-pack'){
+        const key=ids.resolve(owner,field('text','规格','规格内容',value),state.anchor)
+        return bind(node,owner,key,'text',true)
+      }
       if(value===salesEmail)return bind(node,shared,'email_sales','text',true)
       if(value===phoneText)return bind(node,shared,'phone_sales','text',true)
       if(value===whatsappText)return bind(node,shared,'whatsapp_sales','text',true)
@@ -139,7 +144,7 @@ function bindings(html,record,shared,records,ids){
     }
     if(['svg','style','script','head','canvas','noscript'].includes(tag)||
       has('frames')||has('film')||has('photo-track')||has('angles')||has('density')||
-      has('prose')||has('campaign-count')||has('trade-index')||
+      has('prose')||has('trade-index')||
       state.parent==='range-bar'&&tag==='span'||
       state.articleList&&tag==='a'||tag==='option'&&props['data-variant'])return
     const owner=tag==='main'?record:state.owner
@@ -147,7 +152,7 @@ function bindings(html,record,shared,records,ids){
     const named=classes.find(c=>Object.hasOwn(sections,c))
     if(named)section=sections[named]
     if(tag==='footer'&&owner===shared)section='页脚'
-    if(has('campaign-photos')||has('campaign-titles')){
+    if(has('campaign-photos')||has('campaign-titles')||has('campaign-intros')){
       let n=0
       for(const child of node.children){
         if(child.type===1)visit(child,{...state,owner,section:'首页轮播 · '+(++n)})
@@ -168,7 +173,7 @@ function bindings(html,record,shared,records,ids){
         kind='image'
         label=attr==='srcset'?(props.media?'手机竖图':'桌面横图'):tag==='img'&&section.startsWith('首页轮播')?'后备图':'图片'
         if(attr.includes('preview')){label='菜单预览图';format='preview'}
-      }else if(attr==='href'){
+      }else if(attr==='href'||attr==='data-href'){
         if(raw===('mailto:'+salesEmail)){bind(p,shared,'email_sales','email');continue}
         if(raw===phoneURL){bind(p,shared,'phone_sales','tel');continue}
         if(raw===salesWhatsApp||raw.startsWith(salesWhatsApp+'?')){
@@ -215,7 +220,7 @@ export function editorData(views){
   }
   dialog(parse(quoteDialog(requests)),'询价表单')
   for(const content of Object.values(inquiryLabels))dialog({type:2,content},'询价表单')
-  dialog(parse('<div>Cerca su TinCaviar<input placeholder="Cerca prodotti, formati o servizi"><span>Prova con «30 g», «sottovuoto» o «spedizioni».</span></div>'),'站内搜索')
+  dialog(parse('<div>Cerca su TinCaviar<input placeholder="Cerca prodotti, formati o servizi"><span>Formati più richiesti</span><span>Prodotti e servizi</span><span>Prova con «30 g», «sottovuoto» o «spedizioni».</span></div>'),'站内搜索')
   const records={'@global':global},bindingsBySlug={}
   for(const item of pages)records[productKey(item.slug)]=seed(item)
   for(const record of Object.values(records)){

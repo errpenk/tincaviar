@@ -10,10 +10,12 @@ const sizeLabel=(d,h)=>`${d} × ${h}`.replaceAll('.',',')
 
 function sizePicker(){
   const measures=Object.fromEntries(dimensions.map(([key,d,h])=>[key,sizeLabel(d,h)+' mm']))
-  return `<div class="size-picker" id="sizes">
-    <fieldset><legend>Scegli il formato</legend><a class="table-link" href="#dimensions">Guida alle misure</a>
+  return `<details class="size-picker" id="sizes">
+    <summary><span id="size-title">Scegli il formato</span><span class="pack-summary"></span></summary>
+    <fieldset aria-labelledby="size-title">
       <div class="options">${storeVariants.map(({size,storeId,unitsPerCarton,estimateCents})=>`<label class="format"><input type="radio" name="size" data-variant="${storeId}" data-measure="${measures[size]}" value="${size}" data-cents="${estimateCents}" data-count="${unitsPerCarton}" ${size===defaultStockSize?'checked':''}><span>${size}</span></label>`).join('')}</div>
       <div class="measure">Diametro × altezza<output data-measurement>${measures[defaultStockSize]}</output></div>
+      <a class="table-link" href="#dimensions">Guida alle misure</a>
     </fieldset>
     <div class="quantity">
       <label for="cartons">Numero di cartoni</label>
@@ -22,8 +24,7 @@ function sizePicker(){
     <div class="totals" aria-live="polite"><span id="pack-size"></span><strong id="pack-total"></strong></div>
     <div class="totals estimate"><span id="unit-price"></span><strong id="carton-total"></strong></div>
     <small class="price-source">Prezzi indicativi dello shop TinCaviar. Verifica il totale e le spese di spedizione prima di confermare l’ordine.</small>
-
-  </div>`
+  </details>`
 }
 const counts=Object.fromEntries(sizes)
 const specialCounts=Object.fromEntries(specialFormats.map(f=>[f.id,f.referenceUnitsPerCarton]))
@@ -41,7 +42,7 @@ const lightbox = `<dialog class="photo-view" aria-label="Visualizza a schermo in
   <button class="bare" data-enlarge aria-label="Ingrandisci" aria-pressed="false"></button>
   <div class="photo-browse">${turnPage}</div><p role="status"></p>
 </dialog>`
-function gallery(p,note){
+function gallery(p,note=''){
   const target=p.key==='custom'?'#sample-view':'#showroom'
   return `<div class="panorama" role="region" aria-label="Galleria immagini · ${p.name}">
     <div class="gallery-media">
@@ -62,27 +63,31 @@ function gallery(p,note){
         <button type="button" class="bare" aria-label="Visualizza a schermo intero" aria-haspopup="dialog" data-magnify>${icon('zoom')}</button>
       </div>
       <a class="view-3d" href="${target}" aria-label="Esplora il modello 3D"><i>${icon('cube')}</i>3D</a>
-    </div>
-    ${note}
+    </div>${note}
   </div>`
 }
 const sizesFeature={heading:'Formati della linea Prestige',body:'Le misure riportate nel catalogo sono indicative. Prima di stampare le etichette o scegliere un cofanetto, verifica il disegno tecnico della lattina.',src:'/images/brochure-stack.webp',alt:'Lattine dorate della linea Prestige di diversi formati, impilate in ordine di grandezza',action:formatChart,style:'paper dimensions'}
 export function detail(p,designer,assembly,live,note) {
   const empty=p.key==='empty'
+  const specs=rows=>`<dl class="specs">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`
   const head=p.key==='custom'?designer+`<section id="gallery" class="lookbook editorial">${gallery(p,note)}</section>`:
     `<section id="gallery" class="lookbook product-main ${empty?'loose':'boxed'}">
-      ${gallery(p,note)}
+      ${gallery(p)}
       <div class="product-info"><div>
-        <a class="product-family" href="/caviar-tins/">${empty?'Linea Prestige':'Confezioni regalo'}</a>
         <h1>${p.name}</h1>
-        <p>${empty?'Ti aiutiamo a scegliere tra <a class="material-link" href="/tinplate-caviar-tins/">banda stagnata</a> e <a class="material-link" href="/aluminium-caviar-tins/">alluminio</a>. Per ciascuno degli otto formati standard verifichiamo corpo e coperchio e calcoliamo con te il numero di cartoni.':'Nell’esempio, l’inserto accoglie la lattina e la chiave di apertura. Ti confermeremo la disponibilità del cofanetto e gli accessori inclusi nel preventivo.'}</p>
-        ${empty?sizePicker():`<dl class="specs">${p.specs.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`}
-        <div class="product-actions">${empty?'':button('Anteprima personalizzata','/custom-caviar-tins/?gift=1')}${quoteButton('Richiedi un preventivo',p.slug)}
+        ${empty?sizePicker():specs(p.specs.slice(1,2))}
+        <div class="product-actions">
+          ${quoteButton('Richiedi un preventivo',p.slug)}${empty?'':button('Anteprima personalizzata','/custom-caviar-tins/?gift=1','outline')}
           <a class="text-link" href="#showroom">Esplora il modello 3D</a>
+        </div>
+        ${note}
+        <p>${empty?'Ti aiutiamo a scegliere tra <a class="material-link" href="/tinplate-caviar-tins/">banda stagnata</a> e <a class="material-link" href="/aluminium-caviar-tins/">alluminio</a>. Per ciascuno degli otto formati standard verifichiamo corpo e coperchio e calcoliamo con te il numero di cartoni.':'Nell’esempio, l’inserto accoglie la lattina e la chiave di apertura. Ti confermeremo la disponibilità del cofanetto e gli accessori inclusi nel preventivo.'}</p>${empty?'':specs(p.specs.filter((_,i)=>i!==1))}
+        <div class="product-actions">
           <nav aria-label="Informazioni e acquisto">
             <a href="#specification">${empty?'Dettagli del prodotto':'Lattine compatibili'}${icon('down')}</a>
             ${empty?`<a href="${shop}" data-shop>Vai al carrello${icon('next')}</a>`:`<a href="#pairings">Completa il cofanetto${icon('down')}</a>`}
           </nav>
+          <a class="product-family" href="/caviar-tins/">${empty?'Linea Prestige':'Confezioni regalo'}</a>
         </div>
       </div></div>
     </section>`

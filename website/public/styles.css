@@ -92,40 +92,52 @@ h3{font-size:18px}
 }
 @media(pointer:coarse) and (max-width:1024px){
   html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-  .regional-shops summary{padding-block:12px}
 }
 @media(pointer:coarse) and (max-width:780px){
   .nav-tools>*{width:clamp(38px,12vw,44px)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 .footer{border-top:1px solid var(--line);font-size:13px}
-.foot-top{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:32px;padding-block:var(--section)}
-.foot-top p{color:#636363;margin-top:22px;line-height:1.85}
-.foot-top h3{margin:0 0 23px;font:500 14px/1.5 var(--sans)}
-.foot-top a:not(.brand),.regional-shops{display:block;color:#444;margin-top:12px;width:fit-content}
-.foot-top .text-link{margin-top:14px;font-size:13px}
-.foot-top h3 a:not(.brand){margin:0;color:inherit}
-.footer :is(a:not(.brand,.back-top),summary):hover{color:#111;text-decoration:underline;text-underline-offset:4px}
-.regional-shops a{margin-left:12px}
-.foot-base,.foot-base div{display:flex;align-items:center;gap:26px}
-.foot-base{border-top:1px solid var(--line);padding-block:16px;font-size:12px;color:#5a5a5a}
-.back-top{margin-left:auto;rotate:-90deg;padding:10px}
-.back-top svg{transition:translate .35s var(--ease)}
-@media(hover:hover){.back-top:hover svg{translate:4px}}
-@media(max-width:640px),(pointer:coarse) and (max-width:1024px){
-  .foot-base{position:relative;padding-right:52px}
-  .back-top{position:absolute;right:0;top:50%;translate:0 -50%;width:44px;height:44px}
+.foot-top p{color:#636363;margin-top:16px;line-height:1.85}
+.footer h3{font:inherit}
+.footer summary,.foot-contact h3{font-weight:600}
+.footer summary{display:flex;align-items:center;justify-content:space-between;list-style:none}
+.footer summary::-webkit-details-marker{display:none}
+.footer summary:after{content:"";width:6px;height:6px;border:solid;border-width:0 1.5px 1.5px 0;rotate:45deg;margin:0 4px 3px 12px}
+.footer [open]>summary:after{rotate:225deg;margin-bottom:-3px}
+@media(hover:hover){.footer :is(a:not(.brand,.back-top),summary):hover{text-decoration:underline;text-underline-offset:4px}}
+.foot-base,.foot-base div{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px}
+.foot-base{border-top:1px solid var(--line);padding-bottom:12px;color:#555;font-size:12px}
+.back-top{margin-left:auto;rotate:-90deg;padding:11px}
+@media(min-width:951px){
+  .foot-top{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:32px;padding-block:var(--section)}
+  .foot-company,.foot-base div{order:-1}
+  .foot-contact{order:1}
+  .foot-top a:not(.brand),.regional-shops{display:block;color:#444;margin-top:12px;width:fit-content}
+  .foot-contact .text-link{margin-top:8px;font-size:13px}
+  .foot-contact h3 a:not(.brand){margin:0;color:inherit}
+  .footer form,.foot-company [open].foot-group summary,.foot-base [open] summary{display:none}
+  .foot-base{padding-top:12px}
+  .foot-base nav{display:flex;gap:24px}
 }
 @media(max-width:950px){
-  .foot-top{grid-template-columns:1fr 1fr;gap:40px 24px}
-}
-@media(max-width:640px){
-  .foot-base{display:grid;gap:10px}
-  .foot-base div{gap:12px 18px;flex-wrap:wrap}
-  .foot-top{padding:36px 0;gap:32px 12px}
-  .foot-top>div:first-child,.foot-top>div:last-child{grid-column:span 2}
-  .foot-top p{margin-top:14px}
-  .foot-top h3{margin:0 0 16px}
+  .foot-contact{padding:16px 0}
+  .footer :is(a,button){display:flex;align-items:center;min-height:44px}
+  .foot-contact h3,.footer summary,.foot-contact button{font-size:12px;text-transform:uppercase}
+  .foot-contact>button{background:#111;color:white;width:100%;margin:12px 0;text-decoration:none}
+  .foot-contact a{justify-content:space-between}
+  .footer .shop-news{display:none}
+  .footer form{display:flex;border-bottom:1px solid}
+  .footer form button{width:44px;justify-content:end}
+  .footer input{flex:1;min-width:0;border:0;padding:0;font-size:16px}
+  .footer input::placeholder{font-size:14px;color:#444}
+  .footer summary{min-height:62px;color:#111;outline-offset:-2px}
+  .footer details{border-top:1px solid var(--line);margin-inline:calc(-1 * var(--gutter))}
+  .footer details>*{padding-inline:var(--gutter)}
+  .footer details[open]{padding-bottom:16px}
+  .foot-base{border:0}
+  .foot-base details{flex:1 0 100%;border-bottom:1px solid var(--line)}
+  .foot-base div{flex:1}
 }
 #bag-count:empty{display:none}
 #bag-count{font:500 12px var(--sans);margin-left:-5px}

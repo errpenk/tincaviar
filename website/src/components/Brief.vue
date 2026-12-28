@@ -39,15 +39,12 @@ const inquiry=productInquiry(item,'Richiedi campioni e disegni')
         <a v-if="item.model" class="view-3d" href="#showroom" aria-label="Esplora il modello 3D"><i v-html="icon('cube')"></i>3D</a>
         <button class="bare expand-view" aria-label="Ingrandisci l’immagine" aria-haspopup="dialog" v-html="icon('zoom')"></button>
       </div>
-      <RenderNote :product="item"/>
     </div>
     <div class="brief-copy">
-      <nav class="crumbs" aria-label="Percorso di navigazione"><a v-if="accessory" href="/machines-accessories/">Macchinari e accessori</a><a v-else href="/">Home</a><span>/</span><a :href="'/'+parent.slug+'/'">{{parent.name}}</a></nav>
       <h1>{{item.name}}</h1>
+      <p v-if="item.key==='125g'||item.key==='200g'" class="special-pack">{{item.checks[1][1]}}</p>
       <div class="by-request">Prezzo su richiesta<span>{{item.byFormat?'Disponibilità da verificare per formato':'Disponibilità da confermare'}}</span></div>
-      <p>{{item.intro}}</p>
-      <a v-if="original" class="text-link source-photo" :href="original.src" target="_blank" rel="noopener">{{original.label}}</a>
-      <div class="ot-sizes" v-if="sizes"><a v-for="[size,slug] in sizes" :href="'/'+slug+'/'" :key="slug">{{size}}</a></div>
+      <div class="ot-sizes" v-if="sizes"><span>Scegli il formato</span><a v-for="[size,slug] in sizes" :href="'/'+slug+'/'" :key="slug">{{size}}</a></div>
       <div v-if="item.choices" class="finishes" role="group" :aria-label="item.choiceLabel">
         <h2>{{item.choiceLabel}}</h2>
         <div>
@@ -55,12 +52,15 @@ const inquiry=productInquiry(item,'Richiedi campioni e disegni')
         </div>
       </div>
       <div class="cta-row">
-        <a v-if="item.preview" class="btn" :href="'/custom-caviar-tins/'+item.preview">Aggiungi il tuo logo</a>
-        <button type="button" class="btn" :class="{outline:item.preview}" :data-quote="item.slug" :data-notes="item.note">{{item.tailored?'Richiedi un preventivo su misura':'Richiedi un preventivo'}}</button>
+        <button type="button" class="btn" :data-quote="item.slug" :data-notes="item.note">{{item.tailored?'Richiedi un preventivo su misura':'Richiedi un preventivo'}}</button>
+        <a v-if="item.preview" class="btn outline" :href="'/custom-caviar-tins/'+item.preview">Aggiungi il tuo logo</a>
         <a v-if="printed" class="bare text-link" href="/custom-caviar-tins/">Personalizza con il tuo logo</a>
         <a v-if="item.model" class="bare text-link" href="#showroom">Esplora il modello 3D</a>
         <button v-else-if="hasPhotos && !accessory" type="button" class="bare text-link" :data-quote="item.slug" :data-notes="inquiry.note">{{inquiry.label}}</button>
       </div>
+      <RenderNote v-if="hasPhotos" :product="item"/>
+      <p>{{item.intro}}</p>
+      <a v-if="original" class="text-link source-photo" :href="original.src" target="_blank" rel="noopener">{{original.label}}</a>
       <div class="brief-story">
         <a class="match-link" href="#pairings">Prodotti correlati<span v-html="icon('down')"></span></a>
         <details name="product-information" :open="!hasPhotos">
@@ -76,6 +76,7 @@ const inquiry=productInquiry(item,'Richiedi campioni e disegni')
           <button type="button" class="bare text-link" :data-quote="item.slug" :data-notes="inquiry.note">{{inquiry.label}}</button>
         </details>
       </div>
+      <nav class="crumbs" aria-label="Percorso di navigazione"><a v-if="accessory" href="/machines-accessories/">Macchinari e accessori</a><a v-else href="/">Home</a><span>/</span><a :href="'/'+parent.slug+'/'">{{parent.name}}</a></nav>
     </div>
   </section>
   <dialog v-if="hasPhotos" class="enlarged" aria-label="Immagine del prodotto ingrandita">

@@ -179,6 +179,10 @@
 @media(max-width:780px) and (orientation:landscape) and (max-height:360px){
  .config .design-actions{position:static}
 }
+/* On a short product screen show the action immediately, then yield space to the open options. */
+@media(orientation:landscape) and (max-width:1024px) and (max-height:500px){
+ .designer[data-home=false] .config:not(:has(.option-head[aria-expanded=true])) .design-actions{position:sticky;bottom:0;background:white;z-index:2;padding:8px 0 max(8px,env(safe-area-inset-bottom))}
+}
 .design-wrap>.design-model [data-work=export]{display:none}
 .design-full [data-work=export]{margin-left:auto}
 

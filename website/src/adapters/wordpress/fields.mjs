@@ -19,7 +19,9 @@ for(const [slug,entries] of Object.entries(register)){
 // Distinguish repeated labels with named controls, not sibling numbers.
 export function anchorFor(previous,props,classes){
   const has=name=>classes.includes(name)
-  const target=props.href?.content.replace(/^(?:\.\.?\/)+/,'/').replace(/^\/#/,'#')
+  const target=(props.href||props['data-href'])?.content.replace(/^(?:\.\.?\/)+/,'/').replace(/^\/#/,'#')
+  // The same photo disclosure now follows the actions on brief product pages.
+  if(has('render-note')&&previous==='main')return 'gallery-top'
   if(has('location'))return props['aria-label'].content.split(',')[0]
   if(has('issue'))return 'issue'
   if((previous==='issue'&&target)||props['data-preview'])return (has('menu-title')?'menu:':'link:')+target

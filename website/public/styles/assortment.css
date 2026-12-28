@@ -188,22 +188,38 @@ html:not(.using-pointer) .tile-grid article a:focus-visible::before{content:'';p
   .pairings footer{margin-top:4px}
 }
 
-/* Captions and direct contacts stay outside the swipe and zoom targets. */
+/* Use the same hierarchy for configurable products, stock tins and accessories. */
+:is(.brief-copy,.product-info,.designer[data-home=false] .design-info) h1{font:650 20px/1.35 var(--sans);letter-spacing:.01em}
+:is(.brief-copy .cta-row,.product-info .product-actions,.designer[data-home=false] .design-actions) .btn{
+ --ink:#000;--base:#fff;min-height:44px;padding:10px 12px;font:600 12px/1.5 var(--sans);letter-spacing:.035em;text-transform:uppercase
+}
+@media(max-width:810px){
+ :is(.brief-copy,.product-info,.designer[data-home=false] .design-info) h1{font-size:16px}
+}
+
+/* Keep direct contacts available without putting them before the product name. */
 .stills:not(.no-photo),.panorama{display:grid;grid-template-rows:minmax(0,1fr) auto}
 .gallery-media{position:relative;min-width:0;overflow:hidden}
-.render-note{padding:14px var(--inset,var(--gutter)) 7px;background:#f6f6f6;color:#535353;font:400 12px/1.6 var(--sans);text-wrap:pretty}
-.render-note strong{color:#181818;font-weight:600;white-space:nowrap}
-.render-note strong::after{content:"";display:inline-block;width:1px;height:.9em;margin:0 9px;background:#bdbdbd;vertical-align:-.08em}
+.render-note{border-block:1px solid #dedede;background:white;color:#535353;font:400 13px/1.6 var(--sans);text-wrap:pretty}
+.render-note summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;color:#181818}
+.render-note summary::-webkit-details-marker{display:none}
+:is(.render-note,.size-picker) summary::after{content:"";flex:none;width:12px;height:12px;background:linear-gradient(currentColor 0 0) center / 100% 1px no-repeat,linear-gradient(currentColor 0 0) center / 1px 100% no-repeat}
+:is(.render-note,.size-picker)[open] summary::after{background-size:100% 1px,0 0}
+.render-note strong{font-weight:400}
+.render-note[open]{padding-bottom:8px}
+.editorial .render-note{padding-inline:var(--inset)}
 .render-contact,.render-contact>span+span{display:flex;align-items:center;gap:0 16px}
 .render-contact{flex-wrap:wrap;padding-top:2px;color:#292929}
 .render-contact a{display:inline-flex;align-items:center;min-height:36px;font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .render-contact a:hover{color:#626262}
 @media(pointer:coarse){.render-contact a{min-height:44px}}
 @media(max-width:810px){
- .render-note{padding:12px 16px 3px;text-align:left}
  .render-contact{column-gap:12px}
  .stills:not(.no-photo),.panorama{height:auto;grid-template-rows:auto auto}
- .stills .gallery-media{height:clamp(310px,min(107vw,62svh),760px)}
+ /* Reserve enough space for the name, options and first action below the photo. */
+ .stills .gallery-media,.product-main{--height:clamp(242px,100svh - var(--nav-h) - 202px,min(150vw,760px))}
+ .brief:has(.finishes,.ot-sizes) .stills .gallery-media{--height:clamp(210px,100svh - var(--nav-h) - 258px,min(150vw,760px))}
+ .stills .gallery-media{height:var(--height)}
  .panorama .gallery-media{height:var(--height)}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:500px) and (max-width:1024px){

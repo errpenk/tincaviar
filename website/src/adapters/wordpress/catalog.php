@@ -316,7 +316,7 @@ function new_main( $record, $records ) {
     $dialog = '';
     $stills = '<div class="stills no-photo">Immagine non disponibile</div>';
     if ( $photos ) {
-        $stills = catalog_fragment( '~<div class="stills" id="gallery-top".*?(?=<div class="render-note">)~s', $sample ) . '</div>';
+        $stills = catalog_fragment( '~<div class="stills" id="gallery-top".*?(?=<div class="brief-copy">)~s', $sample );
         $dialog = catalog_fragment( '~<dialog class="enlarged".*?</dialog>~s', $sample );
         if ( ! $viewer ) {
             $stills = preg_replace( '~<a class="view-3d".*?</a>~s', '', $stills );
@@ -350,11 +350,11 @@ function new_main( $record, $records ) {
     $pairings = catalog_grid( $pairings, $record, $records, $ids );
     $match = $pairings ? catalog_fragment( '~<a class="match-link".*?</a>~s', $sample ) : '';
     $html = '<section class="brief paper' . ( $photos ? '' : ' text-detail' ) . '">' . $stills .
-        '<div class="brief-copy">' . catalog_crumbs( $record, $records ) .
-        '<h1>' . esc_html( $record['name'] ) . '</h1><div class="by-request">Prezzo su richiesta' .
-        '<span>' . esc_html( $subtitle ) . '</span></div><p>' . esc_html( $record['summary'] ) . '</p>' .
+        '<div class="brief-copy"><h1>' . esc_html( $record['name'] ) . '</h1><div class="by-request">Prezzo su richiesta' .
+        '<span>' . esc_html( $subtitle ) . '</span></div>' .
         '<div class="cta-row"><button type="button" class="btn" data-quote="' . esc_attr( $record['slug'] ) .
         '">Richiedi un preventivo</button>' . ( $viewer ? '<a class="bare text-link" href="#showroom">Esplora il modello 3D</a>' : '' ) .
-        '</div><div class="brief-story">' . $match . $details . '</div></div></section>' . $dialog;
+        '</div><p>' . esc_html( $record['summary'] ) . '</p><div class="brief-story">' . $match . $details . '</div>' .
+        catalog_crumbs( $record, $records ) . '</div></section>' . $dialog;
     return brief_gallery( $html, $record ) . $viewer . $pairings;
 }

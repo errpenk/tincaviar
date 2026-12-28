@@ -75,25 +75,24 @@ const campaign = `<section class="campaign" aria-label="In evidenza su TinCaviar
     </picture>`:`<img src="${src}" fetchpriority="low" alt="${alt}"${i?' aria-hidden="true"':''}>`).join('\n    ')}
   </div>
   <div class="campaign-titles" aria-live="off" aria-atomic="true">
-    ${slides.map(({title,links,intro},i)=>`<div${i?' inert':''}>
+    ${slides.map(({title,links},i)=>`<div${i?' inert':''}>
       <h${i?2:1}>${title}</h${i?2:1}>
-      <p>${intro}</p>
       <div>${links.map(({href,label})=>`<a href="${href}">${label}</a>`).join('')}</div>
     </div>`).join('\n    ')}
   </div>
   <div class="campaign-bottom">
-    <div class="campaign-count"><span>01</span><i></i>${String(slides.length).padStart(2,'0')}
-      <button type="button" class="bare play-toggle" hidden aria-label="Metti in pausa la presentazione"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/><path d="M3 1l11 7-11 7Z"/></svg></button>
+    <div class="campaign-pages" role="group" aria-label="Scegli un’immagine">
+      ${slides.map(({title},i)=>`<button type="button" class="bare" aria-label="${i+1} di ${slides.length} · ${title}" aria-current="${i===0}"></button>`).join('')}
     </div>
-    <div class="campaign-arrows">
-      <button class="bare" aria-label="Immagine precedente">${icon('arrow')}</button>
-      <button class="bare" aria-label="Immagine successiva">${icon('arrow')}</button>
-    </div>
+    <button type="button" class="bare play-toggle" hidden aria-label="Metti in pausa la presentazione"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/><path d="M3 1l11 7-11 7Z"/></svg></button>
   </div>
 </section>`
 
 const showcase=`<section id="collection" class="showcase paper">
-  <div><h2>I nostri prodotti</h2><a class="text-link" href="/caviar-tins/">Scopri le lattine e i cofanetti</a></div>
+  <div><h2>I nostri prodotti</h2>
+    <div class="campaign-intros">${slides.map(({intro},i)=>`<p${i?' inert':''}>${intro}</p>`).join('')}</div>
+    <a class="text-link" href="/caviar-tins/">Scopri le lattine e i cofanetti</a>
+  </div>
   <nav aria-label="I nostri prodotti">
     ${[...featured,{name:'Macchinari e accessori',slug:'machines-accessories',key:'station'}].map(p=>`<a href="/${p.slug}/">
       <div>${picture('/images/campaign/card-'+p.key+'.webp',p.name)}</div>

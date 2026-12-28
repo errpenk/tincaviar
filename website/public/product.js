@@ -39,7 +39,7 @@ import {rememberStock,savedStock} from '../src/stock-choice.js'
     sideCaption.setAttribute('aria-live','polite')
     roll.append(sideCaption)
   }
-  const credit=one('.render-note strong',stage)
+  const credit=one('.render-note strong',roll)
   const renderLabel=credit.textContent
   function mark(root,n){
     for(const button of all('[data-shift]',root)){
@@ -169,6 +169,20 @@ import {rememberStock,savedStock} from '../src/stock-choice.js'
     const unitPrice=euro(4), totalPrice=euro(2)
     const shopLink = one('[data-shop]')
     const buttons = all('[data-count-step]')
+    const sizes=one('#sizes')
+    if(location.hash==='#sizes' || matchMedia('(min-width:811px) and (min-height:640px)').matches)sizes.open=true
+    addEventListener('hashchange',()=>{if(location.hash==='#sizes')sizes.open=true})
+    // Reveal the quote without scrolling past the size controls on a short screen.
+    sizes.querySelector('summary').addEventListener('click',()=>{
+      if(sizes.open)return
+      requestAnimationFrame(()=>{
+        if(!sizes.open)return
+        const bottom=one('.product-actions [data-quote]',roll).getBoundingClientRect().bottom
+        const room=sizes.getBoundingClientRect().top-one('.header').offsetHeight-6
+        const delta=Math.min(room,bottom+16-innerHeight)
+        if(delta>0)window.scrollBy({top:delta})
+      })
+    })
     const quantity = () => Math.min(+input.max,Math.max(1,Math.trunc(input.valueAsNumber)||1))
     function update() {
       const radio=one('.format input:checked')
@@ -181,6 +195,7 @@ import {rememberStock,savedStock} from '../src/stock-choice.js'
         for(const row of all('[data-format]'))row.classList.toggle('selected',row.dataset.format===radio.value)
       }
       const tins=Number(radio.dataset.count)
+      one('.pack-summary',sizes).textContent=[radio.value,cartons===1?'1 cartone':formatted.format(cartons)+' cartoni',formatted.format(cartons*tins)+' lattine'].join(' · ')
       const cents=Number(radio.dataset.cents)
       one('#unit-price').textContent='Circa '+unitPrice.format(cents/(100*tins))+' a lattina'
       one('#carton-total').textContent='Totale stimato '+totalPrice.format(cartons*cents/100)

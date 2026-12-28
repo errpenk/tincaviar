@@ -49,8 +49,9 @@ const request=product.tailored?product.note:example
 const message=encodeURIComponent('Buongiorno, vi contatto per «'+product.name+'». '+request+' Grazie!')
 </script>
 <template>
-  <div class="render-note">
-    <div><strong>{{label}}</strong> {{description}}</div>
+  <details class="render-note">
+    <summary><strong>{{label}}</strong></summary>
+    <div>{{description}}</div>
     <div class="render-contact">
       <span>{{action}}</span>
       <span>
@@ -58,5 +59,5 @@ const message=encodeURIComponent('Buongiorno, vi contatto per «'+product.name+'
         <a :href="'mailto:'+salesEmail+'?subject='+encodeURIComponent(subject)+'&body='+message" :aria-label="action+' via e-mail'">E-mail</a>
       </span>
     </div>
-  </div>
+  </details>
 </template>

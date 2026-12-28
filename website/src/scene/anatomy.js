@@ -61,10 +61,13 @@ export function anatomy(section,renderer,logo,reduced) {
     renderer.render(scene,camera)
     const y=[capY+.13,liner.position.y,.34]
     for(const [i,label] of labels.entries()){
+      const alpha=ease(p,.68+.037*i,.865+.037*i)
+      label.style.setProperty('--alpha',alpha)
+      // When returning to the top, invisible leaders must not widen the page.
+      if(!alpha){label.style.removeProperty('--x');continue}
       point.set(i===1?1.455:1.49,y[i],.13).project(camera)
       label.style.setProperty('--x',((point.x+1)*50)+'%')
       label.style.setProperty('--y',((1-point.y)*50)+'%')
-      label.style.setProperty('--alpha',ease(p,.68+.037*i,.865+.037*i))
     }
     section.classList.add('depicted')
   }

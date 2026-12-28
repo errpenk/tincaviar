@@ -12,6 +12,14 @@
     }
   }
 
+  // Keep the index open on desktop, with independent sections on mobile.
+  const narrowFooter=matchMedia('(max-width:950px)')
+  function footerLayout(){
+    for(const group of all('.foot-group'))group.open=!narrowFooter.matches
+  }
+  narrowFooter.addEventListener('change',footerLayout)
+  footerLayout()
+
   // WebKit can show keyboard focus on dialog autofocus targets after a tap.
   const root=document.documentElement
   addEventListener('pointerdown',()=>root.classList.add('using-pointer'),true)

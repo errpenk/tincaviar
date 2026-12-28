@@ -45,17 +45,21 @@ for (const [path,html] of pages) {
   assert(html.includes('data-work="bag"')&&html.includes('id="bag-count"'),path)
   assert(html.includes('aria-controls="menu"') && html.includes('<dialog id="menu"'),path)
   const menu=one(/<dialog id="menu"[^>]*>([\s\S]*?)<\/dialog>/g)
-  const headings=[...menu.matchAll(/<a class="menu-title" href="([^"]+)"[^>]*>([^<]+)<\/a>([\s\S]*?)<\/details>/g)]
+  const headings=[...menu.matchAll(/<summary class="menu-title" data-href="([^"]+)"[^>]*>([^<]+)<i>[\s\S]*?<\/summary>([\s\S]*?)<\/details>/g)]
   assert.deepEqual(headings.map(([,href,title])=>[title,new URL(href,'http://preview/'+path).href]),[
     ['Lattine e cofanetti','http://preview/caviar-tins/'],
     ['Macchinari e accessori','http://preview'+equipmentLinks[0].href],
     [trade.title,'http://preview/#'+trade.id]
   ],path)
   for(const [,href,title,submenu] of headings){
-    assert(submenu.includes('<summary aria-label="Sottomenu '+title+'">'),path)
-    assert.equal(submenu.match(/<a [^>]*href="([^"]+)"[^>]*>Tutti<\/a>/)?.[1],title==='Lattine e cofanetti'?href+'#all':href,title)
+    assert.equal(submenu.match(/^<div><a [^>]*href="([^"]+)"[^>]*>Tutti<\/a>/)?.[1],title==='Lattine e cofanetti'?href+'#all':href,title)
   }
   assert(menu.includes('custom-caviar-tins/"') && menu.includes('>Personalizza</a>') && !/3D\s*Personalizza/.test(html),path)
+  const footer=one(/<footer class="footer">([\s\S]*?)<\/footer>/g)
+  assert(footer.indexOf('class="foot-contact"')<footer.indexOf('class="foot-group"'),path)
+  assert.equal(footer.match(/<details class="foot-group">/g)?.length,4,path)
+  assert(footer.includes('Richiedi un preventivo') && footer.includes('action="'+newsletterAction+'"'),path)
+  assert.match(footer,/<input type="email" name="contact\[email\]"[^>]+required/)
   titles.add(one(/<title>(.+?)<\/title>/g))
   descriptions.add(one(/<meta name="description" content="([^"]+)"/g))
   const url = one(/<link rel="canonical" href="([^"]+)"/g)
@@ -250,6 +254,8 @@ for(const name of studioFiles){
   }
 }
 const search=read('search.js')
+assert(search.includes('class="search-sizes"') && search.includes('class="search-links"'))
+for(const size of [...standard.sizes,...specialFormats.map(f=>f.size)])assert(search.includes('>'+size+'</button>'),size)
 const tailoredEquipment=new Set(['station','sealer','scale','sterilizer','cold-table'])
 const examples=new Set(['roe','ot-key',...tailoredEquipment,'cooler','ice-packs'])
 assert.equal([...range].filter(slug=>examples.has(galleryKeys[slug])).length,9)
@@ -271,12 +277,14 @@ for(const slug of range){
   const example=examples.has(galleryKeys[slug])
   const tailored=tailoredEquipment.has(galleryKeys[slug])
   const action=example?'Richiedi una soluzione su misura':'Richiedi foto reali'
-  const note=html.match(/class="render-note">([\s\S]+?)<\/span><\/div><\/div>/)?.[1]
+  const note=html.match(/<details class="render-note">([\s\S]+?)<\/details>/)?.[1]
   const label=tailored?'Immagini a scopo illustrativo':example?'Modello di esempio':'Rendering 3D'
-  assert(note?.includes('<strong>'+label+'</strong>'),slug)
+  assert(note?.includes('<summary><strong>'+label+'</strong>'),slug)
+  const main=html.slice(html.indexOf('<h1'),html.indexOf('<details class="render-note">'))
+  assert(main.includes('data-quote="'+slug+'"'),slug+' should offer a quote before image guidance')
   assert.equal(html.includes('class="zoom-reference"'),tailored,slug)
   assert.equal(html.includes('Richiedi un preventivo su misura'),tailored,slug)
-  const guidance=note.match(/<\/strong>\s*([^<]+)<\/div>/)?.[1].trim()
+  const guidance=note.match(/<\/summary>\s*<div>([^<]+)<\/div>/)?.[1].trim()
   assert(guidance && !selectionNotes.has(guidance),'Missing or duplicate product guidance on '+slug)
   selectionNotes.add(guidance)
   assert(note.includes('<span>'+action+'</span>'),slug)
@@ -442,7 +450,15 @@ for(const [slug,query] of [['caviar-gift-boxes','gift=1'],['tinplate-caviar-tins
 for(const name of ['tincaviar','gift-preview','aluminium-preview','packing-study','cutaway']){
   assert(statSync('dist/images/'+name+'.webp').size>0,name)
 }
-assert(home.includes('campaign/tools-banner.webp') && home.includes('01</span><i></i>04'))
+assert(home.includes('campaign/tools-banner.webp'))
+const hero=home.match(/<section class="campaign"[^>]*>([\s\S]*?)<\/section>/)[1]
+assert(!hero.includes('<p>'))
+assert.equal((hero.match(/<button [^>]+aria-current="/g)||[]).length,slides.length)
+assert.equal((hero.match(/aria-current="true"/g)||[]).length,1)
+for(const {intro,links} of slides){
+  assert(home.indexOf(intro)>home.indexOf('id="collection"'))
+  for(const {label} of links)assert(hero.includes('>'+label+'</a>'))
+}
 assert(!home.includes('sealing-studio.webp') && !home.includes('Immagine non disponibile') && home.includes('campaign/card-station.webp') && !home.includes('studio/station.webp'))
 assert(home.includes('class="bare play-toggle"'))
 const contactTopics=pages.get('contact/').match(/<div class="contact-topics"[^>]*>([\s\S]*?)<\/div>/)?.[1]

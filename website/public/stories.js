@@ -3,18 +3,21 @@
   // Near-square windows use the regular image and text layout so a full-height
   // panel cannot crop the sides of the square product photographs.
   const motion=matchMedia('(prefers-reduced-motion:no-preference) and (min-height:560px) and ((max-aspect-ratio:4/5) or (min-aspect-ratio:5/4))')
-  const header=document.querySelector('.header')
+  const listen=(target,name,handler,options)=>target.addEventListener(name,handler,options)
+  const one=selector=>document.querySelector(selector)
+  const header=one('.header')
   const links=[...document.querySelectorAll('.chapter-nav a')]
-  const hero=document.querySelector('.campaign')
-  const photos=hero.querySelector('.campaign-photos').children
-  const captions=hero.querySelector('.campaign-titles')
+  const hero=one('.campaign')
+  const photos=one('.campaign-photos').children
+  const captions=one('.campaign-titles')
   const titles=captions.children
-  const arrows=hero.querySelectorAll('.campaign-arrows button')
-  const play=hero.querySelector('.play-toggle')
+  const pages=hero.querySelectorAll('.campaign-pages button')
+  const intros=one('.campaign-intros').children
+  const play=one('.play-toggle')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   rotateGuides()
   function rotateGuides(){
-    const issue=document.querySelector('#newsletter .issue')
+    const issue=one('#newsletter .issue')
     if(!issue)return
     const links=issue.querySelectorAll('a')
     if(links.length<2)return
@@ -41,79 +44,78 @@
       visible=entry.intersectionRatio>=.5
       schedule()
     },{threshold:.5}).observe(issue)
-    issue.addEventListener('pointerenter',()=>{hovered=true;schedule()})
-    issue.addEventListener('pointerleave',()=>{hovered=false;schedule()})
-    issue.addEventListener('focusin',()=>clearTimeout(timer))
-    issue.addEventListener('focusout',schedule)
-    document.addEventListener('visibilitychange',schedule)
-    reduced.addEventListener('change',schedule)
+    listen(issue,'pointerenter',()=>{hovered=true;schedule()})
+    listen(issue,'pointerleave',()=>{hovered=false;schedule()})
+    listen(issue,'focusin',()=>clearTimeout(timer))
+    listen(issue,'focusout',schedule)
+    listen(document,'visibilitychange',schedule)
+    listen(reduced,'change',schedule)
   }
 
   let slide=0,waiting=null,start,visible=false,paused=false,auto
   function schedule(){
     clearTimeout(auto)
     const run=visible && !paused && !document.hidden && !start &&
-      !document.querySelector('dialog[open]') && !captions.matches(':focus-within,:has(a:hover)')
+      !one('dialog[open]') && !captions.matches(':focus-within,:has(a:hover)')
     if(!run && waiting?.automatic)waiting=null
     captions.setAttribute('aria-live',run?'off':'polite')
     if(run && !waiting)auto=setTimeout(()=>step(1,true),4200)
   }
   function playback(stop){
-    paused=stop
+    paused=!!stop
     play.hidden=false
     play.classList.toggle('paused',paused)
     play.setAttribute('aria-label',paused?'Avvia la presentazione':'Metti in pausa la presentazione')
     schedule()
   }
-  async function step(delta,automatic=false){
+  async function step(delta,automatic=false,target){
     clearTimeout(auto)
     const job=waiting={index:waiting && !waiting.automatic?waiting.index:slide,automatic}
     // Keep the displayed frame, caption and links together until a replacement is ready.
     for(let n=0;n<titles.length;n++){
-      job.index=(job.index+delta+titles.length)%titles.length
+      job.index=target??(job.index+delta+titles.length)%titles.length
       if(job.index===slide)break
       const photo=photos[job.index]
       const img=photo.querySelector('img')||photo
       try{await img.decode()}catch{}
       if(waiting!==job)return
       if(img.complete && img.naturalWidth)break
+      if(target!=null){job.index=slide;break}
     }
     waiting=null
     if(job.index===slide)return schedule()
     slide=job.index
     for(let i=0;i<titles.length;i++){
-      titles[i].inert=i!==slide
+      titles[i].inert=intros[i].inert=i!==slide
+      pages[i].setAttribute('aria-current',i===slide)
       photos[i].setAttribute('aria-hidden',i!==slide)
     }
-    hero.querySelector('.campaign-count span').textContent='0'+(slide+1)
-    hero.style.setProperty('--slide',slide*100+'%')
     schedule()
   }
   playback(reduced.matches || navigator.connection?.saveData)
   play.onclick=()=>playback(!paused)
-  reduced.addEventListener('change',()=>playback(reduced.matches))
-  document.addEventListener('visibilitychange',schedule)
+  listen(reduced,'change',()=>playback(reduced.matches))
+  listen(document,'visibilitychange',schedule)
   new IntersectionObserver(([entry])=>{
-    visible=entry.intersectionRatio>=.38
+    // Keep the text below the image still while the visitor reads it.
+    visible=entry.intersectionRatio>=.9
     schedule()
-  },{threshold:.38}).observe(hero)
+  },{threshold:.9}).observe(hero)
   new MutationObserver(schedule).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']})
-  for(const name of ['focusin','focusout','pointerover','pointerout'])captions.addEventListener(name,()=>queueMicrotask(schedule))
-  arrows[0].onclick=()=>step(-1)
-  arrows[1].onclick=()=>step(1)
-  hero.addEventListener('keydown',e=>{
+  for(const name of ['focusin','focusout','pointerover','pointerout'])listen(captions,name,()=>queueMicrotask(schedule))
+  pages.forEach((button,i)=>button.onclick=()=>step(0,false,i))
+  listen(hero,'keydown',e=>{
     if(!['ArrowLeft','ArrowRight'].includes(e.key))return
     e.preventDefault()
     const direction=e.key==='ArrowRight'?1:-1
-    step(direction)
-    arrows[direction>0?1:0].focus({preventScroll:true})
+    step(direction).then(()=>pages[slide].focus({preventScroll:true}))
   })
-  hero.addEventListener('touchstart',e=>{
+  listen(hero,'touchstart',e=>{
     start=e.touches.length===1 && e.touches[0]
     schedule()
   },{passive:true})
-  hero.addEventListener('touchcancel',()=>{start=null;schedule()})
-  hero.addEventListener('touchend',e=>{
+  listen(hero,'touchcancel',()=>{start=null;schedule()})
+  listen(hero,'touchend',e=>{
     if(!start)return
     const end=e.changedTouches[0],x=end.clientX-start.clientX
     if(Math.abs(x)>Math.max(45,1.4*Math.abs(end.clientY-start.clientY)))step(x<0?1:-1)
@@ -198,7 +200,7 @@
     timer=setTimeout(sync,165)
   }
   setup()
-  motion.addEventListener('change',setup)
+  listen(motion,'change',setup)
   addEventListener('scroll',request,{passive:true})
   addEventListener('resize',request)
   addEventListener('pageshow',request)
