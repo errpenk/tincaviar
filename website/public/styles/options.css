@@ -171,9 +171,13 @@
 }
 
 @media(max-width:780px) and (orientation:portrait){
- .designer{--model-h:clamp(240px,100svh - 526px,450px)}
+ .designer{--model-h:clamp(min(240px,37svh),100svh - 526px,450px)}
  .config .file-hint{margin-block:5px 0}
  .design-info button{scroll-margin-bottom:70px}
+}
+/* On short landscape screens the sticky bar would mask the last size row. */
+@media(max-width:780px) and (orientation:landscape) and (max-height:360px){
+ .config .design-actions{position:static}
 }
 .design-wrap>.design-model [data-work=export]{display:none}
 .design-full [data-work=export]{margin-left:auto}

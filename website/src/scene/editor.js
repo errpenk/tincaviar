@@ -132,6 +132,24 @@ export function initEditor(panel,readLogo){
       other.nextElementSibling.inert=other!==head
     }
   }
+  function revealGroup(button){
+    if(button.nextElementSibling.inert || document.querySelector('dialog[open]'))return
+    const view=window.visualViewport
+    if(view && view.scale!==1)return
+    const header=document.querySelector('.header').offsetHeight
+    const group=button.parentElement.getBoundingClientRect()
+    if(!matchMedia('(max-width:780px)').matches){
+      if(group.top<header || group.top>innerHeight-164)button.scrollIntoView({block:'start'})
+      return
+    }
+    // Fit the whole group between the sticky preview and actions. For tall
+    // groups, keep the heading in view and let the rest scroll normally.
+    const stacked=getComputedStyle(model.parentElement).display==='block'
+    const top=header+(stacked?model.offsetHeight:0)+8
+    const actions=form.querySelector('.design-actions')?.getBoundingClientRect()
+    const bottom=Math.min(view?.height??innerHeight,actions?.top??innerHeight)
+    if(group.top<top || group.bottom>bottom)window.scrollBy({top:group.top-top})
+  }
   function edit(enable=true){
     form.hidden=!enable
     panel.classList.toggle('is-editing',enable)
@@ -280,15 +298,8 @@ export function initEditor(panel,readLogo){
       const open=button.getAttribute('aria-expanded')!=='true'
       expand(open?button:null)
       if(open){
-        // Closing the previous group can put this heading under the sticky model.
-        const ensureVisible=()=>{
-          if(button.nextElementSibling.inert)return
-          const header=document.querySelector('.header').offsetHeight
-          const edge=matchMedia('(max-width:780px) and (orientation:portrait)').matches?model.getBoundingClientRect().bottom:header
-          const y=button.getBoundingClientRect().top
-          if(y<edge || y>innerHeight-164)button.scrollIntoView({block:'start'})
-        }
-        Promise.allSettled(form.getAnimations({subtree:true}).map(a=>a.finished)).then(ensureVisible)
+        // The previous group may still be collapsing above this one.
+        Promise.allSettled(form.getAnimations({subtree:true}).map(a=>a.finished)).then(()=>revealGroup(button))
       }
     }else if(key){
       if(key==='gift'&&!canGift)return

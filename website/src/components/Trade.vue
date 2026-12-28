@@ -1,4 +1,5 @@
 <script setup>
+import {defaultStockSize} from '../content/formats.mjs'
 import {storeVariants,cartBase} from '../storefront.mjs'
 const {item} = defineProps(['item'])
 const oem=item.slug==='oem-caviar-tins'
@@ -30,7 +31,7 @@ const steps=String(item.blocks.length+Number(oem)).padStart(2,'0')
         <div class="planner-inputs">
           <label>Formato
             <select name="format">
-              <option v-for="{size,unitsPerCarton,estimateCents,storeId} in storeVariants" :value="size" :key="size" :data-pack="unitsPerCarton" :data-cents="estimateCents" :data-variant="storeId" :selected="size==='30 g'">{{size}}</option>
+              <option v-for="{size,unitsPerCarton,estimateCents,storeId} in storeVariants" :value="size" :key="size" :data-pack="unitsPerCarton" :data-cents="estimateCents" :data-variant="storeId" :selected="size===defaultStockSize">{{size}}</option>
             </select>
           </label>
           <label>Lattine richieste<input type="number" inputmode="numeric" name="units" required min="1" step="1" max="300000000" value="1000" aria-describedby="planner-error"></label>

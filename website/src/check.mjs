@@ -4,7 +4,7 @@ import surfaces from './scene/surfaces.json' with {type:'json'}
 import {readFileSync,readdirSync,statSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 import {requests} from './content/requests.mjs'
-import {sizes,specialFormats} from './content/formats.mjs'
+import {sizes,specialFormats,defaultStockSize} from './content/formats.mjs'
 import {defaults,choices} from './workshop/options.js'
 import {storeVariants,newsletterAction} from './storefront.mjs'
 import {standard,featured,briefs,galleryKeys,productPhotos,galleryTile,studio,withoutPhoto} from './content/catalog.mjs'
@@ -104,6 +104,8 @@ assert.deepEqual(new Set(sitemap),urls)
 assert(read('robots.txt').includes('Sitemap: '+new URL('sitemap.xml',origin)))
 assert.deepEqual(storeVariants.map(v=>v.size),standard.sizes)
 assert.equal(new Set(storeVariants.map(v=>v.storeId)).size,standard.sizes.length)
+assert.equal(defaultStockSize,'30 g')
+assert(standard.sizes.includes(defaultStockSize))
 for(const {size,storeId,unitsPerCarton,estimateCents} of storeVariants){
   const radio=pages.get('empty-caviar-tins/').match(/<input [^>]+data-variant="[^"]+"[^>]*>/g).find(tag=>tag.includes('value="'+size+'"'))
   const option=pages.get('wholesale-caviar-tins/').match(/<option [^>]+data-variant="[^"]+"[^>]*>/g).find(tag=>tag.includes('value="'+size+'"'))
@@ -113,6 +115,8 @@ for(const {size,storeId,unitsPerCarton,estimateCents} of storeVariants){
   }
   assert(radio.includes('data-count="'+unitsPerCarton+'"'),size)
   assert(option.includes('data-pack="'+unitsPerCarton+'"'),size)
+  assert.equal(radio.includes(' checked'),size===defaultStockSize,size)
+  assert.equal(option.includes(' selected'),size===defaultStockSize,size)
 }
 assert(sizes.every(([,n])=>Number.isSafeInteger(n) && n>0))
 const rows = read('downloads/tincaviar-formats.csv').trim().split(/\r?\n/).slice(1)
@@ -460,6 +464,7 @@ for(const page of [home,pages.get('contact/')]){
 }
 const quote=read('quote.js')
 const review=quoteDialog(requests)
+assert.deepEqual([...review.matchAll(/<option value="([^"]+)" data-pack="\d+" selected>/g)].map(m=>m[1]),[defaultStockSize])
 assert.deepEqual(new Set([...review.matchAll(/<option value="([^"]+)" [^>]*data-tailored/g)].map(([,slug])=>galleryKeys[slug])),tailoredEquipment)
 for(const file of readdirSync('dist',{recursive:true}).filter(path=>/\.(?:js|css|csv)$/.test(path))){
   assert.doesNotMatch(read(file),/\p{Script=Han}/u,'Untranslated asset '+file)

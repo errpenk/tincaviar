@@ -3,7 +3,7 @@ import {network} from './network.mjs'
 import {icon} from './icons.mjs'
 import {button,quoteButton,quoteStrip,picture,certificates,email,phone,whatsapp} from './layout.mjs'
 import {feature,faq} from './home.mjs'
-import {sizes,specialFormats} from './content/formats.mjs'
+import {sizes,specialFormats,defaultStockSize} from './content/formats.mjs'
 import {shop,storeVariants} from './storefront.mjs'
 
 const sizeLabel=(d,h)=>`${d} × ${h}`.replaceAll('.',',')
@@ -12,8 +12,8 @@ function sizePicker(){
   const measures=Object.fromEntries(dimensions.map(([key,d,h])=>[key,sizeLabel(d,h)+' mm']))
   return `<div class="size-picker" id="sizes">
     <fieldset><legend>Scegli il formato</legend><a class="table-link" href="#dimensions">Guida alle misure</a>
-      <div class="options">${storeVariants.map(({size,storeId,unitsPerCarton,estimateCents})=>`<label class="format"><input type="radio" name="size" data-variant="${storeId}" data-measure="${measures[size]}" value="${size}" data-cents="${estimateCents}" data-count="${unitsPerCarton}" ${size==='30 g'?'checked':''}><span>${size}</span></label>`).join('')}</div>
-      <div class="measure">Diametro × altezza<output data-measurement>${measures['30 g']}</output></div>
+      <div class="options">${storeVariants.map(({size,storeId,unitsPerCarton,estimateCents})=>`<label class="format"><input type="radio" name="size" data-variant="${storeId}" data-measure="${measures[size]}" value="${size}" data-cents="${estimateCents}" data-count="${unitsPerCarton}" ${size===defaultStockSize?'checked':''}><span>${size}</span></label>`).join('')}</div>
+      <div class="measure">Diametro × altezza<output data-measurement>${measures[defaultStockSize]}</output></div>
     </fieldset>
     <div class="quantity">
       <label for="cartons">Numero di cartoni</label>

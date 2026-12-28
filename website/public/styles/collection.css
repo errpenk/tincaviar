@@ -28,6 +28,7 @@
 #format-chart td button{padding:3px 0}
 
 /* Keep the whole category bar below the header on arrival, including its underline. */
+#range .range-bar:has(a[href$="#products"][aria-current])>:is(.density,span){display:none}
 .choice,.choice .model-view{scroll-margin-top:var(--range-h)}
 .choice{color:#111;--line:#dedede;--text:#535353;display:grid;grid-template-columns:56% minmax(0,1fr);align-items:center;background:#fff}
 .choice .model-view{height:calc(var(--cover-h) - var(--range-h) - 18px);background:radial-gradient(ellipse at 50% 45%,#2d2920,#131210 55%,#090908)}

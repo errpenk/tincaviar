@@ -1,12 +1,60 @@
 (()=>{
-  // Refreshes can restore a previous scroll position after deferred scripts.
-  // Leave native jumps to the 3D selector and other real sections intact.
-  if(document.querySelector('.range-bar'))addEventListener('pageshow',event=>{
-    if(event.persisted)return
-    if(!location.hash || location.hash==='#all' || document.querySelector('[data-series]:target')){
-      requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))
+  const bar=document.querySelector('.range-bar')
+  if(bar){
+    const grid=bar.nextElementSibling
+    const density=bar.querySelector('.density')
+    const navigation=performance.getEntriesByType('navigation')[0]?.type
+    const saved=navigation!=='reload' && history.state?.tcListing
+    if(saved && density){
+      for(const radio of density.elements)radio.checked=radio.value===saved.density
     }
-  })
+
+    // Keep this visit's position on the history entry, not on the product or
+    // a separate tab. Use layout coordinates to ignore the tile animation.
+    grid.addEventListener('click',event=>{
+      const link=event.target.closest('a')
+      if(!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return
+      const tcListing={href:link.href,top:link.closest('article').offsetTop-scrollY,
+        density:density?.querySelector(':checked')?.value,filter:bar.querySelector('[data-filter][aria-current]')?.hash}
+      history.replaceState({...history.state,tcListing},'')
+    })
+    addEventListener('pageshow',event=>{
+      // Do not reuse a previous product's position on the next visit via search.
+      if(history.state?.tcListing){
+        const {tcListing,...rest}=history.state
+        history.replaceState(rest,'')
+      }
+      if(event.persisted)return
+      if(saved){
+        const link=[...grid.querySelectorAll('article:not([hidden]) a')].find(a=>a.href===saved.href)
+        if(link)requestAnimationFrame(()=>{
+          const top=link.closest('article').offsetTop-saved.top
+          window.scrollTo({top,behavior:'instant'})
+        })
+      }else if(navigation==='reload' && (!location.hash || location.hash==='#all' || document.querySelector('[data-series]:target'))){
+        requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))
+      }
+    })
+
+    // CSS reflows the grid as soon as the radio is checked, before "change".
+    // Remember the first visible product while the previous layout still exists.
+    if(density){
+      let tile,top
+      function anchor(){
+        const edge=bar.getBoundingClientRect().bottom
+        tile=[...grid.querySelectorAll('article:not([hidden])')].find(card=>card.getBoundingClientRect().bottom>edge)
+        if(tile)top=tile.offsetTop-scrollY
+      }
+      density.addEventListener('pointerdown',anchor)
+      density.addEventListener('keydown',anchor)
+      density.addEventListener('change',()=>{
+        if(!tile)return
+        const limit=bar.getBoundingClientRect().bottom-tile.offsetHeight/2
+        window.scrollTo({top:tile.offsetTop-Math.max(top,limit),behavior:'instant'})
+        tile=null
+      })
+    }
+  }
   // The equipment categories are separate pages. Center the active link
   // inside the rail without scrolling its sticky parent into view.
   const active=document.querySelector('.equipment .range-bar [aria-current]')

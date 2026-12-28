@@ -95,7 +95,7 @@ export async function writeAssets(pages) {
   await mkdir('dist/styles',{recursive:true})
   await mkdir('dist/downloads',{recursive:true})
   const css=(await readdir('public/styles')).filter(file=>file.endsWith('.css')&&!['menu.css','search.css'].includes(file))
-  const core=['parallax.js','styles.css','site.js','menu.js','dining.js','designer.js','stories.js','compare.js','network.js','brief.js','assortment.js','assembly.js','product.js','planner.js','collection.js','quote.css','analytics.js','analytics.css']
+  const core=['parallax.js','styles.css','site.js','menu.js','dining.js','designer.js','stories.js','compare.js','network.js','brief.js','assortment.js','assembly.js','planner.js','collection.js','quote.css','analytics.js','analytics.css']
   // Only the FAQ and product pages use the animated disclosure rules.
   const details=await read('details.css')
   await Promise.all([...core,...css.map(file=>'styles/'+file)].map(async path=>{
@@ -105,6 +105,8 @@ export async function writeAssets(pages) {
     if(path==='styles/compare.css')return minify(path,(await read(path))+(await read('chapters.css')))
     await minify(path,disclosures?details+await read(path):undefined)
   }))
+  await build({entryPoints:['public/product.js'],bundle:true,minify:true,format:'iife',define:cartDefines,
+    target:'es2020',outfile:'dist/product.js'})
   await build({entryPoints:['src/scene/identity.js'],bundle:true,minify:true,format:'iife',
     target:'es2020',outfile:'dist/artwork.js'})
   // Use the catalogue's original mesh for the spoon in the fitted tray.
@@ -124,6 +126,7 @@ export async function writeAssets(pages) {
     if(name==='quote'){
       const catalog=Object.fromEntries(requests.map(r=>[r.slug,{name:r.name,image:galleryTile(r.slug)}]))
       const contents=`import {init} from './src/workshop/panel.js'
+        import {rememberStock,savedStock} from './src/stock-choice.js'
         document.body.insertAdjacentHTML('beforeend',${html})
         ${viewport}
         const workshop=init(document.currentScript.src,${JSON.stringify(catalog)},fitFormViewport);
@@ -131,7 +134,11 @@ export async function writeAssets(pages) {
       await build({stdin:{contents,resolveDir:process.cwd()},bundle:true,minify:true,format:'iife',target:'es2020',outfile:'dist/quote.js'})
       continue
     }
-    await minify(name+'.js',`document.body.insertAdjacentHTML('beforeend',${html});\n(()=>{\n${viewport}\n${await read(name+'.js')}\n})()`)
+    const contents=`import {searchIndex} from './src/search.mjs'
+      document.body.insertAdjacentHTML('beforeend',${html})
+      ${viewport}
+      ;${await read('search.js')}`
+    await build({stdin:{contents,resolveDir:process.cwd()},bundle:true,minify:true,format:'iife',target:'es2020',outfile:'dist/search.js'})
   }
   const notices=await Promise.all(['libphonenumber-js/LICENSE','pdf-lib/LICENSE.md','fflate/LICENSE','pako/LICENSE','tslib/LICENSE.txt',
     '@pdf-lib/standard-fonts/LICENSE.md','@pdf-lib/upng/LICENSE'].map(async name=>

@@ -1,3 +1,5 @@
+import {rememberStock,savedStock} from '../src/stock-choice.js'
+
 (() => {
   const one = (selector, root=document) => root.querySelector(selector)
   const all = (selector, root=document) => Array.from(root.querySelectorAll(selector))
@@ -192,14 +194,29 @@
         btn.dataset.cartons = cartons
       })
     }
-    input.addEventListener('input', update)
-    input.addEventListener('change',()=> {input.value=quantity();update()})
+    const options=all('.format input')
+    function restore(){
+      const choice=savedStock(input)
+      const option=options.find(el=>el.value===choice?.size)
+      if(option){
+        option.checked=true
+        input.value=choice.cartons
+      }
+      update()
+    }
+    function changed(){
+      update()
+      rememberStock(one('.format input:checked').value,input)
+    }
+    input.addEventListener('input', changed)
+    input.addEventListener('change',()=> {input.value=quantity();changed()})
     buttons.forEach(btn=>btn.addEventListener('click',()=>{
       input.value=quantity()+Number(btn.dataset.countStep)
-      update()
+      changed()
     }))
-    all('.format input').forEach(el=>el.addEventListener('change',update))
-    window.addEventListener('pageshow',update)
-    update()
+    options.forEach(el=>el.addEventListener('change',changed))
+    document.addEventListener('close',e=>{if(e.target.id==='tq-dialog')restore()},true)
+    window.addEventListener('pageshow',restore)
+    restore()
   }
 })()

@@ -88,8 +88,16 @@
     'caviar-tins-china': ['Il team di Shanghai verifica con i fornitori le specifiche e le condizioni di esportazione per la tua destinazione.', 'Formati, finiture e documenti richiesti'],
     'machines-accessories': ['Descrivici come lavori il caviale. Ti aiutiamo a individuare gli strumenti compatibili con le tue lattine.', 'Modello, diametro e tipo di chiusura']
   }
-  function updateOrder() {
+  function updateOrder(explicitSize) {
     const stock = category() === 'tins'
+    // Explicit product/planner selections and multi-format drafts take priority.
+    if(stock && !explicitSize && lines.childElementCount===1){
+      const choice=savedStock(cartons)
+      if(choice && Array.from(size.options).some(option=>option.value===choice.size)){
+        size.value=choice.size
+        cartons.value=choice.cartons
+      }
+    }
     syncDesign()
     find('stock').hidden = !stock
     const [message, hintNotes] = product.selectedOptions[0].hasAttribute('data-tailored')
@@ -206,7 +214,7 @@
       }
       prompts.set(product.value, data.notes)
     }
-    updateOrder()
+    updateOrder(standardSize)
     dialog.showModal()
     form.scrollTop = dialog.scrollTop = 0
     heading.focus({ preventScroll: true })
@@ -230,7 +238,10 @@
     else preferred.focus()
   })
   lines.addEventListener('change', updateStock)
-  lines.addEventListener('input', updateStock)
+  lines.addEventListener('input', event => {
+    updateStock()
+    if(event.target===size || event.target===cartons)rememberStock(size.value,cartons)
+  })
   find('close').addEventListener('click', () => dialog.close())
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return
@@ -255,7 +266,6 @@
     preferred.value = quantity.value = boxQuantity.value = notes.value = ''
     if (stock) {
       lines.replaceChildren(lines.firstElementChild)
-      size.selectedIndex = 0
       cartons.value = '1'
     }
     selectProduct(initialProduct)

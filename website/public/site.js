@@ -1,5 +1,6 @@
 (() => {
-  const all = (selector, root=document) => Array.from(root.querySelectorAll(selector))
+  const one=selector=>document.querySelector(selector)
+  const all=selector=>Array.from(document.querySelectorAll(selector))
 
   // The same pages also work when opened from an extracted, offline copy.
   for (const link of all('a[href]')) {
@@ -16,12 +17,12 @@
   addEventListener('pointerdown',()=>root.classList.add('using-pointer'),true)
   addEventListener('keydown',()=>root.classList.remove('using-pointer'),true)
 
-  const trigger=document.querySelector('[data-menu]')
+  const trigger=one('[data-menu]')
   // Logged-in pages receive an opaque, site-specific account key.
   // Guest keys stay unchanged so existing local projects remain available.
   const account=window.tcAccount=JSON.parse(document.getElementById('tc-account')?.textContent||'null')
   const scope=window.tcScope=account?':'+account.scope:''
-  const session='tc-session:'+document.querySelector('link[rel=home]').pathname
+  const session='tc-session:'+one('link[rel=home]').pathname
   try{localStorage.setItem(session,scope)}catch{}
   addEventListener('storage',e=>{
     if(e.key===session && e.newValue!==scope)location.reload()
@@ -64,7 +65,7 @@
     })
   }
   // Keep below-fold resources off the critical path. Deep links request them immediately.
-  const home=document.querySelector('[data-home=true]')
+  const home=one('[data-home=true]')
   // Only the artwork module reads local designs. No file data goes in page URLs.
   const print=()=>window.artworkReady??=asset('artwork.js')
   if(document.body.hasAttribute('data-print'))print()
@@ -99,7 +100,7 @@
   }
   // For a long jump, lay out the preceding scenes before settling the anchor.
   function align(initial){
-    const target=document.querySelector(':target')
+    const target=one(':target')
     if(!target||!home)return
     const above=sections.filter(el=>el===target||el.compareDocumentPosition(target)&4)
     if(!above.length)return
@@ -132,18 +133,19 @@
       loaded[name]=true
       button.click()
     } catch {
-      location.href=new URL('contact/',document.querySelector('link[rel=home]').href)
+      location.href=new URL('contact/',one('link[rel=home]').href)
     } finally {
       button.removeAttribute('aria-busy')
     }
   },true)
 
-  if(document.querySelector('.banner,.feature:not(.portrait) .feature-media'))asset('parallax.js').catch(()=>{})
+  if(one('.banner,.feature:not(.portrait) .feature-media'))asset('parallax.js').catch(()=>{})
   const countKey='tc-count'+scope
   const badge=document.getElementById('bag-count')
   if(account)badge.textContent=account.count||''
   else try{badge.textContent=localStorage.getItem(countKey)||''}catch{}
   addEventListener('pageshow',e=>{
+    if(history.state?.tcSearch)one('.search-trigger').click()
     if(!e.persisted)return
     try{
       if(localStorage.getItem(session)!==scope)return location.reload()

@@ -16,28 +16,31 @@
     }
   }
   const field = one('input',search)
-  const searchItems = all('[data-keywords]',search)
-  const normal = str => str.toLocaleLowerCase('it').normalize('NFD').replace(/\p{M}/gu,'')
-    .replace(/\b(chilogramm[io]|chil[oi]|kil[oi])\b/g,'kg').replace(/\bgramm[oi]\b/g,'g')
-    .replace(/(\d),(\d)/g,'$1.$2').replace(/[-,‘’']/g,' ').replace(/(\d)\s+(k?g)\b/g,'$1$2').trim()
+  const list=one('.search-results',search)
+  const lookup=searchIndex(all('[data-keywords]',list).map(item=>({
+    item,title:item.lastElementChild.textContent,keywords:item.dataset.keywords
+  })))
+  let matches=[]
   function filterResults() {
-    search.scrollTop = 0
-    const query = normal(field.value)
-    const words = query.split(/\s+/)
-    let count = 0
-    for (const item of searchItems) {
-      const content = normal(item.textContent + ' ' + item.dataset.keywords)
-      item.hidden = !words.every(word => content.includes(word))
-      if(!item.hidden) count++
-    }
-    one('#results-count').textContent = query ? (count ? count+(count===1?' risultato':' risultati') : 'Nessun risultato') : 'Prodotti e servizi'
+    matches=lookup(field.value)
+    list.replaceChildren(...matches)
+    search.scrollTop=0
+    const count=matches.length
+    one('#results-count').textContent = field.value.trim() ? (count ? count+(count===1?' risultato':' risultati') : 'Nessun risultato') : 'Prodotti e servizi'
     one('.search-help').hidden = count>0
   }
   one('.search-trigger').addEventListener('click',()=>{
-    field.value = ''
+    const {tcSearch:saved,...state}=history.state||{}
+    if(saved)history.replaceState(state,'')
+    field.value=saved?.query||''
     filterResults()
+    // On return keep the keyboard down and restore the result the user opened.
+    field.autofocus=!saved
     search.showModal()
-    field.focus()
+    if(saved){
+      matches.find(item=>item.dataset.path===saved.path)?.focus({preventScroll:true})
+      search.scrollTop=saved.top
+    }else field.focus()
   })
   field.addEventListener('input',filterResults)
   field.addEventListener('keydown',e => {
@@ -46,10 +49,20 @@
       e.preventDefault()
       search.close()
     }
-    if (e.key === 'Enter') searchItems.find(el=>!el.hidden)?.click()
+    if(e.key==='Enter'){
+      e.preventDefault()
+      if(matches.length===1 && field.value.trim())matches[0].click()
+      else field.blur()
+    }
   })
   search.addEventListener('click',e => {
-    if (e.target.closest('a, [data-dismiss]')) search.close()
+    const link=e.target.closest('a')
+    if(link){
+      if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+      const tcSearch={query:field.value,top:search.scrollTop,path:link.dataset.path}
+      try{history.replaceState({...history.state,tcSearch},'')}catch{}
+    }
+    if(link || e.target.closest('[data-dismiss]'))search.close()
     if (e.target!==search) return
     const r=search.getBoundingClientRect()
     if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) search.close()

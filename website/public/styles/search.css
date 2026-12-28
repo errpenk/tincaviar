@@ -23,6 +23,7 @@
  .search-box{top:48px;margin:0 0 12px;padding:8px 0;gap:8px;min-height:46px}
  .search-results{margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px 18px}
  .search-results a{flex-direction:row;align-items:center;gap:12px;min-height:58px;font-size:14px}
+ .search-results a:focus-visible{outline:none;text-decoration:underline;text-underline-offset:4px}
  .search-results img,.search-results .no-photo{width:54px;flex:none}
  .search-results .no-photo{font-size:10px;padding:0;line-height:1.15}
  .search-results span:not(.no-photo){padding:0}

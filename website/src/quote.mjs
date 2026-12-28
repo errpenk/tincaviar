@@ -1,4 +1,5 @@
 import {callingCountries} from './phone.mjs'
+import {defaultStockSize} from './content/formats.mjs'
 import {quantityLimits} from './workshop/order.js'
 
 const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -49,7 +50,7 @@ export function quoteDialog(products) {
     `<option value="${escape(slug)}" data-category="${escape(category)}"${tailored ? ' data-tailored' : ''}${slug === tins.slug ? ' selected' : ''}>${escape(name)}</option>`
   ).join('')
   const sizes = tins.variants.map(({size,unitsPerCarton}) =>
-    `<option value="${escape(size)}" data-pack="${unitsPerCarton}">${escape(size)}</option>`
+    `<option value="${escape(size)}" data-pack="${unitsPerCarton}"${size===defaultStockSize?' selected':''}>${escape(size)}</option>`
   ).join('')
   const otherSizes = products.some(p => p.slug === 'special-caviar-tins')
 

@@ -1,5 +1,6 @@
 import * as local from './storage.js'
 import {accountStorage} from './account.js'
+import {quoteHistory} from './quote-history.js'
 import {newId as id,canEdit,nextRevision} from './revision.js'
 import {formats,number,quantityText,specifications,quoteEntry,quoteParts,isPair,keepPart,partDesign,editorDesign,mergeDesign,totals,quantityLimits,readQuantity,restoreItem,designPreview,snapshotDesign,designLines,requestDesign,isSpecial,isCustomized,quotePayload,quoteText,contacts} from './order.js'
 import {splitProof,mergeProof} from './proof.js'
@@ -105,6 +106,24 @@ export function init(base,catalog,fit){
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
       body.animate([{opacity:.25,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-in-out'})
   }
+  // Native Back and the toolbar use the same screens. Wait for in-flight
+  // edits before restoring and never use navigation to repeat a submission.
+  let pendingStep
+  const visit=quoteHistory(restoreStep)
+  function restoreStep(step){
+    if(!dialog.open)return
+    if(busy){pendingStep=step;return}
+    if(!step || receipt){
+      document.getElementById('tq-dialog')?.close()
+      dialog.close()
+      return
+    }
+    const current=Number(dialog.dataset.step)
+    if(step===current)return
+    if(step===1)return perform(bag)
+    if(step>current && (!items.length || !valid()))return visit(current)
+    perform(step===3 && current===2?review:contact)
+  }
   async function perform(task){
     if(busy)return
     busy=true
@@ -117,6 +136,12 @@ export function init(base,catalog,fit){
     }finally{
       busy=false
       dialog.removeAttribute('aria-busy')
+      const target=pendingStep
+      pendingStep=undefined
+      // A receipt needs a single Back to dismiss it, never another review.
+      const step=receipt?1:Number(dialog.dataset.step)
+      if(target!==undefined)restoreStep(target)
+      else if(dialog.open && step)visit(step)
     }
   }
   const action=(key,label,style='main')=>`<button type="button" class="bare tc-${style}" data-act="${key}">${label}</button>`
@@ -766,6 +791,11 @@ export function init(base,catalog,fit){
     }catch(error){status.textContent=errorMessage(error)}
   })
   dialog.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !e.isComposing){
+      e.preventDefault()
+      if(!busy)dialog.close()
+      return
+    }
     if(e.key==='Enter' && !e.isComposing && e.target.matches('.tc-buyer input')){
       e.preventDefault()
       el('[data-act=review]').click()
@@ -775,16 +805,25 @@ export function init(base,catalog,fit){
       el('.tc-main').click()
     }
   })
-  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()})
-  dialog.addEventListener('close',()=>{if(!dialog.open){clean();clearReview();undo=null;projectDraft=null}})
+  // Some mobile browsers send dialog cancel instead of traversing history.
+  dialog.addEventListener('cancel',e=>{
+    if(busy || back)e.preventDefault()
+    if(back)perform(back)
+  })
+  dialog.addEventListener('close',()=>{
+    if(dialog.open)return
+    visit(0)
+    clean();clearReview();undo=null;projectDraft=null
+  })
   dialog.addEventListener('click',event=>{
     if(event.target===dialog && !busy && (event.clientX<dialog.getBoundingClientRect().left||event.clientY<dialog.getBoundingClientRect().top))dialog.close()
     const button=event.target.closest('button[data-act]')
-    if(!button)return
+    if(!button || busy)return
+    if(button.dataset.act==='close')return dialog.close()
     const row=button.closest('article')
     const i=Number(row?.dataset.index)
     const actions={
-      close:()=>dialog.close(),back,bag,library,contact,review,pdf,send,download,saveScreen,
+      back,bag,library,contact,review,pdf,send,download,saveScreen,
       retry:()=>{prepareReview()},
       copy:async()=>{
         const message=el('.tc-message')

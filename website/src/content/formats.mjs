@@ -2,6 +2,7 @@ import {dimensions} from './dimensions.js'
 
 // IDs refer to net weight, independently of display labels and external store IDs.
 // Indicative EUR cents per carton. Special formats have no price or checkout variant.
+export const defaultStockSize='30 g'
 const stock=[
   {id:'10g',size:'10 g',unitsPerCarton:500,estimateCents:38000},
   {id:'20g',size:'20 g',unitsPerCarton:500,estimateCents:39800},
