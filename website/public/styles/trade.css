@@ -1,6 +1,7 @@
 /* Position the copy inside the clear left third of the campaign. */
 .banner.trade-head{min-height:clamp(455px,51vw,calc(100svh - var(--nav-h)));align-items:center}
 .trade-head:before{background:linear-gradient(90deg,#0009 0%,#0005 32%,transparent 63%)}
+.trade-photo{display:contents}
 .trade-head img{object-position:76% center}
 .trade-head .wrap>p{max-width:min(28em,36vw)}
 .trade-head h1{max-width:42vw}

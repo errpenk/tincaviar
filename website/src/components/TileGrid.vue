@@ -1,6 +1,7 @@
 <script setup>
 import {icon} from '../icons.mjs'
 import {galleryTile,productPhotos} from '../content/catalog.mjs'
+import {covers,renditions} from '../renditions.mjs'
 const {items,categories,equipment,origin}=defineProps({items:Array,categories:Array,equipment:Boolean,origin:Object})
 const requestFor=p=>origin
   ? 'Vorrei verificare disponibilità e compatibilità di «'+p.name+'» in abbinamento a «'+origin.name+'».'
@@ -27,7 +28,10 @@ const cards=items.map((p,i)=>({p,defer:!!origin || i>=4,photo:p.tile,alternate:p
         <div v-if="!photo" class="still no-photo">Immagine non disponibile</div>
         <div v-else class="still" :class="{swipe:equipment && alternate}">
           <noscript v-if="defer"><img :src="photo" :alt="p.name" loading="lazy" draggable="false"></noscript>
-          <img :src="defer?null:photo" :data-cover="defer?photo:null" :alt="p.name" width="1000" height="1000" :loading="!origin && i<2?'eager':'lazy'" decoding="async" draggable="false">
+          <picture class="card-photo">
+            <source v-for="r in renditions(photo,covers,.5)" :key="r.url" :data-width="r.width" :media="defer?'not all':r.media" :srcset="r.url">
+            <img :src="defer?null:photo" :data-cover="defer?photo:null" :alt="p.name" width="1920" height="1920" :loading="!origin && i<2?'eager':'lazy'" decoding="async" draggable="false">
+          </picture>
           <img v-if="alternate" class="alternate" :data-src="alternate" :data-hover-src="galleryTile(p.slug,'hover')" alt="" width="1000" height="1000" decoding="async" draggable="false">
         </div>
         <span v-if="photo && p.tailored" class="tile-reference">Immagine indicativa</span>

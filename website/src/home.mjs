@@ -5,6 +5,7 @@ import {network} from './network.mjs'
 import {icon,linkArrow} from './icons.mjs'
 import {picture} from './layout.mjs'
 import {featured} from './content/catalog.mjs'
+import {renditions} from './renditions.mjs'
 import {guides} from './content/guides.mjs'
 import {newsletterAction} from './storefront.mjs'
 
@@ -66,13 +67,17 @@ const craft=`<section id="craft" class="paper" aria-labelledby="craft-title">
   </div>
 </section>`
 
+// Keep the real sources in the template for desktop, no-script browsers and
+// the WordPress image fields. On phones the first slide gets the network first.
+const waitForCover = '<source data-tc-wait media="(scripting:enabled) and (max-width:780px),(scripting:enabled) and (pointer:coarse) and (orientation:landscape) and (max-width:1024px) and (max-height:500px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">'
 const campaign = `<section class="campaign" aria-label="In evidenza su TinCaviar" aria-roledescription="carosello">
   <div class="campaign-photos">
-    ${slides.map(({src,alt,portrait,desktop,scene},i)=>portrait?`<picture${scene?` class="${scene}"`:''}${i?' aria-hidden="true"':''}>
-      <source media="(max-aspect-ratio: 11/10)" srcset="${portrait}">
+    ${slides.map(({src,alt,portrait,desktop,scene},i)=>`<picture${scene?` class="${scene}"`:''}${i?' aria-hidden="true"':''}>
+      ${i?waitForCover:''}
+      ${portrait?`<source media="(max-aspect-ratio: 11/10)" srcset="${portrait}">`:''}
       ${desktop?`<source type="image/webp" srcset="${desktop}">`:''}
       <img ${i?`src="${src}" fetchpriority="low"`:`fetchpriority="high" src="${src}"`} alt="${alt}">
-    </picture>`:`<img src="${src}" fetchpriority="low" alt="${alt}"${i?' aria-hidden="true"':''}>`).join('\n    ')}
+    </picture>`).join('\n    ')}
   </div>
   <div class="campaign-titles" aria-live="off" aria-atomic="true">
     ${slides.map(({title,links},i)=>`<div${i?' inert':''}>
@@ -88,6 +93,12 @@ const campaign = `<section class="campaign" aria-label="In evidenza su TinCaviar
   </div>
 </section>`
 
+function cardPhoto({name,key}){
+  const src='/images/campaign/card-'+key+'.webp'
+  // Two columns with room for the 1.045x hover scale.
+  const [small]=renditions(src,[704],.525)
+  return `<picture class="showcase-photo">${waitForCover}<source data-width="${small.width}" media="${small.media}" srcset="${small.url}">${picture(src,name)}</picture>`
+}
 const showcase=`<section id="collection" class="showcase paper">
   <div><h2>I nostri prodotti</h2>
     <div class="campaign-intros">${slides.map(({intro},i)=>`<p${i?' inert':''}>${intro}</p>`).join('')}</div>
@@ -95,7 +106,7 @@ const showcase=`<section id="collection" class="showcase paper">
   </div>
   <nav aria-label="I nostri prodotti">
     ${[...featured,{name:'Macchinari e accessori',slug:'machines-accessories',key:'station'}].map(p=>`<a href="/${p.slug}/">
-      <div>${picture('/images/campaign/card-'+p.key+'.webp',p.name)}</div>
+      <div>${cardPhoto(p)}</div>
       <h3>${p.name}</h3>
     </a>`).join('')}
   </nav>

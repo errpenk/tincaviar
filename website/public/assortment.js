@@ -65,9 +65,32 @@
     rail.scrollLeft=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2
   }
 
+  // The initial sources match the two-column layout. Recheck the rendered
+  // slot for a single result, large cards, or the recommendations rail.
+  const phone=matchMedia('(max-width:810px)')
+  function fitCover(image){
+    if(!phone.matches)return
+    const width=image.getBoundingClientRect().width
+    if(!width)return
+    const sources=Array.from(image.parentElement.querySelectorAll('source[data-width]'))
+    const selected=sources.find(s=>Number(s.dataset.width)>=width*devicePixelRatio)
+    for(const source of sources){
+      const media=source===selected?phone.media:'not all'
+      if(source.media!==media)source.media=media
+    }
+  }
+  const slots=new ResizeObserver(entries=>{
+    for(const entry of entries)fitCover(entry.target)
+  })
+  for(const image of document.querySelectorAll('.card-photo img:not([data-cover])'))slots.observe(image)
+
   // Keep the first row in the HTML. Load later rows and recommendations near the viewport.
   const reveal=image=>{
     if(!image.dataset.cover)return
+    if(image.parentElement.classList.contains('card-photo')){
+      fitCover(image)
+      slots.observe(image)
+    }
     image.src=image.dataset.cover
     image.removeAttribute('data-cover')
   }
@@ -76,7 +99,7 @@
       covers.unobserve(entry.target)
       reveal(entry.target)
     }
-  },{rootMargin:'360px'})
+  },{rootMargin:phone.matches?'80px':'360px'})
   for(const image of document.querySelectorAll('img[data-cover]')){
     if(covers)covers.observe(image)
     else reveal(image)
@@ -209,7 +232,8 @@
     link.addEventListener('focus',()=>{if(link.matches(':focus-visible'))load()})
     link.addEventListener('blur',leave)
     if(frame.classList.contains('swipe')){
-      frame.addEventListener('pointerdown',load)
+      // Vertical page scrolling should not fetch a second product photo.
+      frame.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')load()})
       frame.addEventListener('scroll',()=>{
         load()
         frame.classList.toggle('detail',frame.scrollLeft>frame.clientWidth/2)

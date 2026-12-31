@@ -7,7 +7,15 @@
   fitFormViewport(search)
   // Pages and assets can live in different directories on the same host.
   const home = one('link[rel=home]').href
-  for(const node of all('[data-path]',search)) {
+  const thumbnails=matchMedia('(max-width:540px) and (max-resolution:4dppx),(pointer:coarse) and (max-width:1024px) and (max-resolution:4dppx)')
+  const assets=document.currentScript.src
+  const photos=all('img[data-thumb]',search)
+  function resize(){
+    for(const node of photos)node.src=new URL((thumbnails.matches?'responsive/search/':'')+node.dataset.path,assets).href
+  }
+  thumbnails.addEventListener('change',resize)
+  resize()
+  for(const node of all('[data-path]:not([data-thumb])',search)) {
     const path = new URL(node.dataset.path,node.tagName==='IMG'?document.currentScript.src:home)
     if(node.tagName==='IMG') node.src=path.href
     else {

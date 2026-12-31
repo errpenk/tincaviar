@@ -1,6 +1,7 @@
 <script setup>
 import {equipmentLinks} from '../content/collections.mjs'
 import TileGrid from './TileGrid.vue'
+import {supplySources} from '../renditions.mjs'
 const {item,group}=defineProps(['item','group'])
 const cold=item.slug==='cold-chain-packaging'
 const machines=item.slug==='caviar-packaging-machines'
@@ -21,7 +22,10 @@ const machines=item.slug==='caviar-packaging-machines'
     <p class="range-note">Descrivici come lavori e quali formati utilizzi. Ti aiutiamo a scegliere le attrezzature e gli accessori adatti. Nel preventivo ti confermiamo modello, disponibilità e tempi di consegna.</p>
   </section>
   <section class="supply-spread" id="packing-plan" :class="{'supply-text':!item.image}">
-    <img v-if="item.image" :src="item.image" loading="lazy" :alt="item.alt">
+    <picture v-if="item.image" class="supply-photo">
+      <source v-for="r in supplySources(item.image)" :key="r.url" :data-width="r.width" :media="r.media" :srcset="r.url">
+      <img :src="item.image" loading="lazy" :alt="item.alt">
+    </picture>
     <div>
       <template v-if="cold">
         <h2>Dalla postazione di lavoro al trasporto</h2>

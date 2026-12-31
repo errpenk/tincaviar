@@ -5,21 +5,30 @@
   const motion=matchMedia('(prefers-reduced-motion:no-preference) and (min-height:560px) and ((max-aspect-ratio:4/5) or (min-aspect-ratio:5/4))')
   const listen=(target,name,handler,options)=>target.addEventListener(name,handler,options)
   const one=selector=>document.querySelector(selector)
+  const all=(selector,root=document)=>[...root.querySelectorAll(selector)]
+  function watch(element,threshold,update){
+    new IntersectionObserver(([entry])=>update(entry.intersectionRatio>=threshold),{threshold}).observe(element)
+  }
   const header=one('.header')
-  const links=[...document.querySelectorAll('.chapter-nav a')]
+  const links=all('.chapter-nav a')
   const hero=one('.campaign')
   const photos=one('.campaign-photos').children
   const captions=one('.campaign-titles')
   const titles=captions.children
-  const pages=hero.querySelectorAll('.campaign-pages button')
+  const pages=all('.campaign-pages button')
   const intros=one('.campaign-intros').children
   const play=one('.play-toggle')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  // Release both rows even if the cover failed or was already in cache.
+  const release=root=>all('source[data-tc-wait]',root).forEach(source=>source.remove())
+  const cover=photos[0].lastElementChild
+  if(cover.complete)release()
+  else cover.onload=cover.onerror=()=>release()
   rotateGuides()
   function rotateGuides(){
     const issue=one('#newsletter .issue')
     if(!issue)return
-    const links=issue.querySelectorAll('a')
+    const links=all('a',issue)
     if(links.length<2)return
     let current=0,visible=false,hovered=false,timer
     function advance(){
@@ -40,10 +49,7 @@
       if(!visible || document.hidden || hovered || reduced.matches || issue.matches(':focus-within'))return
       timer=setTimeout(advance,6000)
     }
-    new IntersectionObserver(([entry])=>{
-      visible=entry.intersectionRatio>=.5
-      schedule()
-    },{threshold:.5}).observe(issue)
+    watch(issue,.5,shown=>{visible=shown;schedule()})
     listen(issue,'pointerenter',()=>{hovered=true;schedule()})
     listen(issue,'pointerleave',()=>{hovered=false;schedule()})
     listen(issue,'focusin',()=>clearTimeout(timer))
@@ -57,7 +63,7 @@
     clearTimeout(auto)
     const run=visible && !paused && !document.hidden && !start &&
       !one('dialog[open]') && !captions.matches(':focus-within,:has(a:hover)')
-    if(!run && waiting?.automatic)waiting=null
+    if(!run && waiting?.auto)waiting=null
     captions.setAttribute('aria-live',run?'off':'polite')
     if(run && !waiting)auto=setTimeout(()=>step(1,true),4200)
   }
@@ -70,21 +76,23 @@
   }
   async function step(delta,automatic=false,target){
     clearTimeout(auto)
-    const job=waiting={index:waiting && !waiting.automatic?waiting.index:slide,automatic}
+    const job=waiting={to:waiting && !waiting.auto?waiting.to:slide,auto:automatic}
     // Keep the displayed frame, caption and links together until a replacement is ready.
     for(let n=0;n<titles.length;n++){
-      job.index=target??(job.index+delta+titles.length)%titles.length
-      if(job.index===slide)break
-      const photo=photos[job.index]
-      const img=photo.querySelector('img')||photo
+      job.to=target??(job.to+delta+titles.length)%titles.length
+      if(job.to===slide)break
+      const photo=photos[job.to]
+      // An immediate tap or swipe may arrive while the cover is still in flight.
+      release(photo)
+      const img=photo.lastElementChild
       try{await img.decode()}catch{}
       if(waiting!==job)return
       if(img.complete && img.naturalWidth)break
-      if(target!=null){job.index=slide;break}
+      if(target!=null){job.to=slide;break}
     }
     waiting=null
-    if(job.index===slide)return schedule()
-    slide=job.index
+    if(job.to===slide)return schedule()
+    slide=job.to
     for(let i=0;i<titles.length;i++){
       titles[i].inert=intros[i].inert=i!==slide
       pages[i].setAttribute('aria-current',i===slide)
@@ -96,11 +104,13 @@
   play.onclick=()=>playback(!paused)
   listen(reduced,'change',()=>playback(reduced.matches))
   listen(document,'visibilitychange',schedule)
-  new IntersectionObserver(([entry])=>{
-    // Keep the text below the image still while the visitor reads it.
-    visible=entry.intersectionRatio>=.9
+  // Keep the text below the image still while the visitor reads it.
+  watch(hero,.9,shown=>{
+    visible=shown
+    // Let a visitor scroll straight to the cards on a slow connection.
+    if(!shown)release(one('.showcase'))
     schedule()
-  },{threshold:.9}).observe(hero)
+  })
   new MutationObserver(schedule).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']})
   for(const name of ['focusin','focusout','pointerover','pointerout'])listen(captions,name,()=>queueMicrotask(schedule))
   pages.forEach((button,i)=>button.onclick=()=>step(0,false,i))
@@ -122,8 +132,8 @@
     start=null
     schedule()
   })
-  const stories=[...document.querySelectorAll('.series')].map(section=>{
-    const cues=[...section.querySelectorAll('.chapter')]
+  const stories=all('.series').map(section=>{
+    const cues=all('.chapter',section)
     const frames=cues.map(c=>c.firstElementChild)
     const nav=section.querySelector('.chapter-nav')
     const reel=document.createElement('div')
@@ -201,7 +211,5 @@
   }
   setup()
   listen(motion,'change',setup)
-  addEventListener('scroll',request,{passive:true})
-  addEventListener('resize',request)
-  addEventListener('pageshow',request)
+  for(const name of ['scroll','resize','pageshow'])listen(window,name,request,{passive:true})
 })()

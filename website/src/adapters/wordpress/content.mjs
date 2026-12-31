@@ -113,6 +113,8 @@ function bindings(html,record,shared,records,ids){
     if(node.type!==1)return
     const tag=node.tag
     const props=Object.fromEntries(node.props.filter(p=>p.value).map(p=>[p.name,p.value]))
+    // Generated sizes are tied to the editable fallback, not separate media fields.
+    if(tag==='source'&&props['data-width'])return
     const classes=props.class?.content.split(' ')||[]
     const anchor=anchorFor(state.anchor,props,classes)
     const has=name=>classes.includes(name)

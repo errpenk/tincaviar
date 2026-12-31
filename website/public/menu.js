@@ -21,20 +21,9 @@
     addEventListener('hashchange',currentSection)
     currentSection()
   }
-  let current,timer,highlight
+  let current,timer
   async function select(link,opening=false){
-    if(!menu.open)return
-    // Keep aria-current on the destination. Only one visible row, including
-    // the parent of a collapsed link, carries the temporary preview weight.
-    const row=link?.closest('details:not([open])')?.querySelector('summary')||link
-    if(row!==highlight){
-      highlight?.removeAttribute('data-highlight')
-      row?.setAttribute('data-highlight','')
-      highlight=row
-    }
-    if(!feature.offsetWidth){current=undefined;return}
-    if(!link?.hasAttribute('data-preview'))link=null
-    if(!opening&&current===link)return
+    if(!menu.open||!feature.offsetWidth||(!opening&&current===link))return
     current=link
     const src=link?link.dataset.preview:feature.dataset.defaultPreview
     const url=src&&new URL(src.replace(/^\//,''),base).href
@@ -58,12 +47,12 @@
     action.textContent=link?'Scopri di più':fallback.action
     if(photo!==frame.firstElementChild)frame.replaceChildren(photo)
   }
-  const option=':is(nav a[data-preview],details:not([open]) summary,.menu-links a)'
+  const option=':is(nav a[data-preview],details:not([open]) summary)'
   function active(){
     const expanded=menu.querySelector('details[open]')
-    if(expanded)return expanded.querySelector('a[aria-current]')||(feature.offsetWidth?expanded.querySelector('a[data-preview]'):null)
+    if(expanded)return expanded.querySelector('a[aria-current]')||expanded.querySelector('a[data-preview]')
     // Personalizza has both a direct shortcut and a nested catalogue entry.
-    return menu.querySelector('nav > a[aria-current]')||menu.querySelector('a[aria-current]')
+    return menu.querySelector('nav > a[aria-current]')||menu.querySelector('details a[aria-current]')
   }
   function restore(){
     clearTimeout(timer)
@@ -111,8 +100,8 @@
   // The dialog stays in the DOM between visits. Re-evaluate the active category
   // on every open, including after a filter change or a viewport resize.
   function sync(){
-    if(!menu.open){clearTimeout(timer);current=undefined;return}
-    if(current!==undefined&&feature.offsetWidth)return
+    if(!menu.open||!feature.offsetWidth){clearTimeout(timer);current=undefined;return}
+    if(current!==undefined)return
     const hovered=matchMedia('(hover:hover)').matches&&menu.querySelector(option+':hover')
     select(hovered||active(),true)
   }

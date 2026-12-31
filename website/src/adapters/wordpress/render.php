@@ -89,6 +89,19 @@ function featured_gallery( $html, $record, $old ) {
 
 require_once __DIR__ . '/variants.php';
 
+// Only the packaged cover has matching mobile files. After an editor replaces
+// it, keep the same eager or deferred img and let every screen use that URL.
+function current_renditions( $html ) {
+    return preg_replace_callback(
+        '~(?:<source\b(?=[^>]*\sdata-width="\d+")[^>]*>\s*)+(?=<img\b[^>]*\s(?:src|data-cover)="([^"]*)")~',
+        static function ( $match ) {
+            $builtin = preg_match( '~srcset="@@ASSETS@@/responsive/\d+(/images/[^"]+)"~', $match[0], $path );
+            return $builtin && '@@ASSETS@@' . $path[1] === $match[1] ? $match[0] : '';
+        },
+        $html
+    );
+}
+
 function render_page( $record, $records ) {
     $slug = $record['slug'];
     $base = seeds()['records'];
@@ -127,6 +140,7 @@ function render_page( $record, $records ) {
         }
     }
     $html = catalog_html( $html, $record, $records );
+    $html = current_renditions( $html );
     $html = metadata( $html, $record, $records );
     $changes = edited_variants( $records );
     if ( $changes ) {

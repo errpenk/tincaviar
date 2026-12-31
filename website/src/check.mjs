@@ -274,6 +274,33 @@ for(const name of studioFiles){
   }
 }
 const search=read('search.js')
+// Every mobile alternative is derived from its own original. The short
+// edge of a cropped search preview must still fill a 54px slot at 4x.
+const previews=new Set([...search.matchAll(/data-thumb data-path="([^"]+)"/g)].map(([,file])=>file))
+for(const file of previews){
+  const {width,height}=await sharp('dist/responsive/search/'+file).metadata()
+  assert(Math.min(width,height)>=54*4,file)
+}
+const responsive=new Map()
+for(const [path,html] of pages){
+  for(const [,size,src] of html.matchAll(/<source data-width="(\d+)"[^>]*srcset="([^"]+)"/g)){
+    const file=new URL(src,'http://preview/'+path).pathname
+    assert(file.startsWith('/responsive/'+size+'/images/'),file)
+    responsive.set(file,Number(size))
+  }
+}
+for(const [file,size] of responsive){
+  const original=file.replace(/^\/responsive\/\d+/,'')
+  const image=await sharp('dist'+file).metadata()
+  const full=await sharp('dist'+original).metadata()
+  assert.equal(image.width,size,file)
+  assert(size<full.width && Math.abs(image.height-size*full.height/full.width)<=.5,file)
+}
+for(const file of studioFiles){
+  if(!file.endsWith('-tile.webp'))continue
+  assert(previews.has('images/studio/'+file),file)
+  for(const size of [672,960,1344])assert(responsive.has('/responsive/'+size+'/images/studio/'+file),file)
+}
 assert(search.includes('>Prodotti e servizi</p><div class="search-results">'))
 assert(!search.includes('class="search-start"'))
 const searchPaths=[...search.matchAll(/<a data-path="([^"]+)" data-keywords="/g)].map(([,path])=>path)

@@ -1,5 +1,6 @@
 <script setup>
 import {defaultStockSize} from '../content/formats.mjs'
+import {tradeSources} from '../renditions.mjs'
 import {storeVariants,cartBase} from '../storefront.mjs'
 const {item} = defineProps(['item'])
 const oem=item.slug==='oem-caviar-tins'
@@ -7,7 +8,10 @@ const steps=String(item.blocks.length+Number(oem)).padStart(2,'0')
 </script>
 <template>
   <section class="banner trade-head">
-    <img :src="item.image" :alt="item.alt" fetchpriority="high">
+    <picture class="trade-photo">
+      <source v-for="r in tradeSources(item.image)" :key="r.url" :data-width="r.width" :media="r.media" :srcset="r.url">
+      <img :src="item.image" :alt="item.alt" fetchpriority="high">
+    </picture>
     <div class="wrap">
       <small v-if="oem || item.slug==='caviar-tins-china'" class="service-label">{{item.name}}</small>
       <h1>{{item.heading}}</h1>

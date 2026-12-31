@@ -30,6 +30,7 @@ html:not(.using-pointer) .tile-grid article a:focus-visible::before{content:'';p
 .assortment .tile-grid :is(a,button){scroll-margin-top:52px}
 .tile-grid .still{position:relative;overflow:hidden;aspect-ratio:1;background:var(--studio-bg)}
 .tile-grid .still img{height:100%;object-fit:contain;transition:opacity .6s ease-in-out}
+.card-photo,.supply-photo{display:contents}
 .tile-grid img[data-cover]{visibility:hidden}
 .tile-grid .still .alternate{position:absolute;inset:0;opacity:0}
 /* Never paint an unloaded image while a turn is winding down. */
@@ -147,8 +148,8 @@ html:not(.using-pointer) .tile-grid article a:focus-visible::before{content:'';p
   .equipment .swipe img,.equipment .swipe .alternate{display:block;position:static;flex:0 0 100%;scroll-snap-align:start;opacity:1}
   /* The first snap point stays fixed while the cover waits for the detail. */
   .equipment .swipe::before{content:"";flex:0 0 0;scroll-snap-align:start}
-  .equipment .swipe img:first-of-type{scroll-snap-align:none}
-  .equipment .swipe:not(.loaded) img:first-of-type{position:sticky;left:0}
+  .equipment .swipe img:not(.alternate){scroll-snap-align:none}
+  .equipment .swipe:not(.loaded) img:not(.alternate){position:sticky;left:0}
   .equipment .swipe:not(.loaded) .alternate{opacity:0}
   .equipment a:has(.swipe){position:relative}
   .equipment a:has(.swipe):after{content:'';position:absolute;top:0;left:0;width:100%;aspect-ratio:1;pointer-events:none;background:radial-gradient(circle,#111 2px,transparent 2.5px) calc(50% - 5px) calc(100% - 10px)/6px 6px no-repeat,radial-gradient(circle,#aaa 2px,transparent 2.5px) calc(50% + 5px) calc(100% - 10px)/6px 6px no-repeat}
