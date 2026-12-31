@@ -10,7 +10,8 @@
 #menu summary::-webkit-details-marker{display:none}
 #menu summary i{display:flex}
 #menu summary .icon{width:16px;height:16px;stroke-width:1.75}
-#menu details a[aria-current],.menu-feature small{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+#menu .menu-main [data-highlight]{font-weight:700}
+#menu details a[aria-current][data-highlight],.menu-feature small{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 #menu nav:has([open]){margin-top:0}
 #menu nav:has([open])>:not([open]),.menu-main:has(details[open]) .menu-links{display:none}
 .menu-main:has(details[open]){scroll-padding-top:calc(var(--nav-h) + 60px)}
@@ -20,8 +21,8 @@
 #menu [open] div{padding-top:20px;animation:open-category .28s var(--ease)}
 @keyframes open-category{from{opacity:0;transform:translateX(12px)}}
 @media(hover:hover){
-  #menu nav a:hover,.menu-links a:hover{text-decoration:underline;text-underline-offset:5px}
-  #menu nav:has(>a:hover,summary:hover)>:not(:hover){opacity:.58}
+  #menu .menu-main a[data-highlight]:hover{text-decoration:underline;text-underline-offset:5px}
+  #menu nav:has(>a[data-highlight]:hover,summary[data-highlight]:hover)>:not(:hover){opacity:.58}
   #menu nav>*{transition:opacity .32s var(--ease)}
 }
 .menu-links{margin-top:auto;display:flex;flex-wrap:wrap;gap:12px 24px;font-size:13px;border-top:1px solid #dedede;padding-top:24px}

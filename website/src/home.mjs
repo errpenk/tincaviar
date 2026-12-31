@@ -163,7 +163,7 @@ export const rangeLinks = `<nav class="range-links" aria-label="Trova il prodott
     <a href="/traditional-caviar-tins/">Lattine tradizionali</a>
     <a href="/easy-open-caviar-tins/">Lattine ad apertura facilitata</a>
     <a href="/blog/how-to-open-a-caviar-tin/">Come aprire una lattina</a></section>
-  <section><img loading="lazy" src="/images/brochure-liner.webp" alt=""><h2>Materiali e personalizzazione</h2>
+  <section><img loading="lazy" src="/images/empty-lid.webp" alt=""><h2>Materiali e personalizzazione</h2>
     <a href="/tinplate-caviar-tins/">Lattine in banda stagnata</a>
     <a href="/aluminium-caviar-tins/">Lattine in alluminio</a>
     <a href="/printed-caviar-tins/">Stampa personalizzata</a>

@@ -64,7 +64,7 @@ The WebGL Prestige tin follows the brochure’s closed metal diameter and height
 
 ## Product photography and archived sources
 
-The four WebP files below come from the existing LuxurEat [TinCaviar packaging product page](https://luxureat.cn/en/product/tincaviar-packaging/). The archived product page and its media log identify these files. The gallery, category page and menu use the 1000 × 1000 copy of the hand-held tin photograph also printed on page 6 of the brochure. The empty-tin gallery limits the photo column to 1000 CSS pixels. Its full-screen viewer fits the entire image and caps zoom at the native dimensions. The build excludes the other three files.
+The four WebP files below come from the existing LuxurEat [TinCaviar packaging product page](https://luxureat.cn/en/product/tincaviar-packaging/). The archived product page and its media log identify these files. The gallery, category page and menu use the 1000 × 1000 copy of the hand-held tin photograph also printed on page 6 of the brochure. The empty-tin gallery limits the photo column to 1000 CSS pixels. Its full-screen viewer fits the entire image and caps zoom at the native dimensions. The middle materials card in the catalogue uses the 1400 × 980 tabletop image `empty-lid.webp` at its original 10:7 aspect ratio. The liner close-up remains in the empty-tin gallery. The build excludes the other two files.
 
 | Website file under `public/images/` | Original LuxurEat file | Subject |
 | --- | --- | --- |

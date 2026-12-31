@@ -45,6 +45,13 @@ for (const [path,html] of pages) {
   assert(html.includes('data-work="bag"')&&html.includes('id="bag-count"'),path)
   assert(html.includes('aria-controls="menu"') && html.includes('<dialog id="menu"'),path)
   const menu=one(/<dialog id="menu"[^>]*>([\s\S]*?)<\/dialog>/g)
+  const direct=menu.replace(/<details\b[\s\S]*?<\/details>/g,'')
+  if(['about/','contact/','custom-caviar-tins/','blog/'].includes(path)){
+    const active=direct.match(/<a href="([^"]+)"[^>]* aria-current="page"/)
+    assert(active && new URL(active[1],'http://preview/'+path).pathname==='/'+path,path)
+  }else if(path.startsWith('blog/')){
+    assert.match(direct,/<a href="[^"]*\/blog\/"[^>]* aria-current="location"/)
+  }
   const headings=[...menu.matchAll(/<summary class="menu-title" data-href="([^"]+)"[^>]*>([^<]+)<i>[\s\S]*?<\/summary>([\s\S]*?)<\/details>/g)]
   assert.deepEqual(headings.map(([,href,title])=>[title,new URL(href,'http://preview/'+path).href]),[
     ['Lattine e cofanetti','http://preview/caviar-tins/'],
@@ -153,6 +160,10 @@ assert.equal(tins.length,new Set(tins).size)
 assert.deepEqual(new Set(tins),new Set(families[0].items))
 assert.equal(equipment.length,new Set(equipment).size)
 const catalogPage=pages.get('caviar-tins/')
+const rangeLinks=catalogPage.match(/<nav class="range-links"[^>]*>([\s\S]*?)<\/nav>/)?.[1]||''
+assert.deepEqual([...rangeLinks.matchAll(/<img loading="lazy" src="\.\.\/images\/([^"]+)"/g)].map(m=>m[1]),
+  ['tin-in-hand.webp','empty-lid.webp','warehouse.jpg'])
+assert(pages.get('empty-caviar-tins/').includes('/images/brochure-liner.webp'))
 assert(catalogPage.includes('<header id="all" class="range-header">'))
 assert.match(catalogPage,/<a data-filter="all" href="[^"]+#all" aria-current="page">Tutti<\/a>/)
 for(const row of [...tinLinks.filter(row=>row.id),...directories]){

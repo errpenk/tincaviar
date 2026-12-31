@@ -76,7 +76,7 @@ export async function writeAssets(pages) {
   for(const dir of ['fonts','products','models']) await cp('public/'+dir,'dist/'+dir,{recursive:true})
   const gallery=new Set([...studioKeys,'vacuum-black','vacuum-silver','sterilizer-closed'])
   const inGallery=name=>gallery.has(name.replace(/(?:-detail|-tile|-hover)?\.webp$/,''))
-  const external=new Set(['brochure-hand.jpg','open-caviar.webp','empty-lid.webp','carton-wrap.webp',
+  const external=new Set(['brochure-hand.jpg','open-caviar.webp','carton-wrap.webp',
     'filling-tins.webp','filled-rows.webp','oscietra-ice.webp',
     'sealing-studio.webp','sealer-render.webp','opener-render.webp','presentation.webp'])
   await cp('public/images','dist/images',{recursive:true,filter:file=>{

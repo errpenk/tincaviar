@@ -775,7 +775,7 @@
     "tc00757": ["main","正文","链接文字","text","Lattine ad apertura facilitata"],
     "tc00758": ["main","正文","链接地址","url","/blog/how-to-open-a-caviar-tin/"],
     "tc00759": ["main","正文","链接文字","text","Come aprire una lattina"],
-    "tc00760": ["main","正文","图片","image","@@ASSETS@@/images/brochure-liner.webp"],
+    "tc00760": ["main","正文","图片","image","@@ASSETS@@/images/empty-lid.webp"],
     "tc00761": ["main","正文","标题","text","Materiali e personalizzazione"],
     "tc00762": ["main","正文","链接地址","url","/tinplate-caviar-tins/"],
     "tc00763": ["main","正文","链接文字","text","Lattine in banda stagnata"],

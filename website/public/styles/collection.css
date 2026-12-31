@@ -50,7 +50,11 @@
 .browse-range:hover:after{translate:0 3px}
 
 .range-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.4vw;padding:var(--section) 0 34px}
-.range-links img{aspect-ratio:1.06;object-fit:cover;margin-bottom:30px}
+/* Match the full open tin and lid, keeping the foreground tins in the side photos. */
+.range-links img{aspect-ratio:10/7;object-fit:cover;margin-bottom:30px}
+.range-links section:first-child img{object-position:center bottom}
+.range-links section:nth-child(2) img{object-fit:contain}
+.range-links section:last-child img{object-position:25% center}
 .range-links h2{font:500 clamp(20px,1.7vw,27px)/1.4 var(--sans);margin-bottom:20px}
 .range-links a{display:flex;align-items:center;justify-content:space-between;color:var(--text);font-size:var(--copy-size);border-top:1px solid var(--line);padding:16px 0}
 .range-links a:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:1px 1px 0 0;rotate:45deg;margin-right:6px;transition:translate .28s}
@@ -76,7 +80,7 @@
  .choices a{gap:7px;padding-bottom:12px}
  .range-links{gap:48px;padding-top:0}
  .range-links section:first-child{--entry-shift:0px}
- .range-links img{aspect-ratio:1.45;margin-bottom:22px}
+ .range-links img{margin-bottom:22px}
  .origin-cta>div:first-child{order:0}
  .origin-cta>div+div{padding:54px var(--gutter)}
  .origin-cta h2{padding-top:7px}

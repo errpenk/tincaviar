@@ -20,6 +20,7 @@ const current=(links,row)=>{
   if(links.slug===family&&row.items?.includes(item.slug))return 'location'
   if(row.id==='all'&&item.slug===tins.slug)return 'page'
 }
+const directCurrent=href=>href==='/'+item.slug+'/'?'page':item.parent&&href==='/'+item.parent+'/'?'location':null
 const nav = [
   ...catalogs.map(group=>[group.title,group]),['Personalizza','/custom-caviar-tins/','/images/prestige-portrait.webp'],[trade.title,wholesale],
   ['Guida all’acquisto','/blog/','/images/tin-in-hand.webp'],['Chi siamo','/about/','/images/roberto.jpg'],
@@ -61,7 +62,7 @@ const request = item.inquiry || ''
                   <a v-for="row in links.items" :key="row.href||row.id" :data-preview="row.src||''" :href="row.href||'/'+row.slug+'/'" :aria-current="current(links,row)">{{row.name}}</a>
                 </div>
               </details>
-              <a v-else :href="links" :data-preview="preview">{{title}}</a>
+              <a v-else :href="links" :data-preview="preview" :aria-current="directCurrent(links)">{{title}}</a>
             </template>
           </nav>
           <div class="menu-links">
