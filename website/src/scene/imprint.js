@@ -130,7 +130,7 @@ export function decorate(print){
     if(frames.length>1){
       // Project only the displayed frame, at its native size. The frame
       // origin also selects the matching patch of paper on the label roll.
-      img.printTurn=(canvas,index,x,y)=>compose(canvas,frames[index],print,img,x,y)
+      img.printTurn=(canvas,index,x,y,source=img)=>compose(canvas,frames[index],print,source,x,y)
       img.refreshTurn?.()
     }else{
       const layer=document.createElement('canvas')

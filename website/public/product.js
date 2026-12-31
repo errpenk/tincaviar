@@ -46,6 +46,50 @@ import {detailZoom} from '../src/image-zoom.js'
   }
   const credit=one('.render-note strong',roll)
   const renderLabel=credit.textContent
+  let releaseSamples
+  function prepare(){
+    if(releaseSamples || at<0)return
+    for(const shot of shots.slice(Math.max(0,at-1),at+2)){
+      const photo=one('img',shot)
+      photo.loading='eager'
+      const scene=photo.closest('.scene')
+      if(scene)backdrop(scene,photo)
+    }
+  }
+  // The designer signals initialization before drawing. Wait for the first
+  // rendered frame, including the texture upload, before loading the gallery.
+  if(sideCaption){
+    const sources=all('source[data-tc-model]')
+    const model=one('#designer #showroom')
+    let paint,visible,timer
+    const show=()=>{
+      if(!releaseSamples)return
+      releaseSamples=null
+      paint?.disconnect()
+      visible?.disconnect()
+      clearTimeout(timer)
+      model?.removeEventListener('unavailable',show)
+      window.removeEventListener('scroll',show)
+      for(const source of sources)source.remove()
+      prepare()
+    }
+    releaseSamples=show
+    const ready=()=>model.classList.contains('ready')
+    if(!model || ready() || one('.proof-note',model) || !window.IntersectionObserver ||
+       location.hash==='#gallery' || location.hash==='#sample-view')show()
+    else{
+      paint=new MutationObserver(()=>{if(ready())show()})
+      paint.observe(model,{attributes:true,attributeFilter:['class']})
+      model.addEventListener('unavailable',show)
+      // Respect deep links, restored scroll positions and early interaction.
+      visible=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.intersectionRatio>0))show()
+      })
+      for(const section of all('#gallery,#sample-view'))visible.observe(section)
+      window.addEventListener('scroll',show,{passive:true})
+      timer=setTimeout(show,6000)
+    }
+  }
   function mark(root,n){
     for(const button of all('[data-shift]',root)){
       const target=n+Number(button.dataset.shift)
@@ -58,14 +102,8 @@ import {detailZoom} from '../src/image-zoom.js'
     stage.classList.toggle('light-frame',shots[at].classList.contains('rendered'))
     credit.textContent=shots[at].dataset.credit||renderLabel
     if(sideCaption)sideCaption.replaceChildren(...all('figcaption > *',shots[at]).map(el=>el.cloneNode(true)))
-    shots.forEach((s,n)=>{
-      s.setAttribute('aria-hidden',n!==at)
-      if(Math.abs(n-at)<=1){
-        const photo=one('img',s)
-        photo.loading='eager'
-        if(photo.parentElement.classList.contains('scene'))backdrop(photo.parentElement,photo)
-      }
-    })
+    shots.forEach((s,n)=>s.setAttribute('aria-hidden',n!==at))
+    prepare()
     all('[data-index]',nav).forEach((b,n)=>b.setAttribute('aria-current',n===at))
     one('.photo-count',nav).textContent=count(at)
     mark(nav,at)
@@ -73,6 +111,7 @@ import {detailZoom} from '../src/image-zoom.js'
 
   // Horizontal browsing leaves vertical scrolling free for the 3D section.
   function go(index,behavior='auto'){
+    releaseSamples?.()
     film.scrollTo({left:film.clientWidth*limit(index),behavior})
   }
   function position(){
@@ -80,7 +119,7 @@ import {detailZoom} from '../src/image-zoom.js'
   }
   nav.hidden=false
   position()
-  film.addEventListener('scroll',position,{passive:true})
+  film.addEventListener('scroll',()=>{releaseSamples?.();position()},{passive:true})
   new ResizeObserver(position).observe(film)
   nav.addEventListener('click',e=>{
     const button=e.target.closest('button')
@@ -100,6 +139,7 @@ import {detailZoom} from '../src/image-zoom.js'
   }
   let shown=0
   async function inspect(index){
+    releaseSamples?.()
     const target=current=limit(index)
     const photo=one('img',shots[current])
     // Keep the photo, background and caption together during slow or rapid turns.

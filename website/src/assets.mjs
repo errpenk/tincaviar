@@ -2,6 +2,7 @@ import {cp,mkdir,readFile,writeFile,readdir,unlink} from 'node:fs/promises'
 import {build,transform} from 'esbuild'
 import sharp from 'sharp'
 import {mobileAssets} from './mobile-assets.mjs'
+import {turnImages} from './turns.mjs'
 import slides from './content/campaign.json' with {type:'json'}
 import {requests} from './content/requests.mjs'
 import {sizes} from './content/formats.mjs'
@@ -89,7 +90,7 @@ export async function writeAssets(pages) {
     const file='/images/craft-'+name+'.webp'
     return sharp('public'+file).resize(528).webp({quality:86}).toFile('dist'+file)
   }))
-  await Promise.all([campaignImages(),mobileAssets(pages)])
+  await Promise.all([campaignImages(),mobileAssets(pages),turnImages()])
   // Incremental builds reuse dist. Retire obsolete views without touching the source renders.
   for(const name of await readdir('dist/images')){
     if(external.has(name))await unlink('dist/images/'+name)

@@ -50,7 +50,10 @@ function gallery(p,note=''){
         const inHand=src==='/images/tin-in-hand.webp'
         const source=src.startsWith('/products/')?'Foto TinCaviar':inHand?'Foto dal catalogo':'Illustrazione'
         const cover=index===0 && p.key!=='custom'
-        const photo=picture(src,source+' · '+alt,cover?'eager':'lazy')
+        const image=picture(src,source+' · '+alt,cover?'eager':'lazy')
+        // The custom gallery follows the interactive designer. Keep the original
+        // URLs for non-scripted visits, WordPress and the full-screen viewer.
+        const photo=p.key==='custom'?`<picture style="display:contents"><source data-tc-model media="(scripting:enabled)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">${image}</picture>`:image
         const scene=src.includes('/campaign/')
         return `<figure class="shot${src.includes('/studio/')?' rendered':''}${inHand?' handheld':''}${src.startsWith('/products/')||scene?' isolated':''}"${source==='Illustrazione'?'':' data-credit="'+source+'"'}>
           ${scene?`<div class="scene">${photo}</div>`:photo}

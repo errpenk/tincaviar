@@ -63,7 +63,9 @@
 }
 .film{outline-offset:-4px;display:flex;width:100%;width:round(up,100%,1px);height:100%;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;scroll-behavior:smooth;cursor:zoom-in}
 .shot{flex:0 0 100%;position:relative;scroll-snap-align:start;overflow:hidden;background:#000;color:white}
-.shot>img{height:100%;object-fit:cover}
+/* A source inside a display:contents picture must not occupy a grid track. */
+source[data-tc-model]{display:none}
+.shot>img,.shot>:where(picture)>img{height:100%;object-fit:cover}
 .shot.handheld>img{max-width:var(--gallery-limit);max-height:var(--gallery-limit);margin-inline:auto;object-position:50% 80%}
 @media(min-height:1072px){
  .shot.handheld>img{mask-image:linear-gradient(#000 94%,transparent)}
@@ -168,7 +170,7 @@
  .shot p{font-size:.86rem;margin-top:6px}
  .film-actions .photo-browse{inset-inline:2px}
  .shot figcaption{bottom:0;translate:none;padding:35% var(--inset) 78px;background:linear-gradient(transparent,#000b 70%,#000c)}
- .editorial .shot.isolated>:is(img,.scene){height:74%}
+ .editorial .shot.isolated>:is(img,.scene),.editorial .shot.isolated>:where(picture)>img{height:74%}
  .film-actions{gap:10px;padding-bottom:8px}
  .photo-track button{width:clamp(15px,4.7vw,22px)}
  .photo-view p{left:16px;bottom:18px;max-width:calc(100% - 132px);font-size:.78rem}
@@ -219,7 +221,7 @@
    .film-actions :is([data-shift],[data-magnify]){width:32px}
  }
  .lookbook .film .shot:has(figcaption){display:flex;flex-direction:column;align-items:stretch;padding:44px 0 52px}
- .lookbook .shot:has(figcaption)>:is(img,.scene){flex:1;width:100%;height:0;min-height:0;padding:0;object-fit:contain}
+ .lookbook .shot:has(figcaption)>:is(img,.scene),.lookbook .shot:has(figcaption)>:where(picture)>img{flex:1;width:100%;height:0;min-height:0;padding:0;object-fit:contain}
  .lookbook .shot.handheld:has(figcaption)>img{object-fit:cover;mask-image:linear-gradient(transparent,#000 12% 86%,transparent)}
  .lookbook .film .shot figcaption{position:static;translate:none;background:none;padding:8px 16px 0}
  .lookbook .film .scene+figcaption{position:relative;inset:auto;isolation:isolate}
@@ -255,7 +257,7 @@
  .panorama{container-type:inline-size}
  @container (min-width:520px){
   .lookbook .film .shot:has(figcaption){flex-direction:row;align-items:center;padding:0 12px 48px}
-  .lookbook .shot:has(figcaption)>:is(img,.scene){height:100%;min-width:0}
+  .lookbook .shot:has(figcaption)>:is(img,.scene),.lookbook .shot:has(figcaption)>:where(picture)>img{height:100%;min-width:0}
   .lookbook .film .shot figcaption{width:50%;padding:32px 10px 0}
   .lookbook .film .scene{--right:105cqw}
   .lookbook .film .scene+figcaption::before{inset:-100vh -12px -100vh -48px;background:linear-gradient(90deg,transparent,#000b 18%,#000d)}
@@ -288,7 +290,7 @@
  .gallery-copy p{margin-top:16px;max-width:38em;font-size:14px;color:#535353;text-wrap:pretty}
  .editorial:has(.gallery-copy) .shot figcaption{display:none}
  .editorial .film .shot:has(figcaption){padding:0;display:grid;grid-template:100% / 100%;place-items:center}
- .editorial .film .shot:has(figcaption)>:is(img,.scene){width:100%;height:100%;object-fit:contain}
+ .editorial .film .shot:has(figcaption)>:is(img,.scene),.editorial .film .shot:has(figcaption)>:where(picture)>img{width:100%;height:100%;object-fit:contain}
 }
 @media(orientation:landscape) and (max-height:500px){
  .designer[data-home=false] .design-wrap,.editorial,.editorial~.live{grid-template-columns:48% minmax(0,1fr)}

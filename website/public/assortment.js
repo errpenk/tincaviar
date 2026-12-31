@@ -119,13 +119,15 @@
   // Load one alternate on demand. Touch swipes keep the original detail still.
   const hover=matchMedia('(hover:hover) and (pointer:fine)')
   const reduced=matchMedia('(prefers-reduced-motion:reduce)')
-  function turnSheet(image){
+  // Preserve the original URL suffix so the print layer can match the
+  // correct artwork. The first strip is attached to the existing image.
+  const partURL=(src,n)=>src.replace(/\/images\/studio\/[\w-]+-hover\.webp$/,path=>'/turn/'+n+path)
+  function turnSheet(image,src,first,started,failed){
     const {naturalWidth:w,naturalHeight:h}=image
-    const columns=w===24*h?24:6
+    const split=first!==null
+    const columns=split?(first===0?3:4):w===24*h?24:6
     const size=w/columns
-    if(!Number.isInteger(size)||size*24!==h*columns)return
-    // Crop whole source pixels before the browser scales the square to the
-    // card. A taller related-product slot must never show an adjacent row.
+    if(!Number.isInteger(size)||(split?size!==h:size*24!==h*columns))return
     const canvas=document.createElement('canvas')
     canvas.className='turn-frame'
     canvas.setAttribute('aria-hidden','true')
@@ -134,27 +136,77 @@
     const ctx=canvas.getContext('2d')
     if(!ctx)return
     image.after(canvas)
-    let position=0,target=0,index=0,last,tick
+    const strips=[]
+    if(split)strips[first]=image
+    let position=0,target=0,index=0,last,tick,loading,ahead,timer,disposed=false
+    const interval=650/23
+    let pace=(performance.now()-started)/3
     function draw(){
       canvas.hidden=index===0
       if(canvas.hidden)return
-      const x=index%columns*size,y=Math.floor(index/columns)*size
+      const part=Math.floor(index/4)
+      const source=split?strips[part]:image
+      const x=split?(part===0?index-1:index%4)*size:index%columns*size
+      const y=split?0:Math.floor(index/columns)*size
       if(image.printTurn){
-        // Apply any print masks on a clear surface before painting the tin.
+        // Use the global frame number for the artwork and local coordinates
+        // inside this strip to sample the paper behind a printed label.
         ctx.clearRect(0,0,size,size)
-        image.printTurn(canvas,index,x,y)
+        image.printTurn(canvas,index,x,y,source)
         ctx.globalCompositeOperation='destination-over'
       }
-      ctx.drawImage(image,x,y,size,size,0,0,size,size)
+      ctx.drawImage(source,x,y,size,size,0,0,size,size)
       ctx.globalCompositeOperation='source-over'
     }
     image.refreshTurn=draw
+    function schedule(){
+      if(tick||position===target)return
+      last=performance.now()
+      tick=requestAnimationFrame(step)
+    }
+    function fetchStrip(part){
+      const photo=new Image()
+      photo.src=partURL(src,part)
+      return photo
+    }
+    // Overlap one request with the current download and decode. Stop
+    // advancing the queue as soon as the user turns the card back.
+    async function next(){
+      if(!split||!target||loading||strips.length>=6)return
+      const start=performance.now()
+      const part=strips.length
+      const photo=loading=ahead||fetchStrip(part)
+      ahead=null
+      if(part<5)timer=setTimeout(()=>{
+        if(target)ahead=fetchStrip(part+1)
+      },Math.max(0,pace*4-80))
+      try{
+        await photo.decode()
+      }catch{
+        if(!disposed)failed()
+        return
+      }
+      if(disposed)return
+      clearTimeout(timer)
+      if(photo.naturalWidth!==4*size||photo.naturalHeight!==size)return failed()
+      pace=(pace+(performance.now()-start)/4)/2
+      loading=null
+      strips.push(photo)
+      schedule()
+      next()
+    }
     function step(now){
       tick=0
       const delta=target-position
-      // Step at most one frame after a busy paint or a background tab.
-      const stepSize=Math.min(1,Math.abs(delta),Math.max(0,now-last)*23/650)
-      position=reduced.matches?target:position+Math.sign(delta)*stepSize
+      // Pace a short buffer to the connection. Never skip a rendered frame,
+      // and sleep instead of spinning requestAnimationFrame while waiting.
+      const buffered=split?strips.length*4-1:23
+      const slow=delta>0&&buffered<23&&buffered-index<=5
+      const duration=slow?Math.max(interval,Math.min(65,pace)):interval
+      const amount=Math.min(1,Math.abs(delta),Math.max(0,now-last)/duration)
+      const to=reduced.matches?target:position+Math.sign(delta)*amount
+      if(Math.round(to)>buffered)return
+      position=to
       last=now
       if(index!==Math.round(position)){
         index=Math.round(position)
@@ -165,11 +217,14 @@
     return {
       play(active){
         target=active?23:0
-        if(tick||position===target)return
-        last=performance.now()
-        tick=requestAnimationFrame(step)
+        schedule()
+        next()
       },
       dispose(){
+        disposed=true
+        clearTimeout(timer)
+        ahead?.removeAttribute('src')
+        loading?.removeAttribute('src')
         cancelAnimationFrame(tick)
         delete image.refreshTurn
         canvas.remove()
@@ -189,25 +244,34 @@
       frame.classList.remove('loaded','sheet')
       image.removeAttribute('src')
     }
-    function load(){
+    function load(whole=false){
       clearTimeout(release)
       if(image.hasAttribute('src'))return turn?.play(true)
       const src=hover.matches?image.dataset.hoverSrc:image.dataset.src
-      image.src=src
-      // A custom gallery can supply a plain second photograph on desktop.
+      const rotate=hover.matches&&src!==image.dataset.src
+      const url=new URL(src,document.baseURI).href
+      const part=reduced.matches?5:0
+      const first=rotate&&!whole&&partURL(url,part)!==url?part:null
+      const start=performance.now()
+      image.src=first===null?src:partURL(url,first)
+      // Use the complete sheet for a missing strip or an older catalogue.
+      function fallback(){
+        reset()
+        if(first!==null&&hover.matches&&link.matches(':hover,:focus-visible'))load(true)
+      }
       const request=pending=image.decode()
       request.then(()=>{
-        if(request!==pending||image.getAttribute('src')!==src)return
+        if(request!==pending)return
         pending=null
-        if(hover.matches&&src!==image.dataset.src){
-          turn=turnSheet(image)
-          if(!turn)return reset()
+        if(rotate){
+          turn=turnSheet(image,url,first,start,fallback)
+          if(!turn)return fallback()
           frame.classList.add('sheet')
           turn.play(link.matches(':hover,:focus-visible'))
         }
         frame.classList.add('loaded')
       },()=>{
-        if(request===pending)reset()
+        if(request===pending)fallback()
       })
     }
     // Let the turn reverse, then release the decoded frames of idle cards.
@@ -225,8 +289,12 @@
     // A cached page can keep the hover frame after its image request was cancelled.
     // Keep touch galleries at their current swipe position.
     addEventListener('pagehide',()=>{if(hover.matches)reset()})
-    image.addEventListener('error',reset)
     hover.addEventListener('change',reset)
+    reduced.addEventListener('change',()=>{
+      if(!hover.matches)return
+      reset()
+      if(link.matches(':hover,:focus-visible'))load()
+    })
     link.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')load()})
     link.addEventListener('pointerleave',leave)
     link.addEventListener('focus',()=>{if(link.matches(':focus-visible'))load()})

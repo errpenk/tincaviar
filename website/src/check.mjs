@@ -263,6 +263,26 @@ for(const name of studioFiles){
       delta+=Math.abs(pixels[3*y*stride+x]-cover[3*y*side+x])
     }
     assert(delta/cover.length<3,'First frame does not match the cover in '+name)
+    // Validate all split frames against their source, including the strips
+    // that cross a row boundary in the original 6 × 4 sheet.
+    for(let part=0;part<6;part++){
+      const strip=sharp('dist/turn/'+part+'/images/studio/'+name)
+      const count=part?4:3
+      const info=await strip.metadata()
+      assert.equal(info.height,width/columns,name)
+      assert.equal(info.width,count*info.height,name)
+      const data=await strip.resize(count*side,side).removeAlpha().raw().toBuffer()
+      for(let j=0;j<count;j++){
+        const n=(part?4*part:1)+j
+        let diff=0
+        for(let y=0;y<side;y++){
+          const a=((Math.floor(n/columns)*side+y)*stride+n%columns*side)*3
+          const b=(y*count+j)*side*3
+          for(let x=0;x<3*side;x++)diff+=Math.abs(pixels[a+x]-data[b+x])
+        }
+        assert(diff/(side*side*3)<1.5,name+' turn frame '+n+' differs from the original')
+      }
+    }
   }
   for(let frame=0;frame<frames;frame++){
     const x=(Math.floor(frame/columns)*stride+frame%columns)*side
@@ -626,7 +646,8 @@ assert(!/class="(?:pack-jump|hero-controls|benefits|quote-strip)"/.test(home))
 for(const slug of ['empty-caviar-tins/','caviar-gift-boxes/','custom-caviar-tins/']){
   const page=pages.get(slug)
   assert(page.includes('id="gallery"') && page.includes('class="film"'),slug)
-  const shots=[...page.matchAll(/<figure class="shot[^"]*"(?: data-credit="[^"]+")?>\s*(<div class="scene">)?<img [^>]*src="\.\.([^"]+)" alt="([^"]+)"/g)]
+  const shots=[...page.matchAll(/<figure class="shot[^"]*"(?: data-credit="[^"]+")?>\s*(<div class="scene">)?(?:<picture[^>]*><source data-tc-model[^>]*>)?<img [^>]*src="\.\.([^"]+)" alt="([^"]+)"/g)]
+  assert.equal((page.match(/<source data-tc-model\b/g)||[]).length,slug==='custom-caviar-tins/'?7:0,slug)
   assert.equal(shots.length,({'empty-caviar-tins/':7,'custom-caviar-tins/':6,'caviar-gift-boxes/':4})[slug],slug)
   for(const [,scene,source,label] of shots){
     assert.equal(!!scene,source.includes('/campaign/'),source)
