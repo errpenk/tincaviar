@@ -126,7 +126,7 @@ def export(asset):
             if any(other.location.z>obj.location.z and (other.location.xy-obj.location.xy).length<.01 for other in covers):continue
             radius=obj.data.vertices[0].co.xy.length-.01
             dark=obj.active_material.name.split('.')[0]=='Graphite'
-            face=M @ Matrix.Translation((0,0,.051))
+            face=M @ Matrix.Translation((0,0,obj.get('print_height',.051)))
             if dark:face=face @ Matrix.Rotation(.465,4,'Z')
             surface('tin' if dark else 'metal',face,(1.56 if dark else 1.46)*radius)
         elif tag=='Circular paper label':
@@ -197,7 +197,7 @@ if __name__=='__main__':
         for module,keys in [('accessories',accessories),('tins',tins),('tins',variants)]:
             run('render',module,keys,out,'1160','1','main','detail')
             if keys!=variants:
-                for view in ('tile','hover'):run('render',module,keys,out,'640','1',view)
+                for view in ('tile','hover'):run('render',module,keys,out,'1024','1',view)
         prefix='campaign/'
         run('editorial','card-custom,card-gift,coffret,gifting,case,selector-custom,selector-gift,series,'
             'atelier,brand-hero,identity,artwork,print,partners,private,retail,label,origin,dispatch,'

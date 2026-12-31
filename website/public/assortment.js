@@ -95,30 +95,106 @@
   })
   // Load one alternate on demand. Touch swipes keep the original detail still.
   const hover=matchMedia('(hover:hover) and (pointer:fine)')
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+  function turnSheet(image){
+    const {naturalWidth:w,naturalHeight:h}=image
+    const columns=w===24*h?24:6
+    const size=w/columns
+    if(!Number.isInteger(size)||size*24!==h*columns)return
+    // Crop whole source pixels before the browser scales the square to the
+    // card. A taller related-product slot must never show an adjacent row.
+    const canvas=document.createElement('canvas')
+    canvas.className='turn-frame'
+    canvas.setAttribute('aria-hidden','true')
+    canvas.width=canvas.height=size
+    canvas.hidden=true
+    const ctx=canvas.getContext('2d')
+    if(!ctx)return
+    image.after(canvas)
+    let position=0,target=0,index=0,last,tick
+    function draw(){
+      canvas.hidden=index===0
+      if(canvas.hidden)return
+      const x=index%columns*size,y=Math.floor(index/columns)*size
+      if(image.printTurn){
+        // Apply any print masks on a clear surface before painting the tin.
+        ctx.clearRect(0,0,size,size)
+        image.printTurn(canvas,index,x,y)
+        ctx.globalCompositeOperation='destination-over'
+      }
+      ctx.drawImage(image,x,y,size,size,0,0,size,size)
+      ctx.globalCompositeOperation='source-over'
+    }
+    image.refreshTurn=draw
+    function step(now){
+      tick=0
+      const delta=target-position
+      // Step at most one frame after a busy paint or a background tab.
+      const stepSize=Math.min(1,Math.abs(delta),Math.max(0,now-last)*23/650)
+      position=reduced.matches?target:position+Math.sign(delta)*stepSize
+      last=now
+      if(index!==Math.round(position)){
+        index=Math.round(position)
+        draw()
+      }
+      if(position!==target)tick=requestAnimationFrame(step)
+    }
+    return {
+      play(active){
+        target=active?23:0
+        if(tick||position===target)return
+        last=performance.now()
+        tick=requestAnimationFrame(step)
+      },
+      dispose(){
+        cancelAnimationFrame(tick)
+        delete image.refreshTurn
+        canvas.remove()
+        canvas.width=0
+      }
+    }
+  }
   for(const image of document.querySelectorAll('.tile-grid [data-src]')){
     const link=image.closest('a')
     const frame=image.parentElement
-    let release
+    let release,turn,pending
     function reset(){
       clearTimeout(release)
-      frame.classList.remove('loaded')
+      pending=null
+      turn?.dispose()
+      turn=null
+      frame.classList.remove('loaded','sheet')
       image.removeAttribute('src')
     }
     function load(){
       clearTimeout(release)
-      if(image.hasAttribute('src'))return
+      if(image.hasAttribute('src'))return turn?.play(true)
       const src=hover.matches?image.dataset.hoverSrc:image.dataset.src
       image.src=src
-      // Start on frame zero only once the full strip is ready.
-      image.decode().then(()=>{
-        if(image.getAttribute('src')===src)frame.classList.add('loaded')
+      // A custom gallery can supply a plain second photograph on desktop.
+      const request=pending=image.decode()
+      request.then(()=>{
+        if(request!==pending||image.getAttribute('src')!==src)return
+        pending=null
+        if(hover.matches&&src!==image.dataset.src){
+          turn=turnSheet(image)
+          if(!turn)return reset()
+          frame.classList.add('sheet')
+          turn.play(link.matches(':hover,:focus-visible'))
+        }
+        frame.classList.add('loaded')
       },()=>{
-        if(image.getAttribute('src')===src)reset()
+        if(request===pending)reset()
       })
     }
     // Let the turn reverse, then release the decoded frames of idle cards.
     function leave(){
       clearTimeout(release)
+      const active=link.matches(':hover,:focus-visible')
+      // Avoid retaining several full sheets when the pointer crosses cards
+      // before their first frames arrive.
+      if(hover.matches&&pending&&!active)return reset()
+      turn?.play(active)
       if(hover.matches)release=setTimeout(()=>{
         if(!link.matches(':hover,:focus-visible'))reset()
       },2000)

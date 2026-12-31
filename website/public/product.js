@@ -1,4 +1,5 @@
 import {rememberStock,savedStock} from '../src/stock-choice.js'
+import {detailZoom} from '../src/image-zoom.js'
 
 (() => {
   const one = (selector, root=document) => root.querySelector(selector)
@@ -15,6 +16,10 @@ import {rememberStock,savedStock} from '../src/stock-choice.js'
   const full=new Image()
   zoomLayer.append(full)
   enlarge.append(zoomLayer)
+  const panRange=detailZoom(full,zoomLayer,2.2,available=>{
+    enlarge.setAttribute('aria-disabled',!available)
+    if(!available)magnify(false)
+  })
   // Reuse the resolved source, including offline, without preloading distant slides.
   function backdrop(layer,photo){
     layer.style.setProperty('--scene-image','url("'+photo.src+'")')
@@ -108,6 +113,7 @@ import {rememberStock,savedStock} from '../src/stock-choice.js'
     if(modal.open && !photo.naturalWidth){current=shown;return}
     shown=current
     magnify(false)
+    zoomLayer.classList.toggle('handheld',shots[current].classList.contains('handheld'))
     full.src=photo.src
     full.alt=photo.alt
     if(zoomLayer.classList.toggle('scene',!!photo.closest('.scene')))backdrop(zoomLayer,photo)
@@ -145,8 +151,8 @@ import {rememberStock,savedStock} from '../src/stock-choice.js'
     if(!zoom || !e.isPrimary || (!drag && e.pointerType!=='mouse'))return
     if(e.pointerType==='mouse')magnify(true,...focus(e))
     else if(drag){
-      magnify(true,clamp(drag.origin.x-(e.clientX-drag.x)*100/(1.2*enlarge.clientWidth)),
-        clamp(drag.origin.y-(e.clientY-drag.y)*100/(1.2*enlarge.clientHeight)))
+      magnify(true,clamp(drag.origin.x-(e.clientX-drag.x)*100/(panRange()*enlarge.clientWidth)),
+        clamp(drag.origin.y-(e.clientY-drag.y)*100/(panRange()*enlarge.clientHeight)))
     }
   })
   enlarge.addEventListener('pointercancel',()=>{drag=null})
@@ -158,6 +164,7 @@ import {rememberStock,savedStock} from '../src/stock-choice.js'
     if(!zoom && Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy))inspect(current+(dx<0?1:-1))
   })
   enlarge.addEventListener('click',e=>{
+    if(!panRange())return
     if(!e.detail)magnify(!zoom)
     else if(!moved)magnify(!zoom,...focus(e))
   })

@@ -20,7 +20,7 @@
 .contact h1{font:500 var(--detail-size)/1.3 var(--sans);letter-spacing:0}
 .contact>div{max-width:560px;justify-self:center}
 .contact>div>p{color:var(--text)}
-.contact img{object-fit:cover;aspect-ratio:4/5;max-height:calc(100svh - var(--nav-h) - 48px)}
+.contact img{object-fit:contain;aspect-ratio:827/646;max-width:827px;justify-self:center;max-height:calc(100svh - var(--nav-h) - 48px)}
 .service-label{display:block;font:400 12px/1.5 var(--sans);margin-bottom:14px;letter-spacing:.045em}
 .contact-topics{border-top:1px solid var(--line);margin-bottom:12px}
 .contact-topics button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 6px 14px 0;gap:14px;border-bottom:1px solid var(--line);font:500 14px/1.45 var(--sans);text-align:left}
@@ -52,7 +52,7 @@
 @media(max-width:900px){
  .contact{grid-template-columns:1fr;gap:36px}
  .contact>div{width:100%;justify-self:start;max-width:none}
- .contact img{aspect-ratio:1.45;max-height:none}
+ .contact img{max-height:none}
 }
 @media(max-width:730px){
  .banner{min-height:0;display:block;padding:0 0 40px;color:#101010;background:white}

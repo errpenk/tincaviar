@@ -234,10 +234,16 @@ for(const name of studioFiles){
   const image=sharp('dist/images/studio/'+name)
   const frames=name.endsWith('-hover.webp')?24:1
   const {width,height}=await image.metadata()
-  assert.equal(width,frames*height,name)
-  const stride=side*frames
-  const pixels=await image.resize(stride,side).removeAlpha().raw().toBuffer()
+  if(name.endsWith('-tile.webp'))assert(width>=1920,name+' must cover a 960 px card at 2x')
+  // Both the six-column sheet and the older single strip play in row order.
+  const columns=frames===1?1:width===height*frames?frames:6
+  const rows=frames/columns
+  assert.equal(width/columns,height/rows,name)
+  assert(Number.isInteger(width/columns),name+' has fractional frames')
+  const stride=side*columns
+  const pixels=await image.resize(stride,side*rows).removeAlpha().raw().toBuffer()
   if(frames>1){
+    assert(width/columns>=1024,name+' is too small for the large catalogue cards')
     // Catch stale renders or a different starting angle, allowing for sampling and WebP noise.
     const cover=await sharp('dist/images/studio/'+name.replace('-hover.webp','-tile.webp'))
       .resize(side,side).removeAlpha().raw().toBuffer()
@@ -247,9 +253,12 @@ for(const name of studioFiles){
     }
     assert(delta/cover.length<3,'First frame does not match the cover in '+name)
   }
-  for(let x=0;x<stride;x+=side)for(let i=0;i<side;i++){
-    for(const offset of [x+i,x+stride*(side-1)+i,x+i*stride,x+i*stride+side-1]){
-      for(let c=0;c<3;c++)assert(Math.abs(pixels[3*offset+c]-grey)<=3,'Studio background mismatch in '+name)
+  for(let frame=0;frame<frames;frame++){
+    const x=(Math.floor(frame/columns)*stride+frame%columns)*side
+    for(let i=0;i<side;i++){
+      for(const offset of [x+i,x+stride*(side-1)+i,x+i*stride,x+i*stride+side-1]){
+        for(let c=0;c<3;c++)assert(Math.abs(pixels[3*offset+c]-grey)<=3,'Studio background mismatch in '+name+' frame '+frame)
+      }
     }
   }
 }
@@ -453,6 +462,15 @@ for(const name of ['tincaviar','gift-preview','aluminium-preview','packing-study
   assert(statSync('dist/images/'+name+'.webp').size>0,name)
 }
 assert(home.includes('campaign/tools-banner.webp'))
+for(const [file,minWidth,minHeight] of [
+  ['brochure-liner',1600,950],['brochure-stack',1200,1700],['brochure-reflection',3200,1200],
+  ['tin-in-hand',1000,1000],['river-sturgeon-portrait',900,1600],
+  ['studio/custom',2100,2100],['studio/custom-detail',2100,2100],
+  ['studio/vacuum-black',2100,2100],['studio/vacuum-black-detail',2100,2100]
+]){
+  const {width,height}=await sharp('dist/images/'+file+'.webp').metadata()
+  assert(width>=minWidth && height>=minHeight,'Low resolution image: '+file)
+}
 const hero=home.match(/<section class="campaign"[^>]*>([\s\S]*?)<\/section>/)[1]
 assert(!hero.includes('<p>'))
 assert.equal((hero.match(/<button [^>]+aria-current="/g)||[]).length,slides.length)
@@ -534,7 +552,7 @@ for(const [path,page] of pages){
   if(path==='blog/private-label-caviar-packaging/')assert(!captions[0][1].includes('light-ink'))
 }
 assert(!/DateTimeFormat|timeZone/.test(read('network.js')))
-for(const name of ['prestige','campaign/gift-banner','campaign/tools-banner']){
+for(const name of ['prestige','campaign/gift-banner','campaign/tools-banner','river-sturgeon']){
   assert(home.includes('srcset="./images/'+name+'-portrait.webp"') && home.includes('src="./images/'+name+'.webp"'),name)
 }
 assert(home.includes('href="#collection"') && home.includes('href="#designer"'))
@@ -578,7 +596,7 @@ for(const slug of ['empty-caviar-tins/','caviar-gift-boxes/','custom-caviar-tins
       const {width,height}=await sharp('dist'+source).metadata()
       assert.equal(width,height,'Square gallery scene expected for '+source)
     }
-    assert(label.startsWith(source.startsWith('/products/')?'Foto TinCaviar':source.startsWith('/images/brochure-')?'Foto dal catalogo':'Illustrazione'),source)
+    assert(label.startsWith(source.startsWith('/products/')?'Foto TinCaviar':source==='/images/tin-in-hand.webp'?'Foto dal catalogo':'Illustrazione'),source)
   }
   assert(page.includes('data-enlarge') && page.includes('data-magnify'),slug)
   assert(!page.includes('data-viewer') && !page.includes('class="product-model"'),slug)

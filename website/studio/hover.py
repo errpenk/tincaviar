@@ -26,6 +26,9 @@ def movement(key, part):
 def render_motion(key, camera, parts, points, first, last, out):
     scene = bpy.context.scene
     scene.render.use_persistent_data = True
+    if scene.cycles.device == 'GPU':
+        # Denoise the guides with the colour pass during the 24-frame turn.
+        scene.cycles.denoising_prefilter = 'FAST'
     scene.render.image_settings.file_format = 'PNG'
     scene.render.image_settings.compression = 1
     base = np.asarray(points)

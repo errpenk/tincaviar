@@ -63,11 +63,14 @@ def index_batches(rows,tri):
 def export(key):
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
+    scene=bpy.context.scene
+    scene['tin_closeup']=key in ('custom','vacuum-black')
+    scene['tin_segments']=208
     models = machines if key in equipment else accessories if key in tools else tins
     models.build(key)
     for obj in bpy.context.scene.objects:
         for mod in obj.modifiers:
-            if mod.type=='BEVEL' and key!='opener': mod.segments=3
+            if mod.type=='BEVEL' and key!='opener': mod.segments=5 if scene['tin_closeup'] else 3
             if mod.type=='SUBSURF': mod.levels=1
     bpy.context.view_layer.update()
     deps=bpy.context.evaluated_depsgraph_get()
@@ -163,7 +166,6 @@ def export(key):
     # Exact camera used by the main still. The calibrated pose is independent of viewport.
     from studio import frame_product
     from mathutils import Vector
-    scene=bpy.context.scene
     scene.render.resolution_x=scene.render.resolution_y=1160
     bpy.ops.object.camera_add()
     camera=bpy.context.object

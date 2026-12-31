@@ -18,13 +18,11 @@ sc.world.use_nodes=True
 sky=sc.world.node_tree.nodes.get('Background')
 sc.render.engine='CYCLES'
 configure_device(sc)
-sc.cycles.samples=int(args[1]) if len(args)>1 else 9
 sc.cycles.use_denoising=True
 sc.cycles.max_bounces=4
 sc.cycles.diffuse_bounces=1
 sc.cycles.use_adaptive_sampling=True
 sc.cycles.sample_clamp_indirect=3
-sc.render.resolution_percentage=int(args[2]) if len(args)>2 else 100
 sc.render.image_settings.file_format='WEBP'
 sc.render.image_settings.color_mode='RGB'
 sc.render.image_settings.quality=93
@@ -87,7 +85,7 @@ def dais(x,y,r,h,material):
 def opened(x,y,r,h,z=0):
     tin(x,y,z,r,h,champagne,gold,True)
     from roe import caviar
-    caviar(x,y,r,z+h,67)
+    caviar(x,y,r,z+h,67,soft_gloss=True)
 
 def light(loc,power,w,h):
     bpy.ops.object.light_add(type='AREA',location=loc)
@@ -97,6 +95,20 @@ def light(loc,power,w,h):
     ob.data.size=w
     ob.data.size_y=h
     ob.rotation_euler=(Vector((0,0,.51))-ob.location).to_track_quat('-Z','Y').to_euler()
+    return ob
+
+def soften_roe_lighting(strips):
+    # Keep narrow rim lights on the packaging. A single broad bounce on
+    # the eggs replaces the repeated reflections of all three strips.
+    packaging=bpy.data.collections.new('Packaging and stone')
+    roe=bpy.data.collections.new('Caviar')
+    for ob in sc.objects:
+        if ob.type=='MESH':
+            (roe if ob.get('roe') else packaging).objects.link(ob)
+    for lamp in strips:lamp.light_linking.receiver_collection=packaging
+    fill=light((3.9,.45,4.2),315,6.4,6.4)
+    fill.data.shape='DISK'
+    fill.light_linking.receiver_collection=roe
 
 def shoot(name,ground,azi,elev,padding,wide=False):
     bright=ground in (linen,sand)
@@ -115,10 +127,11 @@ def shoot(name,ground,azi,elev,padding,wide=False):
     bpy.context.object.data.materials.append(ground)
     # Large lateral scrims define the brushed curves. The rear strip traces the lip.
     light((-4,1,6.3),740,3.8,4.2)
-    light((4.25,.25,3.9),430,1.1,5.3)
-    light((.2,4,4.7),280,4,.85)
+    side=light((4.25,.25,3.9),430,1.1,5.3)
+    back=light((.2,4,4.7),280,4,.85)
     light((-1,-4,3.4),112 if bright else 76,2.4,4)
-    light((-4,-3,1.8),80,.7,2.7)
+    edge=light((-4,-3,1.8),80,.7,2.7)
+    if name in ('open-brand','private'):soften_roe_lighting((side,back,edge))
     for x,y,a in () if wide else ((-3.4,-1.7,-.8),(2,-4.8,.51),(4,2,-.8)):
         ob=box('Flag',(x,y,1.9),(1.05,.03,4),flag,0,(0,0,a))
         ob.visible_camera=ob.visible_shadow=ob.visible_diffuse=False
@@ -293,9 +306,27 @@ scenes={
     'guide-key':(basalt,.21,1.28,1.19),
     'guide-comparison':(linen,-.38,1.37,1.18)
 }
+# The foil and rolled seams need a smooth profile even on the small selectors.
+# Only the larger placements need the full high-density banner resolution.
+closeups={
+    'brand-hero':(96,200),'export-hero':(40,175),'wholesale-hero':(40,175),
+    'series':(48,175),'atelier':(48,175),'print':(48,175),'partners':(48,175),
+    'card-custom':(48,150),'selector-custom':(40,100)
+}
+default_threshold=sc.cycles.adaptive_threshold
 for name in args[0].split(',') if args and args[0]!='all' else scenes:
+    sc['tin_closeup']=name in closeups
+    samples,scale=closeups.get(name,(56,200) if name in ('open-brand','private') else (9,100))
+    # Stop early on the smooth backdrop but retain the full budget for reflections.
+    sc.cycles.adaptive_threshold=.025 if name in closeups and scale==175 else default_threshold
+    sc.cycles.samples=int(args[1]) if len(args)>1 else samples
+    sc.render.resolution_percentage=int(args[2]) if len(args)>2 else scale
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
+    # Release the light-linking collections between shots, including their
+    # references to the previous tin and its two layers of roe.
+    for collection in list(bpy.data.collections):
+        if not collection.users:bpy.data.collections.remove(collection)
     for meshes in (bpy.data.meshes,bpy.data.curves,bpy.data.cameras,bpy.data.lights):
         for data in list(meshes):
             if not data.users:meshes.remove(data)

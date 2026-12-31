@@ -9,6 +9,7 @@ The customizer uses a perspective studio view and orthographic top and side view
 | Files under `public/images/` | Camera and scene |
 | --- | --- |
 | `prestige.webp`, `prestige-portrait.webp` | `studio/prestige.py` shoots the same tin, caviar, foil lid, ice and basalt ledge twice, with separate sensor framing for desktop and phone. |
+| `brochure-liner.webp`, `brochure-stack.webp`, `brochure-reflection.webp` | `studio/brochure.py` recreates the brochure compositions as three illustrations. The liner and size views have transparent backgrounds. The About banner includes a black mirror and room for the original text. |
 | `studio/*.webp` in the build | `studio/render.py` with `tins.py` and `accessories.py`. The fitted perspective camera uses projected vertices, including the front edge of the open box. |
 | `campaign/*.webp` | `studio/editorial.py` renders 40 compositions including the OEM tin pair and the export cartons. `studio/tabletop.py` renders separate landscape and portrait views of the gift box and the tasting tools on an oak stump from `studio/woodland.py` and a stream bank from `studio/tidepool.py` respectively. `studio/journal.py` renders 9 guide scenes. `studio/accessory_sets.py` provides 4 accessory directory images. The opening tools page also uses the journal tools still. |
 | `tincaviar.webp`, `aluminium-preview.webp`, `gift-preview.webp`, `packing-study.webp`, `cutaway.webp`, `compare-plain.webp`, `compare-brand.webp` | `studio/webgl.mjs` captures the actual Three.js canvas using the website controls in Chrome. |
@@ -18,7 +19,7 @@ The gift and accessories sets share outdoor light from [Mossy Forest](https://po
 - The gift box rests on a stump modeled from a [photograph of exposed end grain](https://pxhere.com/en/photo/498657). The top mesh follows the corrected outline of the cut and the checks in the wood. The sides use [Jolcham Oak Bark 01](https://polyhaven.com/a/jolcham_oak_bark_01). [Fern 02](https://polyhaven.com/a/fern_02) and [Forest Leaves 02](https://polyhaven.com/a/forest_leaves_02) cover the forest floor.
 - [Dark Rock](https://polyhaven.com/a/dark_rock) provides relief on the bank under the tin, spoon and key. Before framing the shot, `tidepool.rest_spoon` adjusts the spoon’s pitch and height until its bowl and handle both touch the mesh. Cycles renders shadows across the grooves in the rock using side light and a low fill from the stream. The stream refracts light onto a sloping bed modeled with [Ganges River Pebbles](https://polyhaven.com/a/ganges_river_pebbles). Depth controls light absorption, and rock height above the waterline controls surface gloss.
 
-The fourth slide, `river-sturgeon.webp`, is a photographic illustration edited from the storefront's `sturgeon.jpg` using [the built-in imagegen tool](studio/river-sturgeon.md). The source photo is preserved. Both versions of the gift lid use the same inverse perspective mapping on the supplied label photograph before the scene camera projects the finished tin.
+The fourth slide, `river-sturgeon.webp`, is a photographic illustration edited from the storefront's `sturgeon.jpg` using [the built-in imagegen tool](studio/river-sturgeon.md). The portrait version uses the same scene as its reference, with a separate framing of the head and fin in `river-sturgeon-portrait.webp`. The source photo is preserved. Both versions of the gift lid use the same inverse perspective mapping on the supplied label photograph before the scene camera projects the finished tin.
 
 `studio/roe.py` and `src/scene/tin.js` pack individual grains into a circular footprint inside the rolled lip. Each shell has a distinct orientation, aspect ratio and asymmetry. The deformed vertices remain inside their contact disks. The packing animation keeps the uppermost points level. In the equipment overview, the finer grains rise slightly toward the centre. A recessed layer shows through the gaps. The fill stays inside the tin throughout the packing animation. Both implementations sample a seeded normal distribution with 20% standard deviation, rejecting sizes beyond ±30% of the nominal diameter. Sizes are illustrative. The seed keeps a given model consistent across camera changes.
 
@@ -61,9 +62,9 @@ The transparent mark in `public/images/tincaviar-pdf26.png` is the approved TinC
 
 The WebGL Prestige tin follows the brochure’s closed metal diameter and height. The case, insert, carton and section details remain illustrative. The WebP fallback in `public/images/packing-study.webp` is rendered from the same Three.js scene. The Three.js MIT notice is included in the deferred bundle.
 
-## Archived photography excluded from the current site
+## Product photography and archived sources
 
-The seven files below are excluded by the asset build. The first four WebP files come from the existing LuxurEat [TinCaviar packaging product page](https://luxureat.cn/en/product/tincaviar-packaging/). The archived product page and its media log identify the original files below. The local copies retain the original pixels and dimensions.
+The four WebP files below come from the existing LuxurEat [TinCaviar packaging product page](https://luxureat.cn/en/product/tincaviar-packaging/). The archived product page and its media log identify these files. The gallery, category page and menu use the 1000 × 1000 copy of the hand-held tin photograph also printed on page 6 of the brochure. The empty-tin gallery limits the photo column to 1000 CSS pixels. Its full-screen viewer fits the entire image and caps zoom at the native dimensions. The build excludes the other three files.
 
 | Website file under `public/images/` | Original LuxurEat file | Subject |
 | --- | --- | --- |
@@ -72,7 +73,7 @@ The seven files below are excluded by the asset build. The first four WebP files
 | `empty-lid.webp` | [packaging-03.webp](https://luxureat.cn/wp-content/uploads/2026/12/packaging-03.webp) | Empty gold tin with its lid on a wooden surface |
 | `carton-wrap.webp` | [packaging-05.webp](https://luxureat.cn/wp-content/uploads/2026/12/packaging-05.webp) | Wrapped tins in a shipping carton |
 
-The other three images originate in the local LuxurEat website project, under `luxureat-website-source/assets/media/`. They illustrate packing and finished presentation. Specific factories, tin models and dimensions cannot be established from these images.
+The following three archived images originate in the local LuxurEat website project, under `luxureat-website-source/assets/media/`. They are excluded from the build. They illustrate packing and finished presentation. Specific factories, tin models and dimensions cannot be established from these images.
 
 | Website file under `public/images/` | Original project file | Source context |
 | --- | --- | --- |
@@ -82,7 +83,7 @@ The other three images originate in the local LuxurEat website project, under `l
 
 ## Brochure and storefront additions
 
-A further image, `brochure-hand.jpg`, is the embedded JPEG from page 6. Six WebP photographs were extracted from the supplied `TinCaviar_pieghevole A4.pdf`. Page 1 supplied `brochure-reflection.webp` and `brochure-spoon.webp`, page 2 the `brochure-stack.webp` photograph, page 3 `brochure-liner.webp`, page 4 `brochure-table.webp` and page 5 `brochure-blini.webp`. The table on page 4 is used only for the reference dimensions. The online shop remains the source for standard carton counts and order links.
+The supplied `TinCaviar_pieghevole A4.pdf` provided the references for the About banner (page 1), stack (page 2) and liner (page 3). The current images are Blender renders. The smaller embedded JPEG from page 6, `brochure-hand.jpg`, is archived. The photographs `brochure-spoon.webp`, `brochure-table.webp` and `brochure-blini.webp` come from pages 1, 4 and 5. The contact page fits the wooden table photo at its native aspect ratio. The dimensions table on page 4 is used only for reference. The online shop remains the source for standard carton counts and order links.
 
 The [original company page](https://tincaviar.com/en/pages/chi-siamo) supplied the [aquaculture scene](https://tincaviar.com/cdn/shop/files/allevamento-storioni-mare.jpg) and [trade fair photograph](https://tincaviar.com/cdn/shop/files/firea-caviareat.jpg), stored as `store-farm.webp` and `store-fair.webp`. The [storefront](https://tincaviar.com/en) supplied the [map](https://tincaviar.com/cdn/shop/files/mappa.webp), stored as `store-map.webp`. The photographs illustrate the caviar trade. They do not establish ownership of a farm. The distribution and journal sections refer to the original [trade](https://tincaviar.com/en/pages/distribuzione), [labelling](https://tincaviar.com/en/pages/etichettatura-del-caviale-1) and [editorial](https://tincaviar.com/en/blogs/news) pages.
 
@@ -119,9 +120,9 @@ The gift model uses the supplied storefront image as the UV reference for the pr
 
 ## Product gallery renders
 
-The 130 WebP files in `dist/images/studio/` include three stills and a hover sequence for each of 31 products, two views for each silver and black vacuum variant and two views of the sterilizer with its door closed. Catalogue covers end in `-tile.webp`. Detail galleries have separate main and detail views. The body uses a light champagne base (`#e0c47e`) under neutral studio lights. The three interactive gift views start in full framing. The close-up control is optional. They illustrate form and finish. Obtain confirmation from the supplier for specific material, colour and size combinations.
+The 130 WebP files in `dist/images/studio/` include three stills and a hover sequence for each of 31 products, two views for each silver and black vacuum variant and two views of the sterilizer with its door closed. Catalogue covers end in `-tile.webp`. All 31 are 1920 × 1920 renders for the two-column layout (959 CSS pixels per card at a 1920 px viewport, including displays at 2× density). Detail galleries have separate main and detail views. The body uses a light champagne base (`#e0c47e`) under neutral studio lights. The three interactive gift views start in full framing. The close-up control is optional. They illustrate form and finish. Obtain confirmation from the supplier for specific material, colour and size combinations.
 
-Catalogue, category and related product cards load `-hover.webp` on pointer entry or keyboard focus. Each file holds 24 square frames rendered by `studio/hover.py` from the product geometry under the catalogue lights. The camera travels between the cover and detail directions with the corresponding framing, including the 125 g and 200 g scale reference. The opening key has its own wider turn of about 36° in azimuth. The gift box, insulated box, sealer, sterilizer and refrigerated workbench close during the turn. Touch swipes still show the detail image.
+Catalogue, category and related product cards load `-hover.webp` on pointer entry or keyboard focus. Each file holds 24 square 1024 px frames rendered by `studio/hover.py` from the product geometry under the catalogue lights. A 6 × 4 grid keeps the WebP at 6144 × 4096. Only the current frame and its artwork are drawn to the card. The camera travels between the cover and detail directions with the corresponding framing, including the 125 g and 200 g scale reference. The opening key has its own wider turn of about 36° in azimuth. The gift box, insulated box, sealer, sterilizer and refrigerated workbench close during the turn. Touch swipes still show the detail image.
 
 The homepage OT chapter uses the workshop photograph `original-tin.jpg`. The OT family, 1 kg OT, 1.7 kg OT and stapled tin use twelve perspective renders for the catalogue and product pages. The blue sleeves and gilt rims reference the storefront photograph. The relative heights and the folded clips are illustrative. The homepage equipment card uses the repacking station render. The gold key in the gift set illustrates the retail key only.
 
@@ -131,35 +132,45 @@ The unbranded concept sheet `TinCaviar-五款产品通用外观参考.png` infor
 
 All catalogue renders use the same grey as `--studio-bg` in `public/styles.css` (#e4e4e4). The camera-facing floor material in `studio/render.py` blends the studio surface into this colour at the frame edges and horizon. Other rays still see the original floor for reflections. Keep the AgX view transform and contrast look when regenerating the images. After a build, `npm test` checks the edges of every studio WebP against the page colour.
 
-The source geometry, camera and lighting are in `studio/`. Set `TC_BLEND` to an output directory to keep editable copies from `render.py`, `editorial.py`, `accessory_sets.py`, `tabletop.py` or `prestige.py`. Set `TC_OUT` to redirect editorial images during review. To render a selection locally, run these commands from the website directory with Blender on the executable path.
+The source geometry, camera and lighting are in `studio/`. Set `TC_BLEND` to an output directory to keep editable copies from `render.py`, `editorial.py`, `accessory_sets.py`, `tabletop.py` or `prestige.py`. Set `TC_OUT` to redirect editorial images during review.
+
+The black lacquer and gold close-ups use finer rolled edges and flush foil. Each horizontal rule clears the inner circle even on smaller lids. The interactive custom and black vacuum models use the same foil height with a lighter mesh. The two open tins in `open-brand` and `private` share a softer membrane finish. Light linking keeps the narrow strip lights on the packaging and gives the roe a broad fill. Omit sample and scale overrides when rendering the close-ups to keep their individual quality settings.
+
+To render a selection locally, run these commands from the website directory with Blender on the executable path.
 
 ```sh
 tins=roe,empty,custom,easy-open,aluminium,traditional,sterile,tinplate,125g,200g,printed,vacuum,ot,ot-1000,ot-1700,stapled
 accessories=ot-key,opener,pearl-spoon,spoon,spatula,aluminium-lid,labels
 blender -b -P studio/render.py -- tins "$tins,vacuum-silver,vacuum-black" public/images/studio 1160 10 main detail
-blender -b -P studio/render.py -- tins "$tins" public/images/studio 896 8 tile
+blender -b -P studio/render.py -- tins "$tins" public/images/studio 1920 16 tile
 blender -b -P studio/render.py -- accessories "$accessories" public/images/studio 1160 10 main detail
-blender -b -P studio/render.py -- accessories "$accessories" public/images/studio 896 8 tile
+blender -b -P studio/render.py -- accessories "$accessories" public/images/studio 1920 16 tile
 blender -b -P studio/render.py -- machines station,sealer,scale,sterilizer,sterilizer-closed,cold-table,cooler,ice-packs public/images/studio 1160 16 main detail
-blender -b -P studio/render.py -- machines station,sealer,scale,sterilizer,cold-table,cooler,ice-packs public/images/studio 896 10 tile
-blender -b --python-exit-code 1 -P studio/catalogue.py -- roe ot-key station sealer scale sterilizer cold-table cooler ice-packs
+blender -b -P studio/render.py -- machines station,sealer,scale,sterilizer,cold-table,cooler,ice-packs public/images/studio 1920 20 tile
+blender -b -P studio/render.py -- tins custom,vacuum-black public/images/studio 2160 40 main detail
+blender -b -P studio/render.py -- tins custom public/images/studio 1920 32 tile
+blender -b --python-exit-code 1 -P studio/catalogue.py -- custom vacuum-black roe ot-key station sealer scale sterilizer cold-table cooler ice-packs
 blender -b -P studio/render.py -- accessories gift public/images/studio 1280 16 main detail
-blender -b -P studio/render.py -- accessories gift public/images/studio 960 12 tile
+blender -b -P studio/render.py -- accessories gift public/images/studio 1920 24 tile
 frames=$(mktemp -d)
-blender -b --python-exit-code 1 -P studio/render.py -- accessories opener,gift "$frames" 640 8 hover
-blender -b --python-exit-code 1 -P studio/render.py -- machines sterilizer,cold-table,cooler,sealer "$frames" 640 7 hover
-blender -b --python-exit-code 1 -P studio/render.py -- accessories spatula,spoon,pearl-spoon,ot-key,aluminium-lid,labels "$frames" 640 5 hover
-blender -b --python-exit-code 1 -P studio/render.py -- machines scale,ice-packs,station "$frames" 640 5 hover
-blender -b --python-exit-code 1 -P studio/render.py -- tins "$tins" "$frames" 640 6 hover
+blender -b --python-exit-code 1 -P studio/render.py -- accessories opener,gift "$frames" 1024 8 hover
+blender -b --python-exit-code 1 -P studio/render.py -- machines sterilizer,cold-table,cooler,sealer "$frames" 1024 7 hover
+blender -b --python-exit-code 1 -P studio/render.py -- accessories spatula,spoon,pearl-spoon,ot-key,aluminium-lid,labels "$frames" 1024 5 hover
+blender -b --python-exit-code 1 -P studio/render.py -- machines scale,ice-packs,station "$frames" 1024 5 hover
+blender -b --python-exit-code 1 -P studio/render.py -- tins roe,easy-open,aluminium,traditional,sterile,tinplate,125g,200g,printed,vacuum,ot,ot-1000,ot-1700,stapled "$frames" 1024 6 hover
+blender -b --python-exit-code 1 -P studio/render.py -- tins empty "$frames" 1024 8 hover
+blender -b --python-exit-code 1 -P studio/render.py -- tins custom "$frames" 1024 10 hover
 node studio/hover.mjs "$frames"
+blender -b --python-exit-code 1 -P studio/brochure.py -- public/images
 blender -b -P studio/editorial.py -- all 12
 blender -b -P studio/editorial.py -- card-station 24
-blender -b -P studio/editorial.py -- private 24 200
-blender -b -P studio/editorial.py -- open-brand 22 150
+blender -b -P studio/editorial.py -- brand-hero,open-brand,private,series,card-custom,atelier,print,partners,selector-custom,export-hero,wholesale-hero
 blender -b -P studio/accessory_sets.py -- public/images/campaign 1200 12
 blender -b -P studio/accessory_sets.py -- public/images/campaign 1440 22 cold-chain-packaging
 blender -b -P studio/accessory_sets.py -- public/images/campaign 1920 36 machines-accessories
+blender -b -P studio/accessory_sets.py -- public/images/campaign 1800 36 caviar-packaging-accessories caviar-gift-accessories
 blender -b -P studio/journal.py -- all public/images/campaign 1024 9
+blender -b -P studio/journal.py -- tools public/images/campaign 1792 32
 blender -b -P studio/prestige.py -- public/images 24 100
 blender -b -P studio/tabletop.py -- public/images/campaign 32 100 gift
 blender -b -P studio/tabletop.py -- public/images/campaign 36 100 tools

@@ -1,7 +1,7 @@
 """Model the presentation tin, with paper stock mapped from the storefront example."""
 import bpy, math, os
 from math import sin,cos,tau
-from studio import mat,gold,cyl,ring
+from studio import mat,gold,cyl,ring,closeup
 from tins import rim,champagne
 
 def royal(x,y,z,r,h,heading=0):
@@ -64,7 +64,9 @@ def royal(x,y,z,r,h,heading=0):
         return (.826*px,-.826*py,.005,u,v)
     grid('Circular paper label',len(radial),192,face,True)
     for side in (-1,1):
-        steps=[(.80,.006),(.826,.013),(.84,.035),(.927,.036),(.971,.034),(.984,.024),(.992,.006),(.994,-.115),(1.012,-.141),(1.012,-.154),(.973,-.191),(.97,-.23)]
+        # Wrap over the inner shoulder without disappearing into the bevel.
+        fold=[(.814,.007),(.818,.011),(.820,.019),(.824,.026),(.830,.031)] if closeup() else [(.826,.013)]
+        steps=[(.80,.006),*fold,(.84,.035),(.927,.036),(.971,.034),(.984,.024),(.992,.006),(.994,-.115),(1.012,-.141),(1.012,-.154),(.973,-.191),(.97,-.23)]
         def tab(i,j):
             a,c=steps[i]
             f=j/16-.5

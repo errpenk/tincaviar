@@ -1,5 +1,6 @@
 """TinCaviar packaging guide studies, illustrative only. Units are relative.
 Blender -b -t 4 -P studio/journal.py -- all public/images/campaign 912 7
+Blender -b -t 4 -P studio/journal.py -- tools public/images/campaign 1792 32
 """
 import bpy, os, sys
 from math import cos, sin, radians
@@ -7,7 +8,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 from imprints import render_frame
-from studio import mat,box,cyl,ring,gold,configure_device
+from studio import mat,box,cyl,ring,gold,configure_device,save_scene
 from retail import royal
 from tins import tin,champagne
 from accessories import lid,spatula,spoons,labels,opener
@@ -185,8 +186,10 @@ studies={'opening':opening,'formats':formats,'branding':branding,'labels':labell
          'materials':materials,'tools':tools,'brand-detail':brand_detail,
          'stock':stock,'coating':coating}
 for key in list(studies) if keys=='all' else keys.split(','):
+    scene['tin_closeup']=key=='tools'
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
     studies[key]()
     scene.render.filepath=os.path.abspath(os.path.join(destination,'guide-'+key+'.webp'))
+    save_scene(scene)
     render_frame()

@@ -59,6 +59,8 @@ const read = file=>readFile('public/'+file,'utf8')
 async function campaignImages(){
   const paths=new Set(slides.flatMap(({src,desktop,portrait})=>[src,desktop,portrait].filter(Boolean)))
   await Promise.all([...paths].map(async path=>{
+    // Keep fine underwater textures in the two already optimised river views.
+    if(path.startsWith('/images/river-sturgeon'))return
     const source=await readFile('public'+path)
     const compressed=await sharp(source).webp({quality:82,effort:5,smartSubsample:true}).toBuffer()
     if(compressed.length<source.length)await writeFile('dist'+path,compressed)
@@ -74,7 +76,7 @@ export async function writeAssets(pages) {
   for(const dir of ['fonts','products','models']) await cp('public/'+dir,'dist/'+dir,{recursive:true})
   const gallery=new Set([...studioKeys,'vacuum-black','vacuum-silver','sterilizer-closed'])
   const inGallery=name=>gallery.has(name.replace(/(?:-detail|-tile|-hover)?\.webp$/,''))
-  const external=new Set(['tin-in-hand.webp','open-caviar.webp','empty-lid.webp','carton-wrap.webp',
+  const external=new Set(['brochure-hand.jpg','open-caviar.webp','empty-lid.webp','carton-wrap.webp',
     'filling-tins.webp','filled-rows.webp','oscietra-ice.webp',
     'sealing-studio.webp','sealer-render.webp','opener-render.webp','presentation.webp'])
   await cp('public/images','dist/images',{recursive:true,filter:file=>{
@@ -88,6 +90,9 @@ export async function writeAssets(pages) {
   }))
   await campaignImages()
   // Incremental builds reuse dist. Retire obsolete views without touching the source renders.
+  for(const name of await readdir('dist/images')){
+    if(external.has(name))await unlink('dist/images/'+name)
+  }
   for(const name of await readdir('dist/images/studio')){
     if(name.endsWith('.webp') && !inGallery(name))await unlink('dist/images/studio/'+name)
   }
@@ -95,7 +100,7 @@ export async function writeAssets(pages) {
   await mkdir('dist/styles',{recursive:true})
   await mkdir('dist/downloads',{recursive:true})
   const css=(await readdir('public/styles')).filter(file=>file.endsWith('.css')&&!['menu.css','search.css'].includes(file))
-  const core=['parallax.js','styles.css','site.js','menu.js','dining.js','designer.js','stories.js','compare.js','network.js','brief.js','assortment.js','assembly.js','planner.js','collection.js','quote.css','analytics.js','analytics.css']
+  const core=['parallax.js','styles.css','site.js','menu.js','dining.js','designer.js','stories.js','compare.js','network.js','assortment.js','assembly.js','planner.js','collection.js','quote.css','analytics.js','analytics.css']
   // Only the FAQ and product pages use the animated disclosure rules.
   const details=await read('details.css')
   await Promise.all([...core,...css.map(file=>'styles/'+file)].map(async path=>{
@@ -105,8 +110,8 @@ export async function writeAssets(pages) {
     if(path==='styles/compare.css')return minify(path,(await read(path))+(await read('chapters.css')))
     await minify(path,disclosures?details+await read(path):undefined)
   }))
-  await build({entryPoints:['public/product.js'],bundle:true,minify:true,format:'iife',define:cartDefines,
-    target:'es2020',outfile:'dist/product.js'})
+  await build({entryPoints:['public/product.js','public/brief.js'],bundle:true,minify:true,format:'iife',define:cartDefines,
+    target:'es2020',outdir:'dist'})
   await build({entryPoints:['src/scene/identity.js'],bundle:true,minify:true,format:'iife',
     target:'es2020',outfile:'dist/artwork.js'})
   // Use the catalogue's original mesh for the spoon in the fitted tray.

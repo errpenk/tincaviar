@@ -55,7 +55,9 @@
   },
   {
     "title": "Chi siamo",
+    "scene": "river",
     "src": "/images/river-sturgeon.webp",
+    "portrait": "/images/river-sturgeon-portrait.webp",
     "alt": "Uno storione nuota sopra un fondale di ciottoli, sotto il riflesso degli alberi",
     "links": [
       {

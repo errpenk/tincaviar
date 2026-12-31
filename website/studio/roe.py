@@ -171,7 +171,7 @@ def salmon_oil(grains,seed,origin,unit,triangles):
     return drops
 
 
-def caviar(x,y,radius,height,seed,*,orange=False,imperial=False,subdivisions=3,packed=False):
+def caviar(x,y,radius,height,seed,*,orange=False,imperial=False,subdivisions=3,packed=False,soft_gloss=False):
     import bpy
     import numpy as np
     from studio import mat,cyl
@@ -180,16 +180,24 @@ def caviar(x,y,radius,height,seed,*,orange=False,imperial=False,subdivisions=3,p
         '#0e0e0d','#0e1010','#161411','#211c11','#14140f','#272215','#0c0c0a')
     if imperial:
         colours=('#0b0a0c','#0c0e0e','#131214','#191515','#121111','#241d18','#0e0d0e')
+    elif soft_gloss and not orange:
+        # Retain olive and charcoal midtones under the broad studio fill.
+        colours=('#1e1e1c','#1e1f1e','#23211f','#2b271f','#21211d','#2f2b21','#1d1d1b')
+    # Keep the same three random draws per shell material so that changing
+    # the finish preserves the individual shapes and colour distribution.
+    rough,coat,film=((.245,.36),(.04,.085),(.20,.29)) if soft_gloss else (
+        (.145,.26),(.32,.54),(.095,.185))
     shells=[]
     for c in colours:
         if orange:
             shells.append(salmon_membrane(c,rng.uniform(.038,.096)))
             continue
-        m=mat('Roe membrane',c,0,rng.uniform(.145,.26))
+        m=mat('Roe membrane',c,0,rng.uniform(*rough))
         bs=m.node_tree.nodes['Principled BSDF'].inputs
         bs['IOR'].default_value=1.38
-        bs['Coat Weight'].default_value=rng.uniform(.32,.54)
-        bs['Coat Roughness'].default_value=rng.uniform(.095,.185)
+        if soft_gloss:bs['Specular IOR Level'].default_value=.33
+        bs['Coat Weight'].default_value=rng.uniform(*coat)
+        bs['Coat Roughness'].default_value=rng.uniform(*film)
         bs['Transmission Weight'].default_value=.06
         shells.append(m)
     mean=radius*(TROUT_RATIO if orange else .028 if imperial else .039)

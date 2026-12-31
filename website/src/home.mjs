@@ -68,9 +68,9 @@ const craft=`<section id="craft" class="paper" aria-labelledby="craft-title">
 
 const campaign = `<section class="campaign" aria-label="In evidenza su TinCaviar" aria-roledescription="carosello">
   <div class="campaign-photos">
-    ${slides.map(({src,alt,portrait,desktop},i)=>portrait?`<picture${i?' aria-hidden="true"':''}>
+    ${slides.map(({src,alt,portrait,desktop,scene},i)=>portrait?`<picture${scene?` class="${scene}"`:''}${i?' aria-hidden="true"':''}>
       <source media="(max-aspect-ratio: 11/10)" srcset="${portrait}">
-      <source type="image/webp" srcset="${desktop}">
+      ${desktop?`<source type="image/webp" srcset="${desktop}">`:''}
       <img ${i?`src="${src}" fetchpriority="low"`:`fetchpriority="high" src="${src}"`} alt="${alt}">
     </picture>`:`<img src="${src}" fetchpriority="low" alt="${alt}"${i?' aria-hidden="true"':''}>`).join('\n    ')}
   </div>
@@ -157,7 +157,7 @@ export const faq = `<section class="faq wrap" id="faq">
 </section>`
 
 export const rangeLinks = `<nav class="range-links" aria-label="Trova il prodotto adatto">
-  <section><img loading="lazy" src="/images/brochure-hand.jpg" alt=""><h2>Modelli e aperture</h2>
+  <section><img loading="lazy" src="/images/tin-in-hand.webp" alt=""><h2>Modelli e aperture</h2>
     <a href="/vacuum-caviar-tins/">Lattine sottovuoto</a>
     <a href="/original-caviar-tins/">Original Tin (OT)</a>
     <a href="/traditional-caviar-tins/">Lattine tradizionali</a>

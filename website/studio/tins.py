@@ -8,7 +8,9 @@ ot_foil=mat('OT gold ink','#efd18d',.56,.34)
 champagne=mat('Gilt tin plate','#e0c47e',.84,.255)
 liner=mat('Lid seal','#f4e9d8',.07,.38)
 def rim(x,y,z,rad,m=gold,s=.024):
-    bpy.ops.mesh.primitive_torus_add(major_radius=rad,minor_radius=s,major_segments=144,minor_segments=16,location=(x,y,z))
+    major=min(256,circular_segments(144))
+    minor=40 if major==256 else 24 if closeup() else 16
+    bpy.ops.mesh.primitive_torus_add(major_radius=rad,minor_radius=s,major_segments=major,minor_segments=minor,location=(x,y,z))
     ob=bpy.context.object
     ob.data.materials.append(m)
     for face in ob.data.polygons:face.use_smooth=True
@@ -32,28 +34,44 @@ def tin(x,y,z,d=1.1,h=.46,m=champagne,cap=gold,open=False,lid_id=None,inner_rim=
         ring('Inner base radius',(x,y,z+.074),d-.029,d-.072,.022,m,.009)
     if open:return
     if lid_id: previous=set(bpy.context.scene.objects)
-    cyl('Cover',(x,y,z+h+.023),d+.01,.095,cap,.034)
+    cover=cyl('Cover',(x,y,z+h+.023),d+.01,.095,cap,.034)
     rim(x,y,z+h+.075,d-.02,lip,.023)
     ring('Recessed panel',(x,y,z+h+.073),d-.051,d-.128,.018,cap,.008)
     rim(x,y,z+h+.072,d-.134,cap,.008)
     if cap==black:
-        ring('Gilt border',(x,y,z+h+.073),d-.19,d-.202,.003,gold,.001)
-        ring('Fine border',(x,y,z+h+.073),d-.228,d-.233,.003,gold,.001)
-        bpy.ops.object.text_add(location=(x,y,z+h+.074),rotation=(0,0,.465))
+        # In close-up the foil sits flush against the lacquer at h + .0705.
+        # Leave enough width for the thinner rule at the rear of the lid.
+        if closeup():
+            border_z=text_z=line_z=z+h+.0711
+            cover['print_height']=text_z-cover.location.z
+            depth=line_depth=.0012
+            edge,inner=.0002,d-.2355
+        else:
+            border_z,text_z,line_z=z+h+.073,z+h+.074,z+h+.076
+            depth,line_depth,edge,inner=.003,.004,.001,d-.233
+        ring('Gilt border',(x,y,border_z),d-.19,d-.202,depth,gold,edge)
+        ring('Fine border',(x,y,border_z),d-.228,inner,depth,gold,edge)
+        bpy.ops.object.text_add(location=(x,y,text_z),rotation=(0,0,.465))
         t=bpy.context.object
         t.data.body='TinCaviar'
         t.data.align_x='CENTER'
         t.data.align_y='CENTER'
         t.data.size=d*.33
-        t.data.extrude=.002
+        t.data.extrude=line_depth/2
         t.data.materials.append(gold)
         for font in ['/System/Library/Fonts/Supplemental/Times New Roman.ttf','/System/Library/Fonts/Supplemental/Baskerville.ttc']:
             try:
                 t.data.font=bpy.data.fonts.load(font)
                 break
             except RuntimeError: pass
+        length=d*1.35
+        if closeup():
+            # The fixed border takes up proportionally more of the small tins.
+            # Keep even the outer corners of the foil inside the circular rule.
+            length=min(length,2*math.sqrt((inner-.008)**2-(.21*d+.004)**2))
         for sign in (-1,1):
-            box('Hairline',(x-.45*.21*d*sign,y+.894*.21*d*sign,z+h+.076),(d*1.35,.008,.004),gold,.001,(0,0,.465))
+            box('Hairline',(x-.45*.21*d*sign,y+.894*.21*d*sign,line_z),
+                (length,.008,line_depth),gold,edge,(0,0,.465))
 
     if lid_id: tag_lid(previous,lid_id,(x,y,z+h),d)
 

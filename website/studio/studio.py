@@ -26,22 +26,33 @@ p=glass.node_tree.nodes.get('Principled BSDF').inputs
 p['Transmission Weight'].default_value=1
 p['IOR'].default_value=1.47
 
-def bevel(obj,r):
+def closeup():
+    return bpy.context.scene.get('tin_closeup',False)
+
+def circular_segments(n):
+    # Interactive meshes use fewer sides than the offline macro photographs.
+    return max(n,bpy.context.scene.get('tin_segments',384)) if closeup() else n
+
+def bevel(obj,r,*,rolled=False):
     if r>0:
         mod=obj.modifiers.new('Edge highlights','BEVEL')
         mod.width=r
-        mod.segments=5
+        mod.segments=12 if rolled else 5
         mod.harden_normals=True
-        mod=obj.modifiers.new('Panel normals','WEIGHTED_NORMAL')
-        mod.keep_sharp=True
+        if rolled:
+            # Flat faces next to smooth ones split the reflection along the roll.
+            for face in obj.data.polygons:face.use_smooth=True
+        else:
+            mod=obj.modifiers.new('Panel normals','WEIGHTED_NORMAL')
+            mod.keep_sharp=True
     return obj
 
-def finish(name,material,rot,r):
+def finish(name,material,rot,r,*,rolled=False):
     obj=bpy.context.object
     obj.name=name
     if material:obj.data.materials.append(material)
     obj.rotation_euler=rot
-    return bevel(obj,r)
+    return bevel(obj,r,rolled=rolled)
 
 def box(name,loc,size,material,r=.02,rot=(0,0,0)):
     bpy.ops.mesh.primitive_cube_add(size=1,location=loc)
@@ -51,11 +62,15 @@ def box(name,loc,size,material,r=.02,rot=(0,0,0)):
     return finish(name,material,rot,r)
 
 def cyl(name,loc,radius,height,material,r=.01,rot=(0,0,0),n=96):
+    rolled=closeup()
+    n=circular_segments(n)
     bpy.ops.mesh.primitive_cylinder_add(vertices=n,radius=radius,depth=height,location=loc)
     for f in bpy.context.object.data.polygons:f.use_smooth=len(f.vertices)==4
-    return finish(name,material,rot,r)
+    return finish(name,material,rot,r,rolled=rolled)
 
 def ring(name,loc,outer,inner,height,material,r=.006,rot=(0,0,0),n=128):
+    rolled=closeup()
+    n=circular_segments(n)
     mesh=bpy.data.meshes.new(name)
     verts=[(d*cos(i*tau/n),d*sin(i*tau/n),z) for d,z in ((outer,-height/2),(outer,height/2),(inner,height/2),(inner,-height/2)) for i in range(n)]
     faces=[]
@@ -69,7 +84,7 @@ def ring(name,loc,outer,inner,height,material,r=.006,rot=(0,0,0),n=128):
     obj.location=loc
     obj.rotation_euler=rot
     obj.data.materials.append(material)
-    return bevel(obj,r)
+    return bevel(obj,r,rolled=rolled)
 def ball(name,loc,size,material):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,location=loc)
     obj=bpy.context.object

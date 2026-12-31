@@ -17,6 +17,8 @@ scene.render.engine='CYCLES'
 configure_device(scene)
 scene.cycles.samples=int(samples)
 scene.cycles.use_denoising=True
+if scene.cycles.device=='GPU':
+    scene.cycles.denoising_use_gpu=True
 scene.cycles.max_bounces=6
 scene.cycles.transmission_bounces=5
 scene.cycles.sample_clamp_indirect=3
@@ -88,6 +90,8 @@ pearl_floor=sweep('#aaaaa8')
 for key in keys.split(','):
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
+    # Keep the foil and the rolled edges identical in gallery, tile and turn.
+    scene['tin_closeup']=key in ('custom','vacuum-black')
     models.build(key)
     bpy.context.view_layer.update()
     deps=bpy.context.evaluated_depsgraph_get()

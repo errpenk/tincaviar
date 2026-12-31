@@ -3,6 +3,7 @@
 From website/ run:
 blender -b -t 4 -P studio/accessory_sets.py -- public/images/campaign 1060 9
 Append one or more directory slugs to render a subset.
+blender -b -P studio/accessory_sets.py -- public/images/campaign 1800 36 caviar-packaging-accessories caviar-gift-accessories
 """
 import os
 import sys
@@ -202,6 +203,7 @@ if __name__=='__main__':
     scene.render.resolution_x = int(width)
     scene.render.resolution_y = round(int(width)*.8)
     for slug in selection or sets:
+        scene['tin_closeup']=sets[slug] is marking
         bpy.ops.object.select_all(action='SELECT')
         bpy.ops.object.delete(use_global=False)
         cool = sets[slug] in (fit,portions)

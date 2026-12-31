@@ -1,9 +1,12 @@
+import {detailZoom} from '../src/image-zoom.js'
+
 (()=>{
   const frames=document.querySelector('.frames')
   if(!frames)return
   const shots=[...frames.querySelectorAll('img')]
   const dialog=document.querySelector('.enlarged')
   const focus=dialog.querySelector('img')
+  const panRange=detailZoom(focus,focus,2)
   const index=()=>Math.max(0,Math.min(shots.length-1,Math.round(frames.scrollLeft/frames.clientWidth)))
   const count=document.querySelector('.angle-tools span')
   const angles=document.querySelectorAll('[data-angle]')
@@ -123,7 +126,7 @@
     if(!focus.classList.contains('zoomed') || !e.isPrimary)return
     const rect=zoom.getBoundingClientRect()
     if(e.pointerType==='mouse')pan((e.clientX-rect.x)*100/rect.width,(e.clientY-rect.y)*100/rect.height)
-    else if(start)pan(start.origin.x-(e.clientX-start.x)*100/rect.width,start.origin.y-(e.clientY-start.y)*100/rect.height)
+    else if(start)pan(start.origin.x-(e.clientX-start.x)*100/(rect.width*panRange()),start.origin.y-(e.clientY-start.y)*100/(rect.height*panRange()))
   }
   for(const area of [dialog,document.querySelector('.stills')])area.onkeydown=e=>{
     if(shots.length<2||!['ArrowLeft','ArrowRight'].includes(e.key))return

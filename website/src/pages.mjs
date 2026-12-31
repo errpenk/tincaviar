@@ -47,11 +47,12 @@ function gallery(p,note=''){
   return `<div class="panorama" role="region" aria-label="Galleria immagini · ${p.name}">
     <div class="gallery-media">
       <div class="film">${p.gallery.map(({src,alt,title,caption},index)=>{
-        const source=src.startsWith('/products/')?'Foto TinCaviar':src.startsWith('/images/brochure-')?'Foto dal catalogo':'Illustrazione'
+        const inHand=src==='/images/tin-in-hand.webp'
+        const source=src.startsWith('/products/')?'Foto TinCaviar':inHand?'Foto dal catalogo':'Illustrazione'
         const cover=index===0 && p.key!=='custom'
         const photo=picture(src,source+' · '+alt,cover?'eager':'lazy')
         const scene=src.includes('/campaign/')
-        return `<figure class="shot${src.includes('/studio/')?' rendered':''}${src.startsWith('/products/')||scene?' isolated':''}"${source==='Illustrazione'?'':' data-credit="'+source+'"'}>
+        return `<figure class="shot${src.includes('/studio/')?' rendered':''}${inHand?' handheld':''}${src.startsWith('/products/')||scene?' isolated':''}"${source==='Illustrazione'?'':' data-credit="'+source+'"'}>
           ${scene?`<div class="scene">${photo}</div>`:photo}
           ${cover?`<small class="cover-label">${p.key==='gift'?'Il tuo cofanetto':'Otto formati a scelta'}</small>`:`<figcaption><h2>${title}</h2>${caption?`<p>${caption}</p>`:''}</figcaption>`}
         </figure>`

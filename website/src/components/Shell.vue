@@ -22,7 +22,7 @@ const current=(links,row)=>{
 }
 const nav = [
   ...catalogs.map(group=>[group.title,group]),['Personalizza','/custom-caviar-tins/','/images/prestige-portrait.webp'],[trade.title,wholesale],
-  ['Guida all’acquisto','/blog/','/images/brochure-hand.jpg'],['Chi siamo','/about/','/images/roberto.jpg'],
+  ['Guida all’acquisto','/blog/','/images/tin-in-hand.webp'],['Chi siamo','/about/','/images/roberto.jpg'],
   ['Contattaci','/contact/','/images/brochure-table.webp']
 ]
 const stores=[['Italiano','it'],['Français','fr'],['Español','es'],['English','en']]

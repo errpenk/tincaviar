@@ -33,30 +33,17 @@ html:not(.using-pointer) .tile-grid article a:focus-visible::before{content:'';p
 .tile-grid img[data-cover]{visibility:hidden}
 .tile-grid .still .alternate{position:absolute;inset:0;opacity:0}
 /* Never paint an unloaded image while a turn is winding down. */
-.tile-grid .still:not(.loaded) :is(.alternate,.turn-print),.tile-grid .alternate:not([src]){visibility:hidden}
+.tile-grid .still:not(.loaded) .alternate,.tile-grid .sheet .alternate,.tile-grid .alternate:not([src]){visibility:hidden}
 .tile-grid article>button{position:absolute;right:calc(6% - 12px);bottom:auto;top:12px;display:grid;place-items:center;width:44px;height:44px;color:#181818}
 .tile-grid article .icon{width:18px;height:18px;stroke-width:1.35;transition:rotate .35s var(--ease)}
 .tile-name{padding:18px 6% 10px}
 .tile-name h3{font:500 14px/1.55 var(--sans);letter-spacing:.01em}
 .tile-name span{display:block;font:400 12px/1.55 var(--sans);color:#646464;margin-top:5px}
-/* Snap to one of 24 square views, including when a turn reverses midway. */
-@property --tile-frame{syntax:"<integer>";inherits:true;initial-value:0}
 @media(hover:none){.tile-grid .alternate{display:none}}
 @media(hover:hover) and (pointer:fine){
-  .tile-grid .still{--tile-frame:0;transition:--tile-frame .65s linear}
-  .tile-grid .turn-print{position:absolute;inset:0;width:100%}
-  .tile-grid .still :is(.alternate,.turn-print){
-    /* Keep image actions on the single cover, never the entire strip. */
-    pointer-events:none;
-    --index:var(--tile-frame);
-    height:auto;aspect-ratio:1;margin:auto;object-fit:cover;object-position:calc(var(--index) * 100% / 23) center;
-    opacity:clamp(0,var(--index),1);transition:none
-  }
-  /* WebKit can interpolate registered integers as fractional values. */
-  @supports (opacity:round(1,1)){
-    .tile-grid .still :is(.alternate,.turn-print){--index:round(var(--tile-frame),1)}
-  }
-  .tile-grid a:is(:hover,:focus-visible) .loaded{--tile-frame:23}
+  .tile-grid .still .alternate{pointer-events:none}
+  .tile-grid .turn-frame{position:absolute;inset:0;margin:auto;width:100%;height:auto;pointer-events:none}
+  .tile-grid a:is(:hover,:focus-visible) .loaded:not(.sheet) .alternate{opacity:1}
   .tile-grid button:hover .icon{rotate:90deg}
 }
 @media(prefers-reduced-motion:no-preference){

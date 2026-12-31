@@ -60,17 +60,15 @@ function project(ctx,points,stamp){
 
 // Match the unprinted paper on each turn of the roll. A median excludes the
 // existing gold letters and the frame without using a fixed dark rectangle.
-function overprint(img,xy,index,frames,transfer){
+function overprint(img,xy,x,y,transfer){
   const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
   // Offline photographs are not readable. Use the neutral tone of an empty sample.
   let tone=55
   if(!img.src.startsWith('file:')){
-    const width=img.naturalWidth/frames
-    const factor=frames>1?width/512:1
     const xs=xy.filter((_,k)=>!(k%2)),ys=xy.filter((_,k)=>k%2)
     const left=Math.min(...xs),top=Math.min(...ys)
     const dx=Math.max(...xs)-left,dy=Math.max(...ys)-top
-    c.drawImage(img,index*width+left*factor,top*factor,dx*factor,dy*factor,0,0,24,16)
+    c.drawImage(img,x+left,y+top,dx,dy,0,0,24,16)
     const data=c.getImageData(0,0,24,16).data
     const tones=[]
     for(let i=0;i<data.length;i+=4)if(data[i]<130 && Math.abs(data[i]-data[i+2])<16)tones.push(data[i])
@@ -84,29 +82,24 @@ function overprint(img,xy,index,frames,transfer){
   return c.canvas
 }
 
-function compose(canvas,frames,print,img){
+function compose(canvas,surfaces,print,img,x=0,y=0){
   const ctx=canvas.getContext('2d')
-  const width=canvas.width/frames.length
-  for(const [index,surfaces] of frames.entries()){
-    for(const [type,...corners] of surfaces){
-      const xy=corners.map((v,k)=>v*(k%2?canvas.height:width))
-      if(type==='mask'){
-        // Clear any part of the tin that has disappeared behind the rotating flap.
-        ctx.save()
-        ctx.globalCompositeOperation='destination-out'
-        ctx.beginPath()
-        for(let i=0;i<8;i+=2)ctx.lineTo(xy[i],xy[i+1])
-        ctx.fill()
-        ctx.restore()
-      }else{
-        const stamp=type==='label'?overprint(img,xy,index,frames.length,print.stamp('transfer')):print.stamp(type)
-        if(stamp)project(ctx,xy,stamp)
-        if(type==='label')stamp.width=0
-      }
+  for(const [type,...corners] of surfaces){
+    const xy=corners.map((v,k)=>v*(k%2?canvas.height:canvas.width))
+    if(type==='mask'){
+      // Clear any part of the tin that has disappeared behind the rotating flap.
+      ctx.save()
+      ctx.globalCompositeOperation='destination-out'
+      ctx.beginPath()
+      for(let i=0;i<8;i+=2)ctx.lineTo(xy[i],xy[i+1])
+      ctx.fill()
+      ctx.restore()
+    }else{
+      const stamp=type==='label'?overprint(img,xy,x,y,print.stamp('transfer')):print.stamp(type)
+      if(stamp)project(ctx,xy,stamp)
+      if(type==='label')stamp.width=0
     }
-    ctx.translate(width,0)
   }
-  ctx.resetTransform()
 }
 
 export function decorate(print){
@@ -114,9 +107,9 @@ export function decorate(print){
   function release(img){
     const old=views.get(img)
     if(!old)return
-    if(old.layer){
-      old.layer.remove()
-      old.layer.width=0
+    if(img.printTurn){
+      delete img.printTurn
+      img.refreshTurn?.()
     }
     if(old.url){
       img.style.removeProperty('content')
@@ -134,20 +127,16 @@ export function decorate(print){
     if(!frames||!print.selected&&!frames.some(row=>row.some(s=>s[0]==='case')))return
     const job={src}
     views.set(img,job)
-    const layer=document.createElement('canvas')
     if(frames.length>1){
-      // A transparent strip shares the image's frame counter and reverse transition.
-      layer.height=512
-      layer.width=layer.height*frames.length
-      layer.className='turn-print'
-      layer.setAttribute('aria-hidden','true')
-      compose(layer,frames,print,img)
-      job.layer=layer
-      img.after(layer)
+      // Project only the displayed frame, at its native size. The frame
+      // origin also selects the matching patch of paper on the label roll.
+      img.printTurn=(canvas,index,x,y)=>compose(canvas,frames[index],print,img,x,y)
+      img.refreshTurn?.()
     }else{
+      const layer=document.createElement('canvas')
       layer.width=img.naturalWidth
       layer.height=img.naturalHeight
-      compose(layer,frames,print,img)
+      compose(layer,frames[0],print,img)
       const offline=src.startsWith('file:')
       if(!offline){
         const ctx=layer.getContext('2d')

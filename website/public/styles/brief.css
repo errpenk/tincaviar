@@ -22,7 +22,7 @@
 .detail-zoom{width:100%;height:100%;touch-action:none;cursor:zoom-in;outline-offset:-4px}
 .detail-zoom[aria-pressed=true]{cursor:zoom-out}
 .enlarged img{height:100%;object-fit:contain;pointer-events:none;transition:scale .38s var(--ease)}
-.enlarged img.zoomed{scale:2}
+.enlarged img.zoomed{scale:var(--detail-zoom,2)}
 .zoom-reference{position:absolute;top:14px;left:2%;padding:0 12px;color:#333;background:#fffc;font:500 12px/44px var(--sans);pointer-events:none}
 .enlarged button:not(.detail-zoom){position:absolute;top:14px;right:2%;background:#fffc}
 .enlarged button[data-rotate]{top:calc(50% - 22px)}
