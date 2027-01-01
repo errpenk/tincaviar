@@ -128,10 +128,11 @@
     photo.src=partURL(src,part)
     return photo
   }
-  function turnSheet(image,src,first,started,ahead,failed){
+  function turnSheet(image,src,first,started,ahead,failed,switched){
     const {naturalWidth:w,naturalHeight:h}=image
-    const split=first!==null
-    const columns=split?(first===0?3:4):w===24*h?24:6
+    let split=first!==null
+    let columns=split?(first===0?3:4):w===24*h?24:6
+    let sheet=image
     const size=w/columns
     if(!Number.isInteger(size)||(split?size!==h:size*24!==h*columns))return
     const canvas=document.createElement('canvas')
@@ -148,11 +149,73 @@
     const interval=650/23,slowest=50
     let position=0,target=0,index=0,last,tick,loading,disposed=false
     let pace=interval,ready=first!==0
+    // A slow connection can spend almost the whole turn downloading the
+    // last two strips. Observe their bytes without requesting them twice.
+    const transfers=new Map()
+    const local=/^https?:/.test(src)&&new URL(src).origin===location.origin
+    function requestStrip(part){
+      if(part<4||ready||!local)return fetchStrip(src,part)
+      const photo=new Image()
+      const request=new XMLHttpRequest()
+      const transfer={request,part,remaining:Infinity}
+      const samples=[]
+      request.open('GET',partURL(src,part))
+      request.responseType='blob'
+      request.onprogress=event=>{
+        if(!event.lengthComputable||disposed||ready)return
+        const now=performance.now()
+        samples.push({now,bytes:event.loaded})
+        while(samples.length>2&&now-samples[1].now>300)samples.shift()
+        const elapsed=now-samples[0].now
+        if(elapsed<150)return
+        const speed=(event.loaded-samples[0].bytes)/elapsed
+        if(speed<=0)return
+        transfer.remaining=(event.total-event.loaded)/speed
+        transfer.at=now
+        checkBuffer(now)
+      }
+      transfer.file=new Promise(resolve=>{
+        request.onloadend=()=>resolve(request.status===200&&request.response)
+      })
+      try{
+        request.send()
+      }catch{
+        return fetchStrip(src,part)
+      }
+      transfers.set(photo,transfer)
+      return photo
+    }
+    function checkBuffer(now){
+      if(!target||strips.length<4||transfers.size!==2)return
+      // Frames 16 and 20 have separate deadlines. Ignore stale samples
+      // and reserve time for decoding even at the full playback rate.
+      for(const strip of transfers.values()){
+        if(strip.part<strips.length)continue
+        if(!strip.at||now-strip.at>140)return
+        if(strip.remaining+110>(strip.part*4-1)*interval)return
+      }
+      ready=true
+      pace=interval
+      schedule()
+    }
+    async function decode(photo){
+      const transfer=transfers.get(photo)
+      if(!transfer)return photo.decode()
+      const file=await transfer.file
+      if(!file||disposed)throw Error('Missing turn strip')
+      const url=URL.createObjectURL(file)
+      try{
+        photo.src=url
+        await photo.decode()
+      }finally{
+        URL.revokeObjectURL(url)
+      }
+    }
     function draw(){
       canvas.hidden=index===0
       if(canvas.hidden)return
       const part=Math.floor(index/4)
-      const source=split?strips[part]:image
+      const source=split?strips[part]:sheet
       const x=split?(part===0?index-1:index%4)*size:index%columns*size
       const y=split?0:Math.floor(index/columns)*size
       if(image.printTurn){
@@ -178,30 +241,58 @@
       }
       tick=requestAnimationFrame(step)
     }
-    // Keep at most two requests in flight at first. Once eleven frames
-    // are decoded, fetch the rest together so the last strip doesn't
-    // have to wait for a slow response. Always decode in frame order.
-    async function next(){
-      if(!split||!target||loading||strips.length>=6)return
-      const part=strips.length
-      const end=part<3?part+2:6
-      while(part+queue.length<end)queue.push(fetchStrip(src,part+queue.length))
-      const photo=loading=queue.shift()
+    // A missing strip after playback started must not restart the turn.
+    // Keep the visible frame and resume from the same position.
+    async function recover(){
+      if(!index)return failed()
+      const full=loading=new Image()
+      full.src=src
       try{
-        await photo.decode()
+        await full.decode()
       }catch{
-        if(!disposed)failed()
+        if(!disposed)failed(false)
         return
       }
       if(disposed)return
-      if(photo.naturalWidth!==4*size||photo.naturalHeight!==size)return failed()
+      if(full.naturalWidth!==6*size||full.naturalHeight!==4*size)return failed(false)
+      sheet=full
+      columns=6
+      split=false
+      strips.length=0
+      loading=null
+      schedule()
+    }
+    // If playback is still waiting after eleven frames, stagger the
+    // last two requests. Give frame 16 a head start over frame 20.
+    // Already playing turns keep the original parallel downloads.
+    async function next(){
+      if(!split||!target||loading||strips.length>=6)return
+      const part=strips.length
+      const end=part<3||(part===3&&!ready)?part+2:6
+      while(part+queue.length<end)queue.push(requestStrip(part+queue.length))
+      const photo=loading=queue.shift()
+      try{
+        await decode(photo)
+      }catch{
+        if(!disposed)recover()
+        return
+      }
+      if(disposed)return
+      if(photo.naturalWidth!==4*size||photo.naturalHeight!==size)return recover()
       if(!ready){
         // Start with at least seven frames. On a slow connection buffer
         // until the remaining transfer should fit in the 22 intervals
         // from frame 1 to 23. Aim to finish downloading around the midpoint.
         const frames=part*4+3
         const remaining=(performance.now()-started)*(23-frames)/frames
-        ready=remaining<=22*slowest
+        // With the final strip in flight, prefer its actual progress.
+        // If progress is unavailable, wait for the full decode.
+        const tracked=transfers.size>0
+        // After cancelling a neighbouring download the previous bandwidth
+        // estimate is stale. Use the new strip samples at full speed.
+        const useProgress=tracked&&(part===4||(part===3&&switched))
+        const budget=part===3&&tracked?20:22
+        ready=!useProgress&&remaining<=budget*slowest
         pace=Math.min(slowest,Math.max(interval,remaining/12))
       }
       loading=null
@@ -230,6 +321,7 @@
       if(position!==target)tick=requestAnimationFrame(step)
     }
     return {
+      get buffering(){return !ready},
       play(active){
         target=active?23:0
         schedule()
@@ -237,6 +329,8 @@
       },
       dispose(){
         disposed=true
+        for(const transfer of transfers.values())transfer.request.abort()
+        transfers.clear()
         for(const photo of queue)photo.removeAttribute('src')
         loading?.removeAttribute('src')
         cancelAnimationFrame(tick)
@@ -246,11 +340,15 @@
       }
     }
   }
+  // Keep the buffer for a brief return to the same card. If the user
+  // chooses another, don't spend its bandwidth on a turn that never began.
+  let abandoned
   for(const image of document.querySelectorAll('.tile-grid [data-src]')){
     const link=image.closest('a')
     const frame=image.parentElement
     let release,turn,pending,lookahead,preloadTimer
     function reset(){
+      if(abandoned===reset)abandoned=null
       clearTimeout(release)
       clearTimeout(preloadTimer)
       lookahead?.removeAttribute('src')
@@ -262,6 +360,11 @@
       image.removeAttribute('src')
     }
     function load(whole=false){
+      const switched=hover.matches&&!!abandoned&&abandoned!==reset
+      if(hover.matches&&abandoned){
+        if(switched)abandoned()
+        abandoned=null
+      }
       clearTimeout(release)
       if(image.hasAttribute('src'))return turn?.play(true)
       const src=hover.matches?image.dataset.hoverSrc:image.dataset.src
@@ -275,9 +378,9 @@
       // slower connections overlap the first two requests after a dwell.
       if(first===0)preloadTimer=setTimeout(()=>{lookahead=fetchStrip(url,1)},60)
       // Use the complete sheet for a missing strip or an older catalogue.
-      function fallback(){
+      function fallback(retry=true){
         reset()
-        if(first!==null&&hover.matches&&link.matches(':hover,:focus-visible'))load(true)
+        if(retry&&first!==null&&hover.matches&&link.matches(':hover,:focus-visible'))load(true)
       }
       const request=pending=image.decode()
       request.then(()=>{
@@ -285,7 +388,7 @@
         clearTimeout(preloadTimer)
         pending=null
         if(rotate){
-          turn=turnSheet(image,url,first,start,lookahead,fallback)
+          turn=turnSheet(image,url,first,start,lookahead,fallback,switched)
           if(!turn)return fallback()
           lookahead=null
           frame.classList.add('sheet')
@@ -304,6 +407,7 @@
       // before their first frames arrive.
       if(hover.matches&&pending&&!active)return reset()
       turn?.play(active)
+      if(!active&&turn?.buffering)abandoned=reset
       if(hover.matches)release=setTimeout(()=>{
         if(!link.matches(':hover,:focus-visible'))reset()
       },2000)
